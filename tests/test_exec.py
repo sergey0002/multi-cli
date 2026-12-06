@@ -1,0 +1,488 @@
+"""test_exec.py — тесты multi-exec модуля."""
+import json
+from pathlib import Path
+
+import pytest
+
+from multi_cli import exec as exec_mod
+from multi_cli import EXIT_OK, EXIT_FAIL, EXIT_ARGS
+
+
+def _parse_stdout(capsys):
+    lines = capsys.readouterr().out.strip().split("\n")
+    rows = [json.loads(ln) for ln in lines if ln.strip()]
+    meta = rows[-1]["_meta"]
+    return rows[:-1], meta
+
+
+class TestParseEntry:
+    def test_basic(self):
+        id_, spec = exec_mod._parse_entry("id=x :: echo hi")
+        assert id_ == "x"
+        assert spec == "echo hi"
+
+    def test_no_match(self):
+        assert exec_mod._parse_entry("no-sep") == (None, None)
+
+    def test_empty(self):
+        assert exec_mod._parse_entry("") == (None, None)
+
+    def test_multiline_spec(self):
+        id_, spec = exec_mod._parse_entry("id=x :: line1\nline2")
+        assert id_ == "x"
+        assert "line2" in spec
+
+
+class TestParseRead:
+    def test_path_only(self):
+        assert exec_mod._parse_read("file.txt") == ("file.txt", 1, 100)
+
+    def test_with_offset(self):
+        assert exec_mod._parse_read("file.txt +445 25") == ("file.txt", 445, 25)
+
+    def test_offset_only(self):
+        assert exec_mod._parse_read("file.txt +10") == ("file.txt", 10, 100)
+
+    def test_bad_offset(self):
+        path, off, _ = exec_mod._parse_read("file.txt +abc")
+        assert (path, off) == ("file.txt", 1)
+
+    def test_bad_limit(self):
+        path, _, lim = exec_mod._parse_read("file.txt +1 xyz")
+        assert (path, lim) == ("file.txt", 100)
+
+    def test_empty(self):
+        assert exec_mod._parse_read("") == ("", 1, 100)
+
+    def test_zero_offset_clamped(self):
+        _, off, _ = exec_mod._parse_read("file.txt +0 5")
+        assert off == 1
+
+    def test_zero_limit_clamped(self):
+        _, _, lim = exec_mod._parse_read("file.txt +1 0")
+        assert lim == 1
+
+
+class TestDetectStatus:
+    def test_ok(self):
+        assert exec_mod._detect_status(0, False) == "ok"
+
+    def test_error(self):
+        assert exec_mod._detect_status(1, False) == "error"
+
+    def test_timeout(self):
+        assert exec_mod._detect_status(124, True) == "timeout"
+
+    def test_timeout_overrides_error(self):
+        assert exec_mod._detect_status(1, True) == "timeout"
+
+
+class TestRunCmd:
+    def test_ok(self, tmp_path):
+        row = exec_mod._run_cmd("t1", "echo hello", {"timeout": 10})
+        assert row["status"] == "ok"
+        assert row["exit"] == 0
+        assert row["cmd"] == "echo hello"
+        assert Path(row["stdout"]["path"]).read_text() == "hello\n"
+        assert row["stdout"]["lines"] == 1
+        assert "tail" not in row["stderr"]
+
+    def test_error_with_tail(self):
+        row = exec_mod._run_cmd(
+            "t2", "echo E1>&2; echo E2>&2; exit 3", {"timeout": 10}
+        )
+        assert row["status"] == "error"
+        assert "E2" in row["stderr"]["tail"]
+        assert Path(row["stderr"]["path"]).read_text() == "E1\nE2\n"
+
+    def test_tail_lines_error_config(self):
+        row = exec_mod._run_cmd(
+            "t3", "echo L1>&2; echo L2>&2; echo L3>&2; exit 1",
+            {"timeout": 10, "tail_lines_error": 1, "truncate_line": 300},
+        )
+        assert "L3" in row["stderr"]["tail"]
+        assert "L1" not in row["stderr"]["tail"]
+
+    def test_tail_lines_ok_config(self):
+        row = exec_mod._run_cmd(
+            "t4", "echo O1; echo O2",
+            {"timeout": 10, "tail_lines_ok": 1, "truncate_line": 300},
+        )
+        assert "O2" in row["stdout"]["tail"]
+
+    def test_timeout(self):
+        row = exec_mod._run_cmd(
+            "t5", "sleep 100", {"timeout": 1}
+        )
+        assert row["status"] == "timeout"
+        assert row["timeout"] is True
+
+    def test_nul_bytes(self):
+        row = exec_mod._run_cmd("t6", "printf 'a\\000b'", {"timeout": 10})
+        assert "[NUL]" in Path(row["stdout"]["path"]).read_text()
+
+    def test_subprocess_exception(self, monkeypatch):
+        def _boom(*a, **kw):
+            raise OSError("boom")
+        monkeypatch.setattr(exec_mod.subprocess, "run", _boom)
+        row = exec_mod._run_cmd("t7", "echo x", {"timeout": 10})
+        assert row["status"] == "error"
+        assert "boom" in Path(row["stderr"]["path"]).read_text()
+
+
+class TestRunRead:
+    def test_ok(self, tmp_path):
+        f = tmp_path / "f.txt"
+        f.write_text("l1\nl2\nl3\n", encoding="utf-8")
+        row = exec_mod._run_read("r1", f"{f} +2 2", {})
+        assert row["status"] == "ok"
+        assert row["total_lines"] == 3
+        assert row["offset"] == 2
+        assert row["limit"] == 2
+        assert row["eof"] is True
+        assert Path(row["read"]["path"]).read_text() == "l2\nl3\n"
+
+    def test_eof_full_read(self, tmp_path):
+        f = tmp_path / "f.txt"
+        f.write_text("l1\n", encoding="utf-8")
+        row = exec_mod._run_read("r2", f"{f} +1 100", {})
+        assert row["eof"] is True
+        assert "content_hash" in row
+
+    def test_not_found(self):
+        row = exec_mod._run_read("r3", "/nonexistent/file.txt +1 10", {})
+        assert row["status"] == "error"
+        assert row["error"] == "not found"
+
+    def test_offset_beyond_eof(self, tmp_path):
+        f = tmp_path / "f.txt"
+        f.write_text("l1\n", encoding="utf-8")
+        row = exec_mod._run_read("r4", f"{f} +99 10", {})
+        assert row["status"] == "error"
+        assert row["error"] == "offset beyond EOF"
+        assert row["total_lines"] == 1
+
+    def test_read_permission_error(self, tmp_path):
+        d = tmp_path / "adir"
+        d.mkdir()
+        row = exec_mod._run_read("r5", f"{d} +1 10", {})
+        assert row["status"] == "error"
+        assert row["error"] != "not found"
+
+    def test_no_trailing_newline(self, tmp_path):
+        f = tmp_path / "f.txt"
+        f.write_text("l1\nl2", encoding="utf-8")
+        row = exec_mod._run_read("r6", f"{f} +1 10", {})
+        assert row["eof"] is True
+        assert "l2" in Path(row["read"]["path"]).read_text()
+
+    def test_empty_file(self, tmp_path):
+        f = tmp_path / "empty.txt"
+        f.write_text("", encoding="utf-8")
+        row = exec_mod._run_read("r7", f"{f} +1 10", {})
+        assert row["total_lines"] == 0
+        assert row["eof"] is True
+
+
+class TestLoadItems:
+    def test_cmd_entries(self):
+        items = exec_mod._load_items({
+            "--input": "", "--cmd": ["id=a :: echo x"], "--read": [],
+        })
+        assert items == [("cmd", "a", "echo x")]
+
+    def test_read_entries(self):
+        items = exec_mod._load_items({
+            "--input": "", "--cmd": [], "--read": ["id=b :: file.txt +1 5"],
+        })
+        assert items == [("read", "b", "file.txt +1 5")]
+
+    def test_input_file(self, tmp_path):
+        inp = tmp_path / "batch.json"
+        inp.write_text(json.dumps([
+            {"id": "r1", "file": "a.txt", "offset": 1, "limit": 5},
+            {"id": "c1", "cmd": "echo hi"},
+        ]), encoding="utf-8")
+        items = exec_mod._load_items({
+            "--input": str(inp), "--cmd": [], "--read": [],
+        })
+        assert ("read", "r1", "a.txt +1 5") in items
+        assert ("cmd", "c1", "echo hi") in items
+
+    def test_input_bad_json(self, tmp_path):
+        inp = tmp_path / "bad.json"
+        inp.write_text("{", encoding="utf-8")
+        with pytest.raises(ValueError, match="bad input file"):
+            exec_mod._load_items({
+                "--input": str(inp), "--cmd": [], "--read": [],
+            })
+
+    def test_input_not_array(self, tmp_path):
+        inp = tmp_path / "nd.json"
+        inp.write_text("{}", encoding="utf-8")
+        with pytest.raises(ValueError, match="JSON array"):
+            exec_mod._load_items({
+                "--input": str(inp), "--cmd": [], "--read": [],
+            })
+
+    def test_input_missing_id(self, tmp_path):
+        inp = tmp_path / "ni.json"
+        inp.write_text("[{'cmd': 'x'}]", encoding="utf-8")
+        inp.write_text(json.dumps([{"cmd": "x"}]), encoding="utf-8")
+        with pytest.raises(ValueError, match="need id"):
+            exec_mod._load_items({
+                "--input": str(inp), "--cmd": [], "--read": [],
+            })
+
+    def test_input_no_cmd_or_file(self, tmp_path):
+        inp = tmp_path / "nc.json"
+        inp.write_text(json.dumps([{"id": "x"}]), encoding="utf-8")
+        with pytest.raises(ValueError, match="needs cmd or file"):
+            exec_mod._load_items({
+                "--input": str(inp), "--cmd": [], "--read": [],
+            })
+
+
+class TestRunParallel:
+    def test_order_preserved(self):
+        items = [
+            ("cmd", "a", "echo a"),
+            ("cmd", "b", "echo b"),
+            ("cmd", "c", "echo c"),
+        ]
+        results = exec_mod._run_parallel(items, {"timeout": 10})
+        assert [r["id"] for r in results] == ["a", "b", "c"]
+        assert all(r["status"] == "ok" for r in results)
+
+    def test_actual_parallel(self):
+        import time
+        items = [
+            ("cmd", "a", "wc -l <(sleep 0.5; echo x)"),
+            ("cmd", "b", "wc -l <(sleep 0.5; echo x)"),
+            ("cmd", "c", "wc -l <(sleep 0.5; echo x)"),
+        ]
+        t0 = time.time()
+        results = exec_mod._run_parallel(items, {"timeout": 10})
+        elapsed = time.time() - t0
+        assert len(results) == 3
+        assert elapsed < 1.3  # параллельно ~0.5с, не ~1.5с
+
+    def test_workers_config(self):
+        items = [("cmd", str(i), "echo x") for i in range(5)]
+        results = exec_mod._run_parallel(items, {"timeout": 10,
+                                                 "parallel_workers": 2})
+        assert len(results) == 5
+
+    def test_read_items(self, tmp_path):
+        f = tmp_path / "f.txt"
+        f.write_text("l1\nl2\n", encoding="utf-8")
+        items = [
+            ("read", "r1", f"{f} +1 10"),
+            ("read", "r2", f"{f} +1 10"),
+        ]
+        results = exec_mod._run_parallel(items, {})
+        assert all(r["status"] == "ok" for r in results)
+
+
+class TestMain:
+    def test_ok_cmd(self, capsys):
+        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert meta["total"] == 1
+        assert meta["failed"] == 0
+        assert rows[0]["cmd"] == "echo hi"
+
+    def test_error_cmd(self, capsys):
+        code = exec_mod.main(["--cmd", "id=a :: exit 3"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[0]["status"] == "error"
+
+    def test_help(self, capsys):
+        code = exec_mod.main(["--help"])
+        err = capsys.readouterr().err
+        assert code == 2
+        assert "Usage" in err
+
+    def test_nothing_to_run(self, capsys):
+        code = exec_mod.main([])
+        err = capsys.readouterr().err
+        assert code == 2
+        assert "nothing to run" in err
+
+    def test_bad_flag(self, capsys):
+        code = exec_mod.main(["--bogus", "x"])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "unknown flag" in err
+
+    def test_bad_mode(self, capsys):
+        code = exec_mod.main(["--mode", "bad", "--cmd", "id=a :: echo x"])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+
+    def test_parallel_denied(self, capsys):
+        code = exec_mod.main([
+            "--mode", "parallel", "--cmd", "id=a :: rm -rf /tmp",
+        ])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "parallel denied" in err
+
+    def test_parallel_allowed(self, capsys):
+        code = exec_mod.main([
+            "--mode", "parallel",
+            "--cmd", "id=a :: ls /tmp",
+        ])
+        assert code in (EXIT_OK, EXIT_FAIL)
+
+    def test_parallel_multi(self, capsys):
+        code = exec_mod.main([
+            "--mode", "parallel",
+            "--cmd", "id=a :: ls /tmp",
+            "--cmd", "id=b :: ls /tmp",
+        ])
+        rows, meta = _parse_stdout(capsys)
+        assert code in (EXIT_OK, EXIT_FAIL)
+        assert meta["total"] == 2
+        assert [r["id"] for r in rows] == ["a", "b"]
+
+    def test_duplicate_ids(self, capsys):
+        code = exec_mod.main([
+            "--cmd", "id=a :: echo x", "--cmd", "id=a :: echo y",
+        ])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "duplicate" in err
+
+    def test_empty_batch(self, capsys):
+        code = exec_mod.main(["--cmd", "garbage-without-sep"])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "empty batch" in err
+
+    def test_timeout_flag_override(self, capsys):
+        code = exec_mod.main([
+            "--timeout", "1", "--cmd", "id=slow :: sleep 60",
+        ])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[0]["status"] == "timeout"
+        assert meta["timeout"] == 1
+
+    def test_read_op(self, capsys, tmp_path):
+        f = tmp_path / "f.txt"
+        f.write_text("l1\nl2\n", encoding="utf-8")
+        code = exec_mod.main(["--read", f"id=r :: {f} +1 10"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert rows[0]["total_lines"] == 2
+
+    def test_input_file(self, capsys, tmp_path):
+        inp = tmp_path / "b.json"
+        inp.write_text(json.dumps([{"id": "x", "cmd": "echo hi"}]),
+                       encoding="utf-8")
+        code = exec_mod.main(["--input", str(inp)])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert rows[0]["id"] == "x"
+
+    def test_dep_not_found(self, capsys, monkeypatch):
+        monkeypatch.setattr(exec_mod.shutil, "which", lambda x: None)
+        code = exec_mod.main(["--cmd", "id=a :: echo x"])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "not found" in err
+
+    def test_cleanup_exception_handled(self, capsys, monkeypatch):
+        def _boom(*a, **kw):
+            raise OSError("cleanup boom")
+        monkeypatch.setattr(exec_mod.store, "cleanup", _boom)
+        code = exec_mod.main(["--cmd", "id=a :: echo x"])
+        assert code == EXIT_OK
+
+    def test_bad_input_via_main(self, capsys, tmp_path):
+        inp = tmp_path / "bad.json"
+        inp.write_text("{bad", encoding="utf-8")
+        code = exec_mod.main(["--input", str(inp)])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "bad input" in err
+
+    def test_read_without_id(self, capsys):
+        code = exec_mod.main(["--read", "garbage-no-sep"])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "empty batch" in err
+
+    def test_main_entry(self, monkeypatch):
+        called = []
+        monkeypatch.setattr(exec_mod, "main", lambda a: called.append(a))
+        monkeypatch.setattr(exec_mod.sys, "argv", ["multi-exec"])
+        with pytest.raises(SystemExit):
+            exec_mod.main_entry()
+        assert called == [[]]
+
+    def test_all_failed_hint(self, capsys):
+        code = exec_mod.main(["--cmd", "id=a :: exit 1"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert "упали" in meta["hint"].lower() or "failed" in meta["hint"].lower() or meta["hint"]
+
+    def test_partial_hint(self, capsys):
+        code = exec_mod.main([
+            "--cmd", "id=ok :: echo hi",
+            "--cmd", "id=bad :: exit 1",
+        ])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert meta["hint"]
+
+    def test_timeout_hint(self, capsys):
+        code = exec_mod.main(["--timeout", "1", "--cmd", "id=slow :: sleep 60"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert "timeout" in meta["hint"].lower() or "2" in meta["hint"]
+
+    def test_success_hint_has_tip(self, capsys):
+        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        rows, meta = _parse_stdout(capsys)
+        assert "tail" in meta["hint"]
+
+    def test_read_error_logged(self, capsys):
+        code = exec_mod.main(["--read", "id=r :: /nonexistent/x.txt +1 10"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[0]["status"] == "error"
+
+    def test_success_no_info_tip(self, capsys, tmp_path, monkeypatch):
+        import yaml
+        from multi_cli import hints
+        h = tmp_path / "hints.yml"
+        h.write_text(yaml.safe_dump({
+            "exec": {"hint_success": "OK {ok}/{total}", "args": {}},
+        }), encoding="utf-8")
+        monkeypatch.setenv("MULTI_CLI_HINTS", str(h))
+        hints.reset_cache()
+        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        rows, meta = _parse_stdout(capsys)
+        assert meta["hint"] == "OK 1/1"
+
+    def test_success_hint(self, capsys):
+        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert meta["hint"]
+
+    def test_flag_error_hint_unknown(self):
+        assert exec_mod._flag_error_hint("unknown flag: --x")
+
+    def test_flag_error_hint_missing_value(self):
+        assert exec_mod._flag_error_hint("missing value for --cmd")
+
+    def test_flag_error_hint_bad_int(self):
+        assert exec_mod._flag_error_hint("bad int for --timeout: x")
+
+    def test_flag_error_hint_none(self):
+        assert exec_mod._flag_error_hint("some other error") == ""

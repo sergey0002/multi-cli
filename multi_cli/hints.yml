@@ -1,0 +1,79 @@
+# hints.yml — agent-facing hints (terse). Override: MULTI_CLI_HINTS env → ./hints.yml → builtin.
+# Goal: save context. Machine-readable, not human prose. Placeholders filled from call context.
+
+exec:
+  args:
+    --cmd: 'run bash cmd; format "id=X :: command"'
+    --read: 'read file slice; format "id=X :: path [+offset] [limit]"'
+    --input: 'JSON array [{id,cmd}|{id,file,offset,limit}]'
+    --mode: 'sequential|parallel (parallel=read-only only)'
+    --timeout: 'per-cmd seconds'
+  hint_success: >-
+    ok {ok}/{total}. Full out in stdout.path/stderr.path per id.
+  hint_partial: >-
+    {ok} ok, {failed} fail/{total}. Read stderr.tail then stderr.path per failed id.
+    Re-run ONLY failed ids.
+  hint_all_failed: >-
+    all {failed}/{total} failed. Read stderr.tail + stderr.path per id. Check cmd
+    syntax; retry a single id to isolate.
+  hint_timeout: >-
+    id {id} hit timeout {timeout}s. Double it: --timeout {double} (or raise in config).
+    Partial out: stdout.path. Or split cmd into smaller steps.
+  hint_empty: >-
+    no ops. Pass --cmd "id=X :: cmd", --read "id=X :: path +off lim", or --input FILE. Args: {args}
+  errors:
+    unknown_flag: 'unknown flag "{flag}". Valid: {args}'
+    missing_value: 'flag "{flag}" needs a value. Valid: {args}'
+    bad_int: 'flag "{flag}" wants int, got "{value}".'
+    bad_mode: 'bad --mode "{value}". Use sequential|parallel.'
+    duplicate_id: 'duplicate id. Each id must be unique.'
+    empty_batch: 'empty batch. Format: --cmd "id=X :: command". Args: {args}'
+    bad_input: '--input unreadable: {error}. Need JSON array of {id,cmd} or {id,file,offset,limit}.'
+    parallel_denied: 'id "{id}" not allowed in parallel (read-only only). Use sequential.'
+    dep_missing: '"{dep}" not found. Install it and retry.'
+
+search:
+  args:
+    --root: 'search root (required)'
+    --pattern: 'regex/ERE; repeatable; "a|b" = OR'
+    --include: 'file glob, e.g. *.php, task.md'
+    --max-per-file: 'max hits/file (flat mode)'
+    --max-total: 'max hits total (flat mode)'
+    --context: 'context lines around hit'
+    --truncate: 'match text byte cap'
+    --rank: 'bm25 (default) | none'
+    --tokenizer: 'word (default) | code (CamelCase split)'
+    --top-score: 'add min/mean/max score to meta'
+    --flat: 'flat inline list instead of tree'
+    --output: 'detail matches file (JSONL)'
+  hint_tree: >-
+    {total} hits / {files} files / {dirs} dirs. tree.dirs[].count = hits per dir:
+    SKIP low-count dirs, search only needed ones (re-run --root <dir>). Full hits:
+    matches_file.path. Narrow: --include/--pattern.
+  hint_tree_overflow: >-
+    {total} hits / {files} files / {dirs} dirs. Dirs with >{max_files} files show first
+    {max_files}; rest in overflow_file.path. Full hits: matches_file.path. tree.dirs[].count
+    per dir — skip low-count dirs.
+  hint_flat: >-
+    {shown}/{total} shown. Full list: matches_file.path.
+  hint_empty: >-
+    0 hits. Try: alternate/shorter or case-insensitive pattern, broaden --include,
+    verify --root, add --tokenizer code for CamelCase, or `--rank none`. Args: {args}
+  errors:
+    missing_root: 'need --root DIR. Valid: {args}'
+    missing_pattern: 'need --pattern STR. Valid: {args}'
+    root_not_found: 'dir "{root}" missing. Check --root.'
+    repo_root_no_include: 'root "." needs --include (else scans vendor/node_modules). Add --include "*.php" etc.'
+    bad_rank: 'bad --rank "{value}". Use bm25|none.'
+    bad_tokenizer: 'bad --tokenizer "{value}". Use word|code.'
+    unknown_flag: 'unknown flag "{flag}". Valid: {args}'
+    missing_value: 'flag "{flag}" needs a value. Valid: {args}'
+    bad_int: 'flag "{flag}" wants int, got "{value}".'
+    neither_engine: 'no rg, no grep. Install ripgrep: apt install ripgrep.'
+
+info:
+  # reference tips appended to successful outputs
+  view_file: >-
+    Inspect any output file: `tail -n 20 F` (last lines), `head -n 20 F` (first),
+    `grep -i KEY F` (only matching), `grep -v KEY F` (exclude), `grep -c KEY F` (count),
+    `sed -n "A,Bp" F` (line range).

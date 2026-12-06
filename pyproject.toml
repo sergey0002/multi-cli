@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multi-cli"
+version = "3.0.0"
+description = "CLI обёртка для пакетного запуска команд и поиска с spill-выводом"
+requires-python = ">=3.9"
+authors = [{name = "CopyTrust"}]
+
+[project.scripts]
+multi-exec = "multi_cli.exec:main_entry"
+multi-search = "multi_cli.search:main_entry"
+
+[tool.setuptools]
+packages = ["multi_cli"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q --cov=multi_cli --cov-report=term-missing --cov-fail-under=100"
+
+[tool.coverage.run]
+branch = true
+source = ["multi_cli"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

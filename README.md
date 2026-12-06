@@ -1,35 +1,64 @@
-# multi-exec / multi-search — CLI обертка для массового запуска команд
+# multi-cli — CLI обёртка для пакетного запуска команд и поиска
 
-Пакетный запуск N команд и чтений файлов одним вызовом. Возвращает JSON Lines — одна строка на операцию + итоговый `_meta`.
+Пакетный запуск N команд и чтений одним вызовом. Цель — экономия контекста: N вызовов агента → 1 вызов bash. Вывод — JSON Lines, полный вывод всегда в spill-файлах (`cli-results/`), inline только метаданные + `cmd` + статус.
 
-## Файлы
+## Принципы
 
-| Файл | Назначение |
-|------|------------|
-| `multi-exec.sh` | Пакетное выполнение команд (`--cmd`) и чтение файлов (`--read` с офсетом/лимитом) |
-| `multi-search.sh` | Пакетный поиск N паттернов одним проходом `rg` (ripgrep) |
-| `batch-calls.mdc` | Правило Cursor: когда и как использовать эти скрипты |
+1. **Минимальный inline-вывод** — в JSON только `cmd`, статус, пути, размеры. Полный вывод — по ссылке в `tmp/`.
+2. **Ссылка на файл всегда** — каждый stdout/stderr/срез имеет путь в JSON. Агент читает по необходимости.
+3. **Структурированный результат каждой команды** — `cmd` цитируется, статус `ok`/`error`/`timeout`, при ошибке — хвост stderr.
+4. **Stateless** — индекс BM25 строится на лету за прогон.
+5. **Конфиг вместо архаизмов** — настройки вывода в `multi-cli.json`, не в CLI-флагах.
+
+## Структура
+
+```
+multi-cli/
+├── multi-exec.sh        # обёртка → python3 -m multi_cli.exec
+├── multi-search.sh      # обёртка → python3 -m multi_cli.search
+├── multi-cli.json       # конфиг (tail_lines_error, tail_lines_ok, keep_days, ...)
+├── batch-calls.mdc      # правило Cursor: триггеры/пороги
+├── multi_cli/           # Python-пакет
+│   ├── __init__.py      # версия, константы
+│   ├── cli.py           # парсер аргументов, JSON-Lines writer
+│   ├── config.py        # загрузка конфига multi-cli.json
+│   ├── hints.py         # загрузка подсказок для агентов
+│   ├── hints.yml        # тексты подсказок (самодокументирование)
+│   ├── errlog.py        # журнал ошибок обёртки (cli-results/errors.log)
+│   ├── exec.py          # multi-exec: команды + чтения + spill
+│   ├── search.py        # multi-search: rg/grep + дерево + BM25 реранк
+│   ├── rerank.py        # BM25 реранкер строк-совпадений
+│   └── store.py         # spill-хранилище tmp/ + cleanup
+├── tests/               # pytest + coverage (100%)
+│   ├── test_cli.py
+│   ├── test_config.py
+│   ├── test_exec.py
+│   ├── test_hints.py
+│   ├── test_errlog.py
+│   ├── test_search.py
+│   ├── test_store.py
+│   └── test_rerank.py
+└── cli-results/         # (runtime) spill-файлы YYYY-MM-DD/<id>.<channel>
+```
 
 ## Требования
 
 - **bash** (WSL, Git Bash, Linux, macOS)
-- **python3** (встроен в multi-exec.sh для парсинга/вывода JSON)
-- **rg** (ripgrep) — для multi-search.sh; есть fallback на `grep -rn`
+- **python3**
+- **rg** (ripgrep) — для multi-search; есть fallback на `grep -rn`
 
 ## Установка
 
 ```bash
-# 1. Положите скрипты в доступный в PATH каталог, например:
-cp multi-exec.sh multi-search.sh ~/.local/bin/
+# 1. Положите скрипты в доступный каталог, например:
+cp -r multi-exec.sh multi-search.sh multi_cli multi-cli.json ~/.local/bin/
 chmod +x ~/.local/bin/multi-exec.sh ~/.local/bin/multi-search.sh
 
 # 2. Добавьте в ~/.bashrc или ~/.zshrc:
 export PATH="$HOME/.local/bin:$PATH"
-
-# 3. Перезапустите терминал или source ~/.bashrc
 ```
 
-**Или используйте прямо из папки проекта:**
+Или используйте прямо из папки проекта:
 ```bash
 ./multi-exec.sh --help
 ./multi-search.sh --help
@@ -37,165 +66,233 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ---
 
-## multi-exec.sh — пакетный запуск команд и чтений
+## Конфигурация (multi-cli.json)
+
+Настройки вывода — в конфиг-файле, не в CLI-флагах. Приоритет поиска:
+`MULTI_CLI_CONFIG` env → `./multi-cli.json` → `~/.config/multi-cli/config.json` → дефолты.
+
+```json
+{
+  "tail_lines_error": 5,
+  "tail_lines_ok": 0,
+  "keep_days": 1,
+  "truncate_line": 300,
+  "timeout": 60,
+  "max_output": 500000,
+  "max_files_per_dir": 10
+}
+```
+
+| Параметр | По умолчанию | Описание |
+|----------|-------------|----------|
+| `tail_lines_error` | `5` | Кол-во строк хвоста stderr при ошибке |
+| `tail_lines_ok` | `0` | Кол-во строк хвоста stdout при успехе (`0` = не показывать) |
+| `keep_days` | `1` | Сколько дней хранить spill-файлы |
+| `truncate_line` | `300` | Обрезка строки в хвосте (маркер `...[cut]`) |
+| `timeout` | `60` | Таймаут на одну команду (сек) |
+| `max_files_per_dir` | `10` | Сколько файлов показывать в папке дерева; остальное — в `overflow_file` |
+| `parallel_workers` | `8` | Число потоков в `--mode parallel` |
+| `max_output` | `500000` | Лимит суммарного JSON-вывода (safety net) |
+
+Spill-каталог: `MULTI_CLI_RESULTS` env или `./cli-results/`.
+
+## Убранные архаизмы
+
+| Архаизм v2 | Почему убран |
+|-----------|--------------|
+| `--truncate` (обрезка stdout/stderr) | stdout/stderr всегда в spill-файлах, inline не показывается |
+| `--max-output` (глобальный лимит) | вывод метаданный, лимит в конфиге как safety net |
+| `--tail-lines` (CLI-флаг) | перенесён в конфиг `tail_lines_error` |
+| `--keep-days` (CLI-флаг) | перенесён в конфиг `keep_days` |
+
+---
+
+## multi-exec — пакетный запуск команд и чтений
 
 ### Синтаксис
 
 ```bash
-multi-exec.sh [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+offset] [limit]"]...
-  [--mode sequential|parallel] [--timeout SEC] [--max-output BYTES] [--truncate BYTES]
+multi-exec [--input FILE] [--cmd "id=X :: command"]...
+  [--read "id=X :: path [+offset] [limit]"]...
+  [--mode sequential|parallel] [--timeout SEC]
 ```
 
-### Параметры
+### Формат результата (каждая команда)
 
-| Параметр | Описание |
-|----------|----------|
-| `--cmd "id=X :: command"` | Выполнить bash-команду. `id` — ключ в JSON-выводе |
-| `--read "id=X :: path [+offset] [limit]"` | Прочитать файл. `+offset` — номер строки (начиная с 1), `limit` — сколько строк |
-| `--input FILE` | JSON-файл с массивом объектов `{id, cmd}` или `{id, file, offset, limit}` |
-| `--mode sequential\|parallel` | Порядок: `sequential` (по умолчанию) или `parallel` |
-| `--timeout SEC` | Таймаут на одну команду (по умолчанию 60с) |
-| `--max-output BYTES` | Лимит суммарного JSON-вывода (по умолчанию 20000) |
-| `--truncate BYTES` | Обрезать stdout/stderr каждой команды (по умолчанию 2000) |
+```json
+{
+  "id": "lint2",
+  "cmd": "php -l lib/Bar.php",
+  "status": "error",
+  "exit": 255,
+  "ms": 8,
+  "stdout": {"path": "/abs/cli-results/2026-12-07/lint2.stdout", "bytes": 0, "lines": 0, "sha256": "..."},
+  "stderr": {"path": "/abs/cli-results/2026-12-07/lint2.stderr", "bytes": 187, "lines": 3, "sha256": "...", "tail": "Parse error: ... line 42\n"},
+  "timeout": false
+}
+```
+
+Каждая строка JSON содержит:
+- `cmd` — цитата команды
+- `status` — `ok` | `error` | `timeout`
+- `stdout`/`stderr`/`read` — `{path, bytes, lines, sha256}` (+ `tail` при ошибке/успехе с конфигом)
+- `_meta` — статистика прогона
+
+### Детекция успеха/ошибки
+
+| Условие | `status` | inline |
+|---------|----------|--------|
+| `exit == 0` | `"ok"` | метаданные (+ `stdout.tail` если `tail_lines_ok > 0`) |
+| `exit != 0` | `"error"` | метаданные + `stderr.tail` (последние `tail_lines_error` строк) |
+| timeout (exit 124) | `"timeout"` | метаданные + `stderr.tail` |
 
 ### Примеры
 
-**Чтение 4 файлов задачи одним вызовом:**
+**Git-тройка:**
 ```bash
-multi-exec.sh \
-  --read "id=a :: lib/Objects/Oauth/OauthController.php +445 25" \
-  --read "id=b :: templates/m_login_redirect.tpl +1 100" \
-  --read "id=c :: scripts/module/item/components/step5.js +1 200" \
-  --read "id=d :: .doc/tasks/1612/task.md +1 200" \
-  --truncate 2000
-```
-
-**Линт-серия `php -l` по нескольким файлам:**
-```bash
-multi-exec.sh --mode sequential \
-  --cmd "id=lint1 :: php -l lib/Foo.php" \
-  --cmd "id=lint2 :: php -l lib/Bar.php" \
-  --cmd "id=lint3 :: php -l lib/Baz.php"
-```
-
-**Git-тройка (status + log + diff --stat):**
-```bash
-multi-exec.sh --mode sequential \
+multi-exec --mode sequential \
   --cmd "id=st :: git status" \
   --cmd "id=lg :: git log --oneline -10" \
   --cmd "id=df :: git diff --stat"
 ```
 
-**Через JSON-файл (`--input`):**
-```json
-[
-  {"id": "read1", "file": "lib/Foo.php", "offset": 10, "limit": 50},
-  {"id": "cmd1", "cmd": "php -l lib/Foo.php"}
-]
-```
+**Чтение 4 файлов задачи:**
 ```bash
-multi-exec.sh --input batch.json
+multi-exec \
+  --read "id=a :: lib/Objects/Oauth/OauthController.php +445 25" \
+  --read "id=b :: templates/m_login_redirect.tpl +1 100" \
+  --read "id=c :: .doc/tasks/1612/task.md +1 200"
 ```
 
-### Параллельный режим (только read-only)
-
-Разрешено для команд, матчащих regex:
-```
-^(rg|grep|git (log|diff|show|blame|status)|php -l|php -m|php --version|ls|cat|head|tail|wc|file|stat|python3 .doc/jsondoc_scripts/jsondoc\.py (get|batch))
-```
-
+**Параллельный режим (только read-only, реально конкурентный):**
 ```bash
-multi-exec.sh --mode parallel \
+multi-exec --mode parallel \
   --cmd "id=rg1 :: rg -n 'pattern1' lib/" \
   --cmd "id=rg2 :: rg -n 'pattern2' lib/"
 ```
+Команды в `--mode parallel` выполняются конкурентно через `ThreadPoolExecutor` (subprocess I/O-bound, stdlib — без внешних пакетов). Порядок результатов сохраняется. Число потоков — `parallel_workers` в конфиге (по умолч. 8).
 
-### Выход (JSON Lines)
-
-Каждая операция — одна JSON-строка, затем финальная `_meta`:
-
-```json
-{"id":"a","exit":0,"ms":12,"file":"lib/Foo.php","offset":445,"limit":25,"total_lines":500,"lines":[{"n":445,"t":"    public function foo()"},...],"eof":false}
-{"id":"b","exit":0,"ms":3,"file":"templates/x.tpl","offset":1,"limit":100,"total_lines":80,"lines":[...],"eof":true,"content_hash":"sha256:abc123..."}
-{"_meta":{"total":2,"failed":0,"timeout":0,"ms":15,"truncated":false}}
-```
-
-**Коды выхода:**
-- `0` — все ок
-- `1` — хотя бы одна команда вернула ненулевой exit code (JSON полный)
-- `2` — ошибка аргументов/батча
+**Коды выхода:** `0` — все ok, `1` — хотя бы одна упала (JSON полный), `2` — ошибка аргументов.
 
 ---
 
-## multi-search.sh — пакетный поиск паттернов
+## multi-search — пакетный поиск с BM25 реранком
 
 ### Синтаксис
 
 ```bash
-multi-search.sh --root DIR --pattern STR [--pattern STR ...]
-  [--include GLOB ...] [--max-per-file N] [--max-total N] [--context N] [--truncate N]
+multi-search --root DIR --pattern STR [--pattern STR ...]
+  [--include GLOB ...] [--max-per-file N] [--max-total N]
+  [--context N] [--truncate N] [--rank {bm25|none}]
+  [--tokenizer {word|code}] [--top-score] [--flat] [--output FILE]
 ```
 
-### Параметры
+### Паттерны (regex)
 
-| Параметр | Описание |
-|----------|----------|
-| `--root DIR` | Корень поиска (обязателен) |
-| `--pattern STR` | Паттерн поиска (можно несколько) |
-| `--include GLOB` | Фильтр файлов (например `*.php`, `task.md`) |
-| `--max-per-file N` | Макс. совпадений на файл (по умолчанию 5) |
-| `--max-total N` | Макс. совпадений всего (по умолчанию 100) |
-| `--context N` | Строк контекста вокруг совпадения (rg `-C`) |
-| `--truncate N` | Обрезать текст совпадения (по умолчанию 300) |
+Паттерны трактуются как ERE/regex в **обоих** движках (rg и grep-fallback):
+- `--pattern "foo|bar"` — альтернация (OR) в одном паттерне
+- `--pattern foo --pattern bar` — тоже OR (несколько паттернов)
+- `--pattern "get.+"` — regex-конструкции
 
-### Примеры
+Движки дают идентичный результат: rg — нативно, grep-fallback — `grep -E` с группировкой `(p1)|(p2)`.
 
-**Поиск по задачам (task.md, doc.md, plan.md):**
+### Дерево по умолчанию
+
+По умолчанию вывод — **дерево папки→файлы** со счётчиками совпадений на каждом уровне. Это «карта» результата: агент видит структуру за пару строк и решает, куда нырнуть. Полные совпадения пишутся в `matches_file`.
+
+Каждый узел содержит `count` совпадений; папка — сумму по файлам. Если файлов в папке больше `max_files_per_dir` (по умолч. 10), в дереве остаются первые N (по count desc), остальные — в `overflow_file`, а у папки появляется `files_overflow`.
+
 ```bash
-multi-search.sh --root .doc/tasks \
-  --pattern "2233" --pattern "Yandex" \
-  --include "task.md" --include "doc.md" --include "plan.md"
+multi-search --root lib --pattern "order" --include "*.php" --tokenizer code --top-score
+```
+```json
+{"_meta":{
+  "total":7,"files":4,"dirs":3,"rank":"bm25",
+  "tree":{"total":7,"dirs":{
+    "lib/Order":{"count":5,"files_total":2,"files":{
+      "lib/Order/OrderService.php":{"count":3,"best_score":0.98},
+      "lib/Order/OrderRepo.php":{"count":2,"best_score":0.82}}},
+    "lib/User":{"count":1,"files_total":1,"files":{
+      "lib/User/UserService.php":{"count":1}}},
+    "app":{"count":1,"files_total":1,"files":{
+      "app/main.py":{"count":1}}}}},
+  "matches_file":{"path":".../matches.jsonl","bytes":664,"lines":7,"sha256":"..."},
+  "hint":"7 hits / 4 files / 3 dirs. tree.dirs[].count = hits per dir: SKIP low-count dirs, search only needed ones (re-run --root <dir>). Full hits: matches_file.path. Narrow: --include/--pattern. Inspect any output file: `tail -n 20 F` ..."}}
 ```
 
-**Поиск в PHP-файлах с контекстом:**
+### Плоский список (`--flat`)
+
+`--flat` возвращает плоский список совпадений inline (старое поведение), с лимитами `--max-per-file`/`--max-total`. Полный список всё равно пишется в `matches_file`.
+
+### Детали в файл (`--output FILE`)
+
+`--output` переопределяет путь для `matches_file` (по умолчанию — `cli-results/<day>/matches.jsonl`). Детальные совпадения в JSON-Lines, inline остаётся дерево/сводка + путь.
+
 ```bash
-multi-search.sh --root lib --pattern "OrderService" --include "*.php" --context 3
+multi-search --root lib --pattern "order" --include "*.php" --output /tmp/matches.jsonl
 ```
 
-**Прямой grep fallback (если нет rg):**
-```bash
-# Скрипт сам упадёт на grep если rg не найден
-multi-search.sh --root . --pattern "TODO" --include "*.md"
-```
+### Подсказка агенту (`hint`)
 
-### Выход (JSON Lines)
+Каждый вывод содержит обязательное поле `_meta.hint` — сжатую (English, agent-facing) подсказку по дальнейшим действиям: на успехе — команды просмотра вывода (`tail`, `grep`, `grep -v`, `grep -c`, `sed -n`), при ошибке — корректные атрибуты, при таймауте — «удвой `--timeout`», при пустом поиске — что попробовать. Ошибки возвращают `{error, hint}` в stdout, где `hint` перечисляет допустимые атрибуты. Тексты — в `multi_cli/hints.yml` (override: `MULTI_CLI_HINTS` env или `./hints.yml`).
+
+### Журнал ошибок (`errlog`)
+
+Ошибки уровня обёртки пишутся в `cli-results/errors.log` (JSON-Lines, переживает cleanup дней): неверные атрибуты (`usage_error`), таймауты (`timeout`), битые read-спеки (`read_error`), пустой поиск (`no_matches`). По этому логу дорабатываются хелперы и `hints.yml`. Путь override: `MULTI_CLI_ERROR_LOG` env.
 
 ```json
-{"file":"lib/Objects/Order/OrderService.php","line":42,"match":"class OrderService implements OrderServiceInterface"}
-{"file":"lib/Objects/Order/OrderService.php","line":88,"match":"    public function createOrder($data)"}
-{"_meta":{"patterns":1,"files":1,"shown":2,"skipped":0,"truncated":false}}
+{"ts":"2026-12-06T17:43:55Z","tool":"exec","kind":"timeout","message":"id slow timed out","id":"slow","cmd":"sleep 60","timeout":1}
 ```
 
-**Коды выхода:**
-- `0` — есть совпадения
-- `1` — совпадений нет
-- `2` — ошибка аргументов или rg/grep недоступен
+### BM25 реранкер
+
+- **Документ** = одна строка-совпадение (`{file, line, match}`)
+- **Корпус** = все совпадения за прогон (stateless, на лету)
+- **Запрос** = паттерны из `--pattern` после токенизации
+- Совпадения сортируются по убыванию BM25-скора
+
+Токенизация:
+- `word` (по умолчанию) — split по `\W+`, lowercase
+- `code` — camelCase/snake_case split: `OrderService` → `order`, `service`
+
+### Пример
+
+```bash
+multi-search --root lib --pattern "OrderService" --pattern "create" --include "*.php" --top-score
+```
+
+```json
+{"file":"lib/Order/OrderService.php","line":42,"match":"class OrderService implements OrderServiceInterface","score":3.81}
+{"_meta":{"patterns":2,"files":2,"shown":5,"skipped":0,"truncated":false,"rank":"bm25","scores":{"min":1.2,"mean":2.5,"max":3.81}}}
+```
+
+**Коды выхода:** `0` — есть совпадения, `1` — нет, `2` — ошибка аргументов.
+
+---
+
+## Тесты
+
+```bash
+python3 -m pytest tests/
+```
+
+235 тестов, 100% coverage (statements + branches). Настройки в `pyproject.toml`:
+- `pytest-cov` с `--cov-fail-under=100`
+- branch coverage включён
 
 ---
 
 ## Правило использования (batch-calls.mdc)
 
-См. файл `batch-calls.mdc` — он определяет **триггеры** и **пороги**:
-
 | Ситуация | Действие |
 |----------|----------|
-| 3+ поиска по `.doc/` | `multi-search.sh` (после jdocmunch) |
-| Открытие задачи (4 файла) | `multi-exec.sh --read` ×4 |
-| Чтения с офсетом (2+ файла) | `multi-exec.sh --read` |
-| Git-тройка (status/log/diff) | `multi-exec.sh --cmd` |
-| Линт-серия `php -l` | `multi-exec.sh` с `for` или множественными `--cmd` |
-| 1-2 независимых вызова | обычные инструменты (обертка не окупается) |
-| 3+ независимых вызова | **обертка обязательна** |
+| 3+ поиска по `.doc/` | `multi-search` |
+| Открытие задачи (4 файла) | `multi-exec --read` ×4 |
+| Чтения с офсетом (2+ файла) | `multi-exec --read` |
+| Git-тройка (status/log/diff) | `multi-exec --cmd` |
+| Линт-серия `php -l` | `multi-exec` с множественными `--cmd` |
+| 1-2 независимых вызова | обычные инструменты |
+| 3+ независимых вызова | **обёртка обязательна** |
 
 ### Не пакуйте
 
@@ -208,12 +305,11 @@ multi-search.sh --root . --pattern "TODO" --include "*.md"
 
 ## Перенос на другой проект
 
-1. Скопируйте `multi-exec.sh` и `multi-search.sh` в `.tools/scripts/` или любой каталог в PATH
-2. Добавьте правило `batch-calls.mdc` в `.cursor/rules/` (или в вашу систему правил)
-3. При необходимости обновите `PARALLEL_ALLOW` regex в `multi-exec.sh` под ваши read-only команды
-4. Убедитесь что `python3` и `rg`/`grep` доступны в среде запуска
-
----
+1. Скопируйте `multi-exec.sh`, `multi-search.sh`, каталог `multi_cli/` и `multi-cli.json`
+2. Добавьте правило `batch-calls.mdc` в `.cursor/rules/`
+3. При необходимости обновите `PARALLEL_ALLOW` regex в `multi_cli/exec.py`
+4. Убедитесь что `python3` и `rg`/`grep` доступны
+5. Spill-файлы создаются в `./cli-results/` (или `MULTI_CLI_RESULTS` env)
 
 ## Лицензия
 
