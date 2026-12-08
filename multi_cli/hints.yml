@@ -17,6 +17,10 @@ exec:
     --filter: 'строгий OR-фильтр строк: "|word|word" → view только совпавшие'
     --since: 'фильтр по дате (mtime/дата события — семантика плагина)'
     --attr: 'key=value атрибут плагина (объявляется в attributes: манифеста)'
+    --require: '"ID=DEP[,DEP]": запустить ID только если все DEP status=ok (иначе skipped)'
+    --stop-on-error: 'после первой не-ok позиции остальные → status=skipped'
+    --expect: '"ID=text": вывод позиции обязан содержать подстроку, иначе status=error'
+    --expect-re: '"ID=regex": вывод обязан совпасть с regex, иначе status=error'
   hint_success: >-
     ok {ok}/{total}. Full out in stdout.path/stderr.path per id.
   hint_partial: >-
@@ -42,6 +46,8 @@ exec:
     dep_missing: '"{dep}" not found. Install it and retry.'
     bad_detail: 'bad --detail "{value}". Use meta|preview|full.'
     expand_missing: 'no spill for id={id}. Run the batch first, then --expand ID.'
+    bad_gate: '{error}. --require "ID=DEP" / --expect "ID=text" / --expect-re "ID=regex".'
+    gate_parallel: '--require/--stop-on-error need --mode sequential (order matters).'
 
 search:
   args:

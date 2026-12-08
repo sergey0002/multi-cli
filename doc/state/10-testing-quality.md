@@ -32,7 +32,7 @@ skip_covered = false
 Иные фикстуры: `cfg_factory` (создать конфиг), `sample_tree` (дерево Python-файлов
 для поиска).
 
-## 3. Тестовые файлы (23 модуля)
+## 3. Тестовые файлы (24 модуля)
 
 | Файл | Что покрывает |
 |------|----------------|
@@ -59,6 +59,13 @@ skip_covered = false
 | `test_bench_ab.py` | A/B-бенч, гейты parity |
 | `test_benchmark_diagnostics.py` | классификатор pytest-parity, отдельный отчёт |
 | `test_hooks_bench.py` | хуки и bench, покрытие `main_entry` |
+| `test_rowview.py` | проекция вывода: путевые дропы, структурные правила, `keep`, inline, relative paths, emit-метрики, compact vs full на CLI |
+
+Дополнительно: `scripts/audit_context.py [--full]` — воспроизводимый замер
+объёма вывода (байты/токены, разбивка по полям, сводка `_metrics.jsonl`);
+`scripts/audit_deep.py`, `scripts/smoke_reference.py`, `scripts/audit_commands.py`,
+`scripts/audit_integrations.py` работают в полном режиме (`MULTI_CLI_ROW=full`),
+так как проверяют служебные поля row.
 
 ## 4. Ratchet-харнесс (`tests/test_ratchet.py`)
 

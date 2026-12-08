@@ -286,7 +286,7 @@ class TestRunParallel:
 
 class TestMain:
     def test_ok_cmd(self, capsys):
-        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        code = exec_mod.main(["--row", "full", "--cmd", "id=a :: echo hi"])
         rows, meta = _parse_stdout(capsys)
         assert code == EXIT_OK
         assert meta["total"] == 1
@@ -447,7 +447,7 @@ class TestMain:
         assert "timeout" in meta["hint"].lower() or "2" in meta["hint"]
 
     def test_success_hint_has_tip(self, capsys):
-        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        code = exec_mod.main(["--row", "full", "--cmd", "id=a :: echo hi"])
         rows, meta = _parse_stdout(capsys)
         assert "tail" in meta["hint"]
 
@@ -466,15 +466,22 @@ class TestMain:
         }), encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(h))
         hints.reset_cache()
-        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        code = exec_mod.main(["--row", "full", "--cmd", "id=a :: echo hi"])
         rows, meta = _parse_stdout(capsys)
         assert meta["hint"] == "OK 1/1"
 
     def test_success_hint(self, capsys):
-        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        code = exec_mod.main(["--row", "full", "--cmd", "id=a :: echo hi"])
         rows, meta = _parse_stdout(capsys)
         assert code == EXIT_OK
         assert meta["hint"]
+
+    def test_compact_drops_success_hint_and_zero_counters(self, capsys):
+        code = exec_mod.main(["--cmd", "id=a :: echo hi"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert "hint" not in meta and "failed" not in meta
+        assert "timeout" not in meta and "ms" not in meta
 
     def test_flag_error_hint_unknown(self):
         assert exec_mod._flag_error_hint("unknown flag: --x")
@@ -487,3 +494,314 @@ class TestMain:
 
     def test_flag_error_hint_none(self):
         assert exec_mod._flag_error_hint("some other error") == ""
+
+
+class TestGateHelpers:
+    def test_add_require_dedupes(self):
+        gates = {}
+        exec_mod._add_require(gates, "b", ["a", "a", "c"])
+        exec_mod._add_require(gates, "b", ["c", "d"])
+        assert gates["require"]["b"] == ["a", "c", "d"]
+
+    def test_add_expect_appends(self):
+        gates = {}
+        exec_mod._add_expect(gates, "a", "text", "x")
+        exec_mod._add_expect(gates, "a", "regex", "y+")
+        assert gates["expect"]["a"] == [("text", "x"), ("regex", "y+")]
+
+    def test_parse_gate_entry_ok(self):
+        assert exec_mod._parse_gate_entry("b=a", "--require") == ("b", "a")
+
+    def test_parse_gate_entry_no_equals(self):
+        with pytest.raises(ValueError, match="needs ID=value"):
+            exec_mod._parse_gate_entry("b", "--require")
+
+    def test_parse_gate_entry_empty_id(self):
+        with pytest.raises(ValueError, match="nonempty"):
+            exec_mod._parse_gate_entry("=a", "--require")
+
+    def test_parse_gate_entry_empty_value(self):
+        with pytest.raises(ValueError, match="nonempty"):
+            exec_mod._parse_gate_entry("b=   ", "--require")
+
+    def test_parse_gates(self):
+        gates = {}
+        exec_mod._parse_gates({
+            "--require": ["b=a,c"],
+            "--expect": ["a=hello"],
+            "--expect-re": ["a=^he"],
+        }, gates)
+        assert gates["require"]["b"] == ["a", "c"]
+        assert gates["expect"]["a"] == [("text", "hello"), ("regex", "^he")]
+
+    def test_parse_gates_no_deps(self):
+        with pytest.raises(ValueError, match="at least one dependency"):
+            exec_mod._parse_gates({"--require": ["b=,"], "--expect": [],
+                                   "--expect-re": []}, {})
+
+    def test_parse_gates_bad_regex(self):
+        with pytest.raises(ValueError, match="bad regex"):
+            exec_mod._parse_gates({"--require": [], "--expect": [],
+                                   "--expect-re": ["a=("]}, {})
+
+    def test_validate_gates_ok(self):
+        items = [("cmd", "a", "x"), ("cmd", "b", "y")]
+        gates = {"require": {"b": ["a"]}, "expect": {"a": [("text", "x")]}}
+        assert exec_mod._validate_gates(gates, items) is None
+
+    def test_validate_gates_unknown_target(self):
+        items = [("cmd", "a", "x")]
+        assert "unknown id z" in exec_mod._validate_gates(
+            {"require": {"z": ["a"]}}, items)
+
+    def test_validate_gates_unknown_dep(self):
+        items = [("cmd", "b", "x")]
+        assert "unknown dependency a" in exec_mod._validate_gates(
+            {"require": {"b": ["a"]}}, items)
+
+    def test_validate_gates_self_dep(self):
+        items = [("cmd", "b", "x")]
+        assert "cannot depend on itself" in exec_mod._validate_gates(
+            {"require": {"b": ["b"]}}, items)
+
+    def test_validate_gates_wrong_order(self):
+        items = [("cmd", "b", "x"), ("cmd", "a", "y")]
+        assert "must appear before" in exec_mod._validate_gates(
+            {"require": {"b": ["a"]}}, items)
+
+    def test_validate_gates_unknown_expect(self):
+        items = [("cmd", "a", "x")]
+        assert "unknown id z" in exec_mod._validate_gates(
+            {"expect": {"z": [("text", "x")]}}, items)
+
+
+class TestRowText:
+    def test_mixed_channels(self, tmp_path):
+        out = tmp_path / "o.txt"
+        out.write_text("hello\n", encoding="utf-8")
+        empty = tmp_path / "e.txt"
+        empty.write_text("", encoding="utf-8")
+        sha = exec_mod.store.snapshot(b"snap\n")
+        row = {
+            "stdout": "not-a-dict",
+            "stderr": {"path": str(empty)},
+            "read": {"path": None, "sha256": sha, "dup_of": "prev"},
+        }
+        text = exec_mod._row_text(row)
+        assert "snap" in text
+        assert "hello" not in text
+
+    def test_path_channel(self, tmp_path):
+        out = tmp_path / "o.txt"
+        out.write_text("hello\n", encoding="utf-8")
+        assert exec_mod._row_text({"stdout": {"path": str(out)}}) == "hello\n"
+
+    def test_broken_snapshot_is_skipped(self):
+        row = {"read": {"path": None, "sha256": "zz", "dup_of": "prev"}}
+        assert exec_mod._row_text(row) == ""
+
+    def test_no_sha_is_skipped(self):
+        assert exec_mod._row_text({"read": {"path": None}}) == ""
+
+
+class TestApplyExpect:
+    def test_no_checks(self):
+        row = {"status": "ok"}
+        exec_mod._apply_expect(row, None)
+        assert row == {"status": "ok"}
+
+    def test_not_ok_untouched(self):
+        row = {"status": "error"}
+        exec_mod._apply_expect(row, [("text", "x")])
+        assert "expect_failed" not in row
+
+    def test_text_and_regex_match(self, tmp_path):
+        out = tmp_path / "o.txt"
+        out.write_text("BUILD_OK\n", encoding="utf-8")
+        row = {"status": "ok", "stdout": {"path": str(out)}}
+        exec_mod._apply_expect(row, [("text", "BUILD_OK"), ("regex", r"^BUILD")])
+        assert row["status"] == "ok"
+        assert "expect_failed" not in row
+
+    def test_failures(self, tmp_path):
+        out = tmp_path / "o.txt"
+        out.write_text("hello\n", encoding="utf-8")
+        row = {"status": "ok", "stdout": {"path": str(out)}, "hint": "base"}
+        exec_mod._apply_expect(row, [("text", "nope"), ("regex", "^zz")])
+        assert row["status"] == "error"
+        assert row["expect_failed"] == [
+            {"kind": "text", "expr": "nope"},
+            {"kind": "regex", "expr": "^zz"},
+        ]
+        assert row["hint"].startswith("base expected output not found")
+
+    def test_failure_without_hint(self, tmp_path):
+        out = tmp_path / "o.txt"
+        out.write_text("hello\n", encoding="utf-8")
+        row = {"status": "ok", "stdout": {"path": str(out)}}
+        exec_mod._apply_expect(row, [("text", "nope")])
+        assert row["hint"] == "expected output not found: text:nope"
+
+
+class TestGatesMain:
+    def test_require_runs_when_ok(self, capsys):
+        code = exec_mod.main([
+            "--cmd", "id=a :: echo x",
+            "--cmd", "id=b :: echo y",
+            "--require", "b=a",
+        ])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert [r["status"] for r in rows] == ["ok", "ok"]
+        assert "skipped" not in meta
+
+    def test_require_skips_on_failure(self, capsys):
+        code = exec_mod.main([
+            "--cmd", "id=a :: exit 3",
+            "--cmd", "id=b :: echo y",
+            "--require", "b=a",
+        ])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[1]["status"] == "skipped"
+        assert rows[1]["skipped_by"] == ["a"]
+        assert rows[1]["skipped_reason"] == "requirement"
+        assert meta["skipped"] == 1
+
+    def test_stop_on_error(self, capsys):
+        code = exec_mod.main([
+            "--cmd", "id=a :: exit 1",
+            "--cmd", "id=b :: echo y",
+            "--stop-on-error",
+        ])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[1]["status"] == "skipped"
+        assert rows[1]["skipped_reason"] == "stop_on_error"
+
+    def test_expect_marks_error(self, capsys):
+        code = exec_mod.main([
+            "--cmd", "id=a :: echo hello",
+            "--expect", "a=nope",
+        ])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[0]["status"] == "error"
+        assert rows[0]["expect_failed"] == [{"kind": "text", "expr": "nope"}]
+
+    def test_expect_re_ok(self, capsys):
+        code = exec_mod.main([
+            "--cmd", "id=a :: echo hello",
+            "--expect-re", "a=^hel",
+        ])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert rows[0]["status"] == "ok"
+
+    def test_expect_blocks_dependant(self, capsys):
+        code = exec_mod.main([
+            "--cmd", "id=a :: echo hello",
+            "--cmd", "id=b :: echo y",
+            "--expect", "a=nope",
+            "--require", "b=a",
+        ])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[1]["status"] == "skipped"
+
+    def test_expect_in_parallel(self, capsys):
+        code = exec_mod.main([
+            "--mode", "parallel",
+            "--cmd", "id=a :: ls /tmp",
+            "--expect", "a=definitely-not-there",
+        ])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[0]["status"] == "error"
+
+    def test_require_rejected_in_parallel(self, capsys):
+        code = exec_mod.main([
+            "--mode", "parallel",
+            "--cmd", "id=a :: ls /tmp",
+            "--cmd", "id=b :: ls /tmp",
+            "--require", "b=a",
+        ])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "sequential" in err
+
+    def test_stop_on_error_rejected_in_parallel(self, capsys):
+        code = exec_mod.main([
+            "--mode", "parallel", "--stop-on-error",
+            "--cmd", "id=a :: ls /tmp",
+        ])
+        assert code == EXIT_ARGS
+
+    def test_unknown_require_id(self, capsys):
+        code = exec_mod.main(["--cmd", "id=a :: echo x", "--require", "a=zz"])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "unknown dependency" in err
+
+    def test_bad_gate_flag(self, capsys):
+        code = exec_mod.main(["--cmd", "id=a :: echo x", "--require", "noequals"])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "needs ID=value" in err
+
+    def test_input_gates(self, capsys, tmp_path):
+        inp = tmp_path / "g.json"
+        inp.write_text(json.dumps([
+            {"id": "a", "cmd": "echo BUILD_OK", "expect": "BUILD_OK",
+             "expect_re": "^BUILD"},
+            {"id": "b", "cmd": "echo after", "require": "a"},
+        ]), encoding="utf-8")
+        code = exec_mod.main(["--input", str(inp)])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert [r["status"] for r in rows] == ["ok", "ok"]
+
+    def test_input_require_list_and_skip(self, capsys, tmp_path):
+        inp = tmp_path / "g2.json"
+        inp.write_text(json.dumps([
+            {"id": "a", "cmd": "exit 1"},
+            {"id": "b", "cmd": "echo after", "require": ["a"]},
+        ]), encoding="utf-8")
+        code = exec_mod.main(["--input", str(inp)])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert rows[1]["status"] == "skipped"
+
+    def test_input_bad_require(self, tmp_path):
+        inp = tmp_path / "g3.json"
+        inp.write_text(json.dumps([{"id": "a", "cmd": "echo x", "require": [1]}]),
+                       encoding="utf-8")
+        with pytest.raises(ValueError, match="require must be a list"):
+            exec_mod._load_items({"--input": str(inp), "--cmd": [], "--read": []})
+
+    def test_input_bad_expect(self, tmp_path):
+        inp = tmp_path / "g4.json"
+        inp.write_text(json.dumps([{"id": "a", "cmd": "echo x", "expect": 5}]),
+                       encoding="utf-8")
+        with pytest.raises(ValueError, match="expect must be a nonempty string"):
+            exec_mod._load_items({"--input": str(inp), "--cmd": [], "--read": []})
+
+    def test_input_bad_expect_re(self, tmp_path):
+        inp = tmp_path / "g5.json"
+        inp.write_text(json.dumps([{"id": "a", "cmd": "echo x", "expect_re": "("}]),
+                       encoding="utf-8")
+        with pytest.raises(ValueError, match="expect_re bad regex"):
+            exec_mod._load_items({"--input": str(inp), "--cmd": [], "--read": []})
+
+    def test_input_expect_on_read(self, capsys, tmp_path):
+        f = tmp_path / "f.txt"
+        f.write_text("needle\n", encoding="utf-8")
+        inp = tmp_path / "g6.json"
+        inp.write_text(json.dumps([
+            {"id": "r", "file": str(f), "offset": 1, "limit": 5, "expect": "needle"},
+        ]), encoding="utf-8")
+        code = exec_mod.main(["--input", str(inp)])
+        rows, _ = _parse_stdout(capsys)
+        assert code == EXIT_OK
+        assert rows[0]["status"] == "ok"
+

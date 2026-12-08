@@ -22,7 +22,9 @@ Opt-in интеграция с агентами через PreToolUse/PostToolUs
   - dict → `stdout/stderr` (str) и `exitCode`/`exit_code` (int или None); иначе 0.
   - Создаёт `hook-<uuid>` row, спилит stdout/stderr, вызывает `plugins.process`,
     печатает JSON-сводку `{hook,id,cmd,status,exit,plugin,applied,view,errors,groups,hint}`
-    (+`filter_error/sidecar_error/source_error` при наличии). Ошибки — fail-open в
+    (+`filter_error/sidecar_error/source_error` при наличии). В compact-режиме
+    (`rowview.compact_enabled`) сводка не публикует `plugin` и `applied`; в
+    `--row full` / `MULTI_CLI_ROW=full` — публикует. Ошибки — fail-open в
     errlog, всегда rc 0.
 - `main(argv)`: `pre`/`post`; иначе Usage и rc 2.
 - Константа `HOOK_TIMEOUT = 5` (`hooks.py:13`) объявлена как заявленный бюджет

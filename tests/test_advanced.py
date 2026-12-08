@@ -83,9 +83,9 @@ class TestDedup:
     def test_cmd_dup_reuses_view(self, capsys):
         # первая команда создаёт view, вторая — дубль
         code1, rows1, _ = run_json(
-            capsys, ["--cmd", "id=d1 :: printf 'aaa\\n\\nbbb\\n'"])
+            capsys, ["--row", "full", "--cmd", "id=d1 :: printf 'aaa\\n\\nbbb\\n'"])
         code2, rows2, _ = run_json(
-            capsys, ["--cmd", "id=d2 :: printf 'aaa\\n\\nbbb\\n'"])
+            capsys, ["--row", "full", "--cmd", "id=d2 :: printf 'aaa\\n\\nbbb\\n'"])
         assert code1 == code2 == 0
         r2 = rows2[0]
         assert r2["stdout"]["dup_of"] == "d1"
@@ -103,8 +103,8 @@ class TestDedup:
         assert code1 == code2 == 0
         r2 = rows2[0]
         assert r2["read"]["dup_of"] == "rr1"
-        assert r2["read"]["path"] is None
         assert r2["read"]["lines"] == [1, 5]
+        assert "path" not in r2["read"] and "bytes" not in r2["read"]
         assert "already read as id=rr1" in r2["hint"]
 
     def test_secret_not_indexed(self, capsys):
@@ -184,7 +184,8 @@ class TestSymbols:
     def test_read_signatures(self, capsys, tmp_path):
         f = tmp_path / "lib.py"
         f.write_text("def alpha():\n    pass\n\nclass Beta:\n    pass\n")
-        code, rows, _ = run_json(capsys, ["--read", f"id=sg1 :: {f} signatures"])
+        code, rows, _ = run_json(capsys, ["--row", "full", "--read",
+                                         f"id=sg1 :: {f} signatures"])
         assert code == 0
         vt = Path(rows[0]["view"]["path"]).read_text()
         assert "def alpha" in vt and "class Beta" in vt

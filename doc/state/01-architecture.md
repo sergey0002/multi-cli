@@ -47,6 +47,7 @@ multi_cli/
 ├── builtin_snapshot.py  # fallback встроенных YAML без PyYAML
 ├── builtin_data.json    # SHA-снапшот YAML (генерируется скриптом)
 ├── hooks.py             # opt-in хуки Pre/PostToolUse
+├── rowview.py           # проекция row/_meta на emit-слое (signal-only)
 └── plugins/
     ├── __init__.py      # публичный API
     ├── _engine.py       # process() и pre_rewrite()
@@ -88,6 +89,8 @@ main()                                  exec.py:838
  │    _run_read → lock id → read slice → [mtime filter] → spill read
  │             → [signatures | binary | window] → [range-ref] → plugins.process(row)
  ├─ --detail preview|full               инлайн-превью/полный текст
+ ├─ метрики (aggregate/gain/emit)       по полным rows
+ ├─ rowview.project_row/project_meta    проекция «signal-only» (--row compact)
  └─ emit_jsonl / emit_budget_jsonl      JSONL + _meta, exit code
 ```
 

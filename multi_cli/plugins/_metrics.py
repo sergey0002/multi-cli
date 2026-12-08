@@ -72,3 +72,61 @@ def gain(rows: list[dict], cfg: dict) -> dict:
     if isinstance(rate, (int, float)) and rate > 0:
         out["usd"] = round(saved * float(rate) / 1_000_000, 6)
     return out
+
+
+def baseline_tokens(row: dict) -> int:
+    """Токены сырых каналов строки — цена «вывода без обёртки»."""
+    total = 0
+    for channel in ("stdout", "stderr", "read", "binary"):
+        meta = row.get(channel)
+        if isinstance(meta, dict):
+            total += tokens_est(int(meta.get("bytes", 0)))
+    return total
+
+
+def emitted_tokens(row: dict) -> int:
+    """Токены фактически опубликованной строки (JSON row)."""
+    return tokens_est(len(json.dumps(row, ensure_ascii=False)))
+
+
+def emitted_gain(rows: list[dict], published: list[dict]) -> dict:
+    """Честная экономия контекста: baseline − опубликованный JSON.
+
+    `net_saved` может быть отрицательным: обёртка дороже сырого вывода.
+    """
+    baseline = sum(baseline_tokens(r) for r in rows)
+    emitted = sum(emitted_tokens(r) for r in published)
+    return {
+        "baseline_tokens": baseline,
+        "emitted_tokens": emitted,
+        "net_saved": baseline - emitted,
+    }
+
+
+def append_emit_metrics(rows: list[dict], published: list[dict],
+                        meta_bytes: int = 0) -> None:
+    """Записать emit-метрики (kind=emit/batch) в _metrics.jsonl."""
+    if len(rows) != len(published):
+        return
+    total_baseline = 0
+    total_emitted = 0
+    for full, pub in zip(rows, published):
+        baseline = baseline_tokens(full)
+        emitted = emitted_tokens(pub)
+        total_baseline += baseline
+        total_emitted += emitted
+        append_metric({
+            "kind": "emit",
+            "id": full.get("id"),
+            "tokens_baseline": baseline,
+            "tokens_emitted": emitted,
+            "net_saved": baseline - emitted,
+        })
+    batch_emitted = total_emitted + tokens_est(int(meta_bytes or 0))
+    append_metric({
+        "kind": "batch",
+        "rows": len(rows),
+        "tokens_baseline": total_baseline,
+        "tokens_emitted": batch_emitted,
+        "net_saved": total_baseline - batch_emitted,
+    })

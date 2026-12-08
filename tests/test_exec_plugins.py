@@ -134,16 +134,24 @@ class TestRawGainFilterAttr:
 
     def test_plugins_meta(self, capsys):
         code, rows, meta = run_json(
-            capsys, ["--cmd", "id=pl1 :: printf 'a\\n\\nb\\n'"])
+            capsys, ["--row", "full", "--cmd", "id=pl1 :: printf 'a\\n\\nb\\n'"])
         assert meta["plugins"]["generic"]["count"] == 1
 
     def test_filter(self, capsys):
         code, rows, _ = run_json(
-            capsys, ["--cmd", "id=fl1 :: printf 'aaa error\\nbbb\\n'",
+            capsys, ["--row", "full", "--cmd", "id=fl1 :: printf 'aaa error\\nbbb\\n'",
                      "--filter", "|error"])
         assert code == 0
         assert rows[0]["filter"]["matched"] == 1
         assert rows[0]["filter"]["expr"] == "|error"
+
+    def test_filter_compact_keeps_counts_only(self, capsys):
+        code, rows, _ = run_json(
+            capsys, ["--cmd", "id=fl2 :: printf 'aaa error\\nbbb\\n'",
+                     "--filter", "|error"])
+        assert code == 0
+        assert rows[0]["filter"] == {"matched": 1, "total": 2}
+        assert "filter_expr" not in rows[0]
 
     def test_since_and_attr(self, capsys, tmp_path, monkeypatch):
         # Use a safe git-log command: dates no longer silently apply to echo.
@@ -153,7 +161,7 @@ class TestRawGainFilterAttr:
         stub.chmod(0o755)
         monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
         code, rows, _ = run_json(
-            capsys, ["--cmd", "id=at1 :: git log",
+            capsys, ["--row", "full", "--cmd", "id=at1 :: git log",
                      "--since", "2026-12-01", "--attr", "sort=name"])
         assert code == 0
         assert rows[0]["attrs"] == {"since": "2026-12-01", "sort": "name"}
@@ -167,7 +175,8 @@ class TestRawGainFilterAttr:
     def test_attr_without_since(self, capsys):
         # атрибуты есть, --since нет → ветка 138->141
         code, rows, _ = run_json(
-            capsys, ["--cmd", "id=at3 :: echo x", "--attr", "sort=name"])
+            capsys, ["--row", "full", "--cmd", "id=at3 :: echo x",
+                     "--attr", "sort=name"])
         assert code == 0
         assert rows[0]["attrs"] == {"sort": "name"}
 

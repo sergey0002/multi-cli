@@ -246,9 +246,21 @@ def test_valid_read_spec_leading_zeros_and_signatures(tmp_path, capsys):
     import json
     from multi_cli import exec as executor
     source=tmp_path/'file with spaces.py'; source.write_text('def a(): pass\ndef b(): pass\n')
-    code=executor.main(['--read',f'id=ok :: {source} +02 01 signatures'])
+    code=executor.main(['--row','full','--read',f'id=ok :: {source} +02 01 signatures'])
     lines=[json.loads(x) for x in capsys.readouterr().out.splitlines()]
     assert code==0 and lines[0]['offset']==2 and lines[0]['symbols']['shown']==1
+
+
+def test_read_row_compact_hides_request_echo(tmp_path, capsys):
+    import json
+    from multi_cli import exec as executor
+    source=tmp_path/'file.py'; source.write_text('def a(): pass\ndef b(): pass\n')
+    code=executor.main(['--read',f'id=ok2 :: {source} +02 01 signatures'])
+    row=json.loads(capsys.readouterr().out.splitlines()[0])
+    assert code==0
+    for key in ('file','offset','limit'):
+        assert key not in row
+    assert row['symbols']['shown']==1 and 'offset' not in row['symbols']
 
 
 @pytest.mark.parametrize('spec', ['""', 'bad\x00path'])

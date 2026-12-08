@@ -120,8 +120,18 @@
 - `gain(rows, cfg)` (`_metrics.py:51`): `{raw_tokens, view_tokens, saved, pct}`
   (raw включает stdout+stderr; при отсутствии view эффективным считается raw);
   при `economics.tiers.default > 0` добавляет `usd = saved*rate/1e6`.
+- `baseline_tokens(row)` / `emitted_tokens(row)` / `emitted_gain(rows, published)`
+  — честная метрика контекста: `baseline` = токены сырых каналов, `emitted` =
+  токены опубликованного JSON row, `net_saved = baseline − emitted` (может быть
+  отрицательным).
+- `append_emit_metrics(rows, published, meta_bytes=0)` — записи `kind=emit` (по
+  строке) и `kind=batch` (включая байты опубликованного `_meta`) с
+  `tokens_baseline`/`tokens_emitted`/`net_saved`.
 - Вызов: `_engine._finish` пишет запись на каждый обработанный row; `exec.main`
-  собирает `_meta.plugins` и (по `--gain`) `_meta.gain`.
+  собирает `_meta.plugins` и (по `--gain`) `_meta.gain`, а после проекции —
+  `emitted_gain` и `append_emit_metrics`.
+- Контекст дедупа (`exec._DEDUP_CFG_EXCLUDE`) исключает `_validated_reads`, `row`,
+  `_row`, `_detail`: смена проекции вывода не инвалидирует найденные дубли.
 
 ## 4. Связь с журналом ошибок
 

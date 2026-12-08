@@ -30,15 +30,29 @@ PARALLEL_ALLOW = re.compile(
     r'|python3 \.doc/jsondoc_scripts/jsondoc\.py (get|batch))([ \t]|$)'
 )
 
+# Ключи cfg, не влияющие на содержимое view: исключаются из контекста дедупа,
+# чтобы смена проекции вывода не инвалидировала найденные дубли.
+_DEDUP_CFG_EXCLUDE = ("_validated_reads", "row", "_row", "_detail")
+
 USAGE = """\
 Usage: multi-exec [--input FILE] [--cmd "id=X :: command"]...
   [--read "id=X :: path [+offset] [limit]"]...
   [--mode sequential|parallel] [--timeout SEC]
+  [--require "ID=ID[,ID]"]... [--stop-on-error]
+  [--expect "ID=text"]... [--expect-re "ID=regex"]...
   [--raw] [--lossless] [--detail meta|preview|full] [--gain]
   [--expand ID [--view] [--bytes|--text] [--group N]]
   [--filter "|word|word"] [--since DATE] [--until DATE] [--attr key=value]...
   [--symbols FILE] [--row compact|full]
-Exit: 0 все ok, 1 хотя бы одна упала (JSON полный), 2 ошибка батча.
+Exit: 0 все ok, 1 хотя бы одна упала или пропущена (JSON полный), 2 ошибка батча.
+
+--require ID=DEP[,DEP]: позиция ID выполняется только если все DEP имеют status=ok
+  (DEP должны идти раньше ID в пачке). Иначе status=skipped, skipped_by=[DEP...].
+--stop-on-error: после первой не-ok позиции остальные получают status=skipped.
+--expect ID=text / --expect-re ID=regex: вывод позиции (stdout+stderr, либо read)
+  обязан содержать подстроку/совпадение; иначе status=error, expect_failed=[...].
+  Проверяется только для status=ok; пустой/недоступный вывод считается провалом.
+--require и --stop-on-error несовместимы с --mode parallel.
 
 Настройки вывода (tail_lines_error, tail_lines_ok, keep_days, truncate_line,
 timeout, max_output, ratio_gate, preview_*) — в multi-cli.json или MULTI_CLI_CONFIG.
@@ -121,6 +135,131 @@ def _parse_read(spec: str, *, strict: bool = False) -> tuple[str, int, int, bool
         except ValueError:
             pass
     return path, max(1, off), max(1, lim), signatures
+
+
+def _add_require(gates: dict, target: str, deps: list[str]) -> None:
+    slot = gates.setdefault("require", {})
+    bucket = slot.setdefault(target, [])
+    for dep in deps:
+        if dep not in bucket:
+            bucket.append(dep)
+
+
+def _add_expect(gates: dict, target: str, kind: str, expr: str) -> None:
+    slot = gates.setdefault("expect", {})
+    bucket = slot.setdefault(target, [])
+    bucket.append((kind, expr))
+
+
+def _parse_gate_entry(entry: str, flag: str) -> tuple[str, str]:
+    """`ID=value` → (ID, value). Both parts must be nonempty."""
+    if "=" not in entry:
+        raise ValueError(f"{flag} needs ID=value, got: {entry}")
+    target, value = entry.split("=", 1)
+    target = target.strip()
+    if not target or not value.strip():
+        raise ValueError(f"{flag} needs a nonempty id and value, got: {entry}")
+    return target, value
+
+
+def _parse_gates(values: dict, gates: dict) -> None:
+    """CLI-флаги --require/--expect/--expect-re → gates."""
+    for entry in values["--require"]:
+        target, value = _parse_gate_entry(entry, "--require")
+        deps = [d.strip() for d in value.split(",") if d.strip()]
+        if not deps:
+            raise ValueError(f"--require needs at least one dependency: {entry}")
+        _add_require(gates, target, deps)
+    for entry in values["--expect"]:
+        target, value = _parse_gate_entry(entry, "--expect")
+        _add_expect(gates, target, "text", value)
+    for entry in values["--expect-re"]:
+        target, value = _parse_gate_entry(entry, "--expect-re")
+        try:
+            re.compile(value)
+        except re.error as exc:
+            raise ValueError(f"--expect-re bad regex for {target}: {exc}")
+        _add_expect(gates, target, "regex", value)
+
+
+def _validate_gates(gates: dict, items: list[tuple[str, str, str]]) -> str | None:
+    """Проверить ссылки и порядок до запуска любой позиции."""
+    order = {id_: idx for idx, (_, id_, _) in enumerate(items)}
+    for target, deps in (gates.get("require") or {}).items():
+        if target not in order:
+            return f"--require: unknown id {target}"
+        for dep in deps:
+            if dep not in order:
+                return f"--require: unknown dependency {dep} for {target}"
+            if dep == target:
+                return f"--require: id {target} cannot depend on itself"
+            if order[dep] > order[target]:
+                return (f"--require: {dep} must appear before {target} "
+                        f"(batch order is the CLI order)")
+    for target in (gates.get("expect") or {}):
+        if target not in order:
+            return f"--expect: unknown id {target}"
+    return None
+
+
+def _row_text(row: dict) -> str:
+    """Текст каналов row для --expect (stdout+stderr либо read)."""
+    parts: list[str] = []
+    for channel in ("stdout", "stderr", "read"):
+        meta = row.get(channel)
+        if not isinstance(meta, dict):
+            continue
+        path = meta.get("path")
+        if path:
+            text = _read_text(path)
+            if text:
+                parts.append(text)
+            continue
+        sha = meta.get("sha256")
+        if sha and meta.get("dup_of"):
+            try:
+                raw = store.object_path(sha).read_bytes()
+            except (OSError, ValueError):
+                continue
+            parts.append(raw.decode("utf-8", errors="replace"))
+    return "\n".join(parts)
+
+
+def _apply_expect(row: dict, checks: list[tuple[str, str]] | None) -> None:
+    """Проверить ожидания по выводу; провал превращает ok в error."""
+    if not checks or row.get("status") != "ok":
+        return
+    text = _row_text(row)
+    failed = []
+    for kind, expr in checks:
+        if kind == "text":
+            matched = expr in text
+        else:
+            matched = re.search(expr, text) is not None
+        if not matched:
+            failed.append({"kind": kind, "expr": expr})
+    if not failed:
+        return
+    row["status"] = "error"
+    row["expect_failed"] = failed
+    detail = "; ".join(f"{f['kind']}:{f['expr']}" for f in failed)
+    row["hint"] = (f"{row.get('hint', '')} expected output not found: {detail}").strip()
+
+
+def _skipped_row(id_: str, spec: str, blockers: list[str], reason: str) -> dict:
+    return {
+        "id": id_,
+        "cmd": spec,
+        "status": "skipped",
+        "exit": None,
+        "ms": 0,
+        "timeout": False,
+        "skipped_by": list(blockers),
+        "skipped_reason": reason,
+        "processing": {"plugin": "none", "applied": [], "defaults_used": False,
+                       "ratio": 1.0, "state": "skipped_requirement"},
+        "hint": f"not run: {reason} ({', '.join(blockers)})",
+    }
 
 
 def _detect_status(exit_code: int, timed_out: bool) -> str:
@@ -251,7 +390,8 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
     # --- C6.1 дедуп: идентичный stdout уже в индексе дня? ---
     sha = hashlib.sha256(out_bytes).hexdigest()
     # View зависит от команды, плагина и настроек, а не только от stdout.
-    dedup_cfg = {key: value for key, value in cfg.items() if key != "_validated_reads"}
+    dedup_cfg = {key: value for key, value in cfg.items()
+                 if key not in _DEDUP_CFG_EXCLUDE}
     context = hashlib.sha256(json.dumps(
         {"cmd": cmd, "exec": exec_cmd, "cfg": dedup_cfg}, sort_keys=True,
         ensure_ascii=False, default=str).encode()).hexdigest()
@@ -498,7 +638,8 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
     # --- C6.1 range_refs: тот же срез уже читали? ---
     from .plugins import _dedup
     slice_sha = _dedup.sha256_text(slice_text)
-    dedup_cfg = {key: value for key, value in cfg.items() if key != "_validated_reads"}
+    dedup_cfg = {key: value for key, value in cfg.items()
+                 if key not in _DEDUP_CFG_EXCLUDE}
     context = hashlib.sha256(json.dumps(
         {"path": path, "offset": off, "limit": lim, "total": total, "cfg": dedup_cfg},
         sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
@@ -568,9 +709,11 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
     return row
 
 
-def _load_items(values: dict, ordered: list[tuple[str, str]] | None = None) -> list[tuple[str, str, str]]:
-    """Собрать items: (kind, id, spec)."""
+def _load_items(values: dict, ordered: list[tuple[str, str]] | None = None,
+                gates: dict | None = None) -> list[tuple[str, str, str]]:
+    """Собрать items: (kind, id, spec). gates заполняется из --input."""
     items: list[tuple[str, str, str]] = []
+    gates = gates if gates is not None else {}
 
     inp = values["--input"]
     if inp:
@@ -587,6 +730,26 @@ def _load_items(values: dict, ordered: list[tuple[str, str]] | None = None) -> l
             id_ = el["id"]
             if not isinstance(id_, str) or not id_.strip():
                 raise ValueError("input items need a nonempty string id")
+            require = el.get("require")
+            if require is not None:
+                if isinstance(require, str):
+                    require = [require]
+                if (not isinstance(require, list)
+                        or not all(isinstance(d, str) and d.strip() for d in require)):
+                    raise ValueError(f"item {id_} require must be a list of ids")
+                _add_require(gates, id_, [d.strip() for d in require])
+            for key, kind in (("expect", "text"), ("expect_re", "regex")):
+                expr = el.get(key)
+                if expr is None:
+                    continue
+                if not isinstance(expr, str) or not expr:
+                    raise ValueError(f"item {id_} {key} must be a nonempty string")
+                if kind == "regex":
+                    try:
+                        re.compile(expr)
+                    except re.error as exc:
+                        raise ValueError(f"item {id_} expect_re bad regex: {exc}")
+                _add_expect(gates, id_, kind, expr)
             if "cmd" in el:
                 if not isinstance(el["cmd"], str):
                     raise ValueError(f"item {id_} needs a command string")
@@ -893,6 +1056,10 @@ def main(argv: list[str]) -> int:
         "--read": {"type": "str", "multi": True},
         "--mode": {"type": "str", "default": "sequential"},
         "--timeout": {"type": "int", "default": None},
+        "--require": {"type": "str", "multi": True},
+        "--expect": {"type": "str", "multi": True},
+        "--expect-re": {"type": "str", "multi": True},
+        "--stop-on-error": {"type": "flag"},
         "--raw": {"type": "flag"},
         "--detail": {"type": "str", "default": "meta"},
         "--gain": {"type": "flag"},
@@ -1026,6 +1193,7 @@ def main(argv: list[str]) -> int:
             return cli_mod.fail("effective output budget must be at least 29 bytes", tool="exec")
         cfg["max_output"] = budget
     cfg["_raw"] = values["--raw"]
+    cfg["_detail"] = detail
     if values["--lossless"]:
         cfg["lossless"] = True
     cfg["_filter"] = values["--filter"]
@@ -1077,8 +1245,10 @@ def main(argv: list[str]) -> int:
             tool="exec",
         )
 
+    gates: dict = {}
     try:
-        items = _load_items(values, _item_order(argv, spec))
+        items = _load_items(values, _item_order(argv, spec), gates)
+        _parse_gates(values, gates)
     except ValueError as e:
         return cli_mod.fail(
             str(e),
@@ -1110,6 +1280,21 @@ def main(argv: list[str]) -> int:
             hint=hints.error_hint("exec", "empty_batch"),
             tool="exec",
         )
+
+    gate_error = _validate_gates(gates, items)
+    if gate_error:
+        return cli_mod.fail(gate_error,
+                            hint=hints.error_hint("exec", "bad_gate", error=gate_error),
+                            tool="exec")
+    ordered_gates = bool(gates.get("require")) or values["--stop-on-error"]
+    if ordered_gates and mode == "parallel":
+        return cli_mod.fail(
+            "--require/--stop-on-error need --mode sequential",
+            hint=hints.error_hint("exec", "gate_parallel"),
+            tool="exec",
+        )
+    require_map = gates.get("require") or {}
+    expect_map = gates.get("expect") or {}
 
     if any(kind == "cmd" for kind, _, _ in items) and shutil.which("bash") is None:
         return cli_mod.fail("bash not found",
@@ -1156,13 +1341,26 @@ def main(argv: list[str]) -> int:
     results: list[dict] = []
     if mode == "parallel" and len(items) > 1:
         results = _run_parallel(items, cfg)
+        for r in results:
+            _apply_expect(r, expect_map.get(r.get("id")))
     else:
+        stop_on_error = values["--stop-on-error"]
+        status_by_id: dict[str, str] = {}
         for (kind, id_, spec) in items:
-            if kind == "cmd":
-                r = _run_cmd(id_, spec, cfg)
+            unmet = [dep for dep in require_map.get(id_, [])
+                     if status_by_id.get(dep) != "ok"]
+            if unmet:
+                row = _skipped_row(id_, spec, unmet, "requirement")
+            elif stop_on_error and any(s != "ok" for s in status_by_id.values()):
+                row = _skipped_row(id_, spec, ["--stop-on-error"], "stop_on_error")
             else:
-                r = _run_read(id_, spec, cfg)
-            results.append(r)
+                if kind == "cmd":
+                    row = _run_cmd(id_, spec, cfg)
+                else:
+                    row = _run_read(id_, spec, cfg)
+                _apply_expect(row, expect_map.get(id_))
+            status_by_id[id_] = row.get("status", "error")
+            results.append(row)
 
     # --detail: инлайн-превью / полный текст (formats §7)
     if detail == "preview":
@@ -1226,6 +1424,9 @@ def main(argv: list[str]) -> int:
         "hint": hint,
         "plugins": _mt.aggregate(results),
     }
+    skipped_count = sum(1 for r in results if r.get("status") == "skipped")
+    if skipped_count:
+        meta["skipped"] = skipped_count
     if values["--raw"]:
         meta["raw_bypass"] = True
         meta["raw_tokens"] = sum(
@@ -1235,15 +1436,23 @@ def main(argv: list[str]) -> int:
         )
     if values["--gain"]:
         meta["gain"] = _mt.gain(results, cfg)
+    meta["schema"] = rowview.schema_version(cfg)
     # Метрики и integrity-проверки уже посчитаны по полным rows; в вывод
     # уходит сокращённая проекция (служебные поля скрыты по умолчанию).
-    if rowview.compact_enabled(cfg):
-        results = [rowview.project_row(r, cfg) for r in results]
-        meta = rowview.project_meta(meta, cfg)
+    published = ([rowview.project_row(r, cfg) for r in results]
+                 if rowview.compact_enabled(cfg) else results)
+    if values["--gain"]:
+        meta["gain"].update(_mt.emitted_gain(results, published))
+    meta = rowview.project_meta(meta, cfg)
+    meta_bytes = len(json.dumps(meta, ensure_ascii=False))
+    _mt.append_emit_metrics(results, published, meta_bytes)
+    keep_defaults = not rowview.compact_enabled(cfg)
     if mot:
-        return cli_mod.emit_budget_jsonl(results, meta, cfg["max_output"])
+        return cli_mod.emit_budget_jsonl(published, meta, cfg["max_output"],
+                                         keep_defaults=keep_defaults)
     return cli_mod.emit_jsonl(
-        results, meta, cfg.get("max_output", 500000)
+        published, meta, cfg.get("max_output", 500000),
+        keep_defaults=keep_defaults,
     )
 
 

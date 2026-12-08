@@ -1,25 +1,68 @@
-"""rowview.py — проекция row/_meta для вывода (compact по умолчанию).
+"""rowview.py — проекция row/_meta для вывода (signal-only, compact по умолчанию).
 
 Внутренний row остаётся полным: sha256 нужен самому движку (верификация
 источника, fail-open, дедуп, ref-снапшоты, --expand, treegroup-индекс) и
 bench-гейтам. Проекция применяется только на emit-слое.
 
-Путь — точечный, `*` — любой ключ, суффикс `@value` — «только при этом
-значении» (например `processing.state@skipped_not_smaller`).
+Правила:
+  * `drop` — точечные пути; `*` — любой ключ (в т.ч. элемент списка), суффикс
+    `@value` — «только при этом значении»;
+  * структурные правила (не выражаются путями) — булевы флаги `row.*`;
+  * `keep` возвращает только путевые дропы.
 """
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 DEFAULT_DROP = [
     "stdout.sha256", "stderr.sha256", "read.sha256", "binary.sha256",
     "view.sha256", "view.based_on", "view.plugin", "view.format",
     "view.applied", "content_hash", "_explicit_view",
-    "processing.ratio", "processing.defaults_used",
-    "processing.state@skipped_not_smaller",
-    "_meta.plugins.*.tokens_est", "_meta.plugins.*.tokens_saved",
+    "processing.plugin", "processing.applied", "processing.ratio",
+    "processing.defaults_used",
+    "processing.state@applied", "processing.state@skipped_not_smaller",
+    "filter_expr", "attrs", "filter.expr",
+    "file", "offset", "limit", "symbols.offset", "symbols.limit",
+    "_meta.plugins", "_meta.schema",
 ]
 DEFAULT_KEEP: list[str] = []
+
+DEFAULT_ROW = {
+    "compact": True,
+    "schema": 3,
+    "drop": DEFAULT_DROP,
+    "keep": DEFAULT_KEEP,
+    "omit_empty_channels": True,
+    "timeout_only_when_true": True,
+    "exit_only_when_nonzero": True,
+    "cmd_executed_when_differs": True,
+    "ms_threshold_ms": 500,
+    "relative_paths": True,
+    "inline_max_bytes": 200,
+    "inline_only_when_detail_meta": True,
+    "keep_line_counts": False,
+    "dup_channels_minimal": True,
+    "errors_only_when_found": True,
+    "row_hint_only_on_failure": True,
+    "bytes_with_text": False,
+    "success_hint": False,
+    "meta_only_nonzero": True,
+    "truncated_only_when_true": True,
+    "raw_tokens_only_when_nonzero": True,
+}
+
+CHANNELS = ("stdout", "stderr", "read", "view", "binary")
+INLINE_CHANNELS = ("stdout", "stderr", "read")
+_BOOL_KEYS = (
+    "compact", "omit_empty_channels", "timeout_only_when_true",
+    "exit_only_when_nonzero", "cmd_executed_when_differs",
+    "relative_paths", "inline_only_when_detail_meta", "keep_line_counts",
+    "dup_channels_minimal", "errors_only_when_found",
+    "row_hint_only_on_failure", "bytes_with_text", "success_hint",
+    "meta_only_nonzero",
+    "truncated_only_when_true", "raw_tokens_only_when_nonzero",
+)
 
 
 def _parse_path(path: str) -> tuple[tuple[str, ...], str | None]:
@@ -38,32 +81,41 @@ def validate(cfg: dict) -> str | None:
         return None
     if not isinstance(row, dict):
         return "row must be an object"
-    compact = row.get("compact", True)
-    if not isinstance(compact, bool):
-        return "row.compact must be a boolean"
+    for key in _BOOL_KEYS:
+        if key in row and not isinstance(row[key], bool):
+            return f"row.{key} must be a boolean"
     for key in ("drop", "keep"):
         value = row.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value):
             return f"row.{key} must be an array of nonempty strings"
+    limit = row.get("inline_max_bytes", DEFAULT_ROW["inline_max_bytes"])
+    if type(limit) is not int or limit < 0:
+        return "row.inline_max_bytes must be a nonnegative integer"
+    schema = row.get("schema", DEFAULT_ROW["schema"])
+    if type(schema) is not int:
+        return "row.schema must be an integer"
+    threshold = row.get("ms_threshold_ms", DEFAULT_ROW["ms_threshold_ms"])
+    if type(threshold) is not int or threshold < 0:
+        return "row.ms_threshold_ms must be a nonnegative integer"
     return None
 
 
 def resolve(cfg: dict) -> dict:
-    """Итоговые настройки проекции: {compact, drop, keep}."""
+    """Итоговые настройки проекции."""
     row = cfg.get("row") if isinstance(cfg.get("row"), dict) else {}
-    compact = row.get("compact", True)
-    drop = row.get("drop", DEFAULT_DROP)
-    keep = row.get("keep", DEFAULT_KEEP)
+    settings = {key: row.get(key, default) for key, default in DEFAULT_ROW.items()}
     mode = cfg.get("_row") or os.environ.get("MULTI_CLI_ROW", "")
     if mode == "full":
-        compact = False
+        settings["compact"] = False
     elif mode == "compact":
-        compact = True
-    return {
-        "compact": bool(compact),
-        "drop": tuple(_parse_path(p) for p in drop if isinstance(p, str) and p),
-        "keep": tuple(_parse_path(p) for p in keep if isinstance(p, str) and p),
-    }
+        settings["compact"] = True
+    settings["compact"] = bool(settings["compact"])
+    settings["detail"] = cfg.get("_detail", "meta")
+    settings["drop"] = tuple(
+        _parse_path(p) for p in settings["drop"] if isinstance(p, str) and p)
+    settings["keep"] = tuple(
+        _parse_path(p) for p in settings["keep"] if isinstance(p, str) and p)
+    return settings
 
 
 def _matches(path: tuple[str, ...], spec: tuple[tuple[str, ...], str | None]) -> bool:
@@ -91,8 +143,138 @@ def _project(node, prefix: tuple[str, ...], settings: dict):
             out[key] = _project(value, path, settings)
         return out
     if isinstance(node, list):
-        return [_project(item, prefix, settings) for item in node]
+        # Элемент списка адресуется сегментом `*`.
+        return [_project(item, prefix + ("*",), settings) for item in node]
     return node
+
+
+def relative_path(path):
+    """Путь относительно CWD, если он внутри; иначе абсолютный."""
+    if not isinstance(path, str) or not path:
+        return path
+    cwd = Path.cwd()
+    candidate = Path(path)
+    if not candidate.is_absolute() or not candidate.is_relative_to(cwd):
+        return path
+    return str(candidate.relative_to(cwd))
+
+
+def relativize_text(text):
+    """Убрать префикс CWD из абсолютных путей внутри текста (hint)."""
+    if not isinstance(text, str) or not text:
+        return text
+    prefix = os.getcwd().rstrip(os.sep) + os.sep
+    return text.replace(prefix, "") if prefix in text else text
+
+
+def _inline_text(path: str, limit: int) -> str | None:
+    """Текст малого канала для inline-публикации либо None."""
+    try:
+        raw = Path(path).read_bytes()
+    except OSError:
+        return None
+    if not raw or len(raw) > limit or b"\x00" in raw:
+        return None
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    from .plugins import _engine
+    if _engine._has_secret(text):
+        return None
+    return text
+
+
+def _shape_row(row: dict, settings: dict) -> dict:
+    out = dict(row)
+    if settings["cmd_executed_when_differs"] and out.get("cmd_executed") == out.get("cmd"):
+        out.pop("cmd_executed", None)
+    if settings["timeout_only_when_true"] and out.get("timeout") is False:
+        out.pop("timeout", None)
+    if settings["exit_only_when_nonzero"] and out.get("exit") == 0 \
+            and out.get("status") == "ok":
+        out.pop("exit", None)
+    if isinstance(out.get("ms"), int) and out["ms"] < settings["ms_threshold_ms"]:
+        out.pop("ms", None)
+    if settings["relative_paths"] and isinstance(out.get("hint"), str):
+        out["hint"] = relativize_text(out["hint"])
+    has_dup = any(isinstance(out.get(channel), dict)
+                  and out[channel].get("dup_of") for channel in CHANNELS)
+    if settings["row_hint_only_on_failure"] and out.get("status") == "ok" \
+            and not has_dup:
+        out.pop("hint", None)
+
+    state = (out.get("processing") or {}).get("state")
+    inline_ok = (settings["inline_max_bytes"] > 0
+                 and (not settings["inline_only_when_detail_meta"]
+                      or settings["detail"] == "meta")
+                 and state != "skipped_protected"
+                 and not out.get("source_error"))
+    inlined: list[str] = []
+
+    for channel in CHANNELS:
+        meta = out.get(channel)
+        if not isinstance(meta, dict):
+            continue
+        if settings["omit_empty_channels"] and not meta.get("bytes") \
+                and not meta.get("dup_of") and not meta.get("tail"):
+            out.pop(channel, None)
+            continue
+        if settings["dup_channels_minimal"] and meta.get("dup_of"):
+            minimal = {"dup_of": meta["dup_of"]}
+            if isinstance(meta.get("lines"), list):
+                minimal["lines"] = meta["lines"]
+            out[channel] = minimal
+            continue
+        if not settings["keep_line_counts"] and isinstance(meta.get("lines"), int) \
+                and not isinstance(meta.get("lines"), bool):
+            meta.pop("lines", None)
+        if settings["relative_paths"]:
+            meta["path"] = relative_path(meta.get("path"))
+        if not inline_ok or channel not in INLINE_CHANNELS:
+            continue
+        if not meta.get("path"):
+            continue
+        size = int(meta.get("bytes") or 0)
+        if size <= 0 or size > settings["inline_max_bytes"]:
+            continue
+        text = _inline_text(meta["path"], settings["inline_max_bytes"])
+        if text is None:
+            continue
+        item = {"text": text}
+        if settings["bytes_with_text"]:
+            item["bytes"] = size
+        out[channel] = item
+        inlined.append(text)
+
+    view = out.get("view")
+    if inline_ok and isinstance(view, dict) and view.get("path") \
+            and 0 < int(view.get("bytes") or 0) <= settings["inline_max_bytes"]:
+        text = _inline_text(view["path"], settings["inline_max_bytes"])
+        if text is not None:
+            if text in inlined:
+                out.pop("view", None)
+            else:
+                item = {"text": text}
+                if settings["bytes_with_text"]:
+                    item["bytes"] = int(view["bytes"])
+                out["view"] = item
+
+    errors = out.get("errors")
+    if isinstance(errors, dict):
+        if settings["errors_only_when_found"] and not errors.get("count"):
+            out.pop("errors", None)
+        elif settings["relative_paths"] and "file" in errors:
+            errors["file"] = relative_path(errors["file"])
+    groups = out.get("groups")
+    if isinstance(groups, dict) and settings["relative_paths"] and "path" in groups:
+        groups["path"] = relative_path(groups["path"])
+    if isinstance(out.get("processing"), dict) and not out["processing"]:
+        out.pop("processing", None)
+    for key in ("stdout_text", "stderr_text", "read_text", "preview"):
+        if key in out and not out[key]:
+            out.pop(key, None)
+    return out
 
 
 def project_row(row: dict, cfg: dict) -> dict:
@@ -100,7 +282,7 @@ def project_row(row: dict, cfg: dict) -> dict:
     settings = resolve(cfg)
     if not settings["compact"]:
         return row
-    return _project(row, (), settings)
+    return _shape_row(_project(row, (), settings), settings)
 
 
 def project_meta(meta: dict, cfg: dict) -> dict:
@@ -108,8 +290,29 @@ def project_meta(meta: dict, cfg: dict) -> dict:
     settings = resolve(cfg)
     if not settings["compact"]:
         return meta
-    return _project(meta, ("_meta",), settings)
+    out = _project(meta, ("_meta",), settings)
+    if settings["meta_only_nonzero"]:
+        if not out.get("failed"):
+            out.pop("failed", None)
+        if not out.get("timeout"):
+            out.pop("timeout", None)
+    if settings["truncated_only_when_true"] and not out.get("truncated"):
+        out.pop("truncated", None)
+    if settings["raw_tokens_only_when_nonzero"] and not out.get("raw_tokens"):
+        out.pop("raw_tokens", None)
+    if isinstance(out.get("ms"), int) and out["ms"] < settings["ms_threshold_ms"]:
+        out.pop("ms", None)
+    if not settings["success_hint"] and not meta.get("failed"):
+        out.pop("hint", None)
+    elif settings["relative_paths"] and isinstance(out.get("hint"), str):
+        out["hint"] = relativize_text(out["hint"])
+    return out
 
 
 def compact_enabled(cfg: dict) -> bool:
     return bool(resolve(cfg)["compact"])
+
+
+def schema_version(cfg: dict) -> int:
+    """Версия контракта вывода (публикуется только в полном режиме)."""
+    return int(resolve(cfg)["schema"])

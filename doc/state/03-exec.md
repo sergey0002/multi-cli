@@ -12,6 +12,10 @@
 | `--read "id=X :: path [+off] [lim]"` | str, multi | срез файла |
 | `--mode sequential\|parallel` | str | режим выполнения (по умолчанию `sequential`) |
 | `--timeout SEC` | int | таймаут на одну команду (переопределяет конфиг) |
+| `--require "ID=DEP[,DEP]"` | str, multi | запустить `ID` только если все `DEP` имеют `status=ok` |
+| `--stop-on-error` | flag | fail-fast: после первой не-`ok` позиции остальные не запускаются |
+| `--expect "ID=text"` | str, multi | вывод позиции обязан содержать подстроку |
+| `--expect-re "ID=regex"` | str, multi | вывод позиции обязан совпасть с regex (`re.search`) |
 | `--raw` | flag | обход движка (без rewrite и view, только spill) |
 | `--detail meta\|preview\|full` | str | уровень inline-вывода |
 | `--gain` | flag | добавить `_meta.gain` (экономия) |
@@ -35,14 +39,23 @@
 - `--expand` — standalone, несовместим с `--cmd/--read/--input` (`exec.py:895-904`).
 - `--view` требует `--expand` (`exec.py:906-907`).
 - `--detail` валидируется до запуска (`exec.py:870-877`).
+- `--require`/`--stop-on-error` несовместимы с `--mode parallel` — нужен порядок
+  выполнения (`exec.py:1289-1294`).
+- Гейты (`--require`/`--expect`/`--expect-re`) валидируются до запуска любой
+  позиции (`exec.py:1284-1288`): неизвестный id, зависимость от самого себя,
+  зависимость от более поздней позиции, пустое значение, некомпилируемый regex.
 
 ## 2. Элементы батча и порядок
 
-### 2.1 `--input FILE` (`_load_items`, `exec.py:569`)
+### 2.1 `--input FILE` (`_load_items`, `exec.py:712`)
 
 JSON-массив объектов; каждый обязан иметь `id` (непустая строка). Элемент задаёт
 либо `{"id","cmd"}`, либо `{"id","file","offset","limit"}` (offset/limit по
 умолчанию 1 и 100, должны быть положительными целыми). Иначе — ошибка.
+Дополнительно элемент может нести гейты: `require` (строка или список id),
+`expect` (подстрока), `expect_re` (regex) — они складываются в общий словарь
+`gates` (`_add_require` `exec.py:140`, `_add_expect` `exec.py:148`); неверные
+типы и некомпилируемый regex — ошибка до запуска.
 
 ### 2.2 Порядок `--cmd`/`--read`/`--input`
 
@@ -67,6 +80,37 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 - Пустой батч — ошибка (`exec.py:1015-1020`).
 - При наличии `--cmd` проверяется доступность `bash` (`exec.py:1022-1025`).
 
+### 2.5 Зависимости и критерии успеха (гейты)
+
+По умолчанию пачка выполняет **все** позиции независимо от результата
+предыдущих. Условное выполнение включается явно и доступно только в
+`--mode sequential`:
+
+- `--require "ID=DEP[,DEP]"` — позиция `ID` запускается только если все `DEP`
+  получили `status=ok`. Иначе она не запускается вовсе: `_skipped_row`
+  (`exec.py:249`) даёт `status="skipped"`, `exit=null`, `ms=0`,
+  `timeout=false`, `skipped_by=[DEP…]`, `skipped_reason="requirement"`,
+  `processing.state="skipped_requirement"` и `hint` «not run: …».
+- `--stop-on-error` — после первой не-`ok` позиции (включая `skipped`) остальные
+  получают `skipped_by=["--stop-on-error"]`, `skipped_reason="stop_on_error"`.
+- `--expect "ID=text"` / `--expect-re "ID=regex"` — `_apply_expect`
+  (`exec.py:228`) проверяет **вывод** позиции через `_row_text` (`exec.py:205`):
+  для команды `stdout` + `stderr`, для чтения `read`, а при дедупе (`path: null`,
+  `dup_of`) — снапшот из `store.object_path(sha256)`. Проверка выполняется только
+  для `status=ok`; провал переводит строку в `status="error"`, добавляет
+  `expect_failed=[{kind, expr}]` и подсказку в `hint`; `exit` не меняется.
+  Несколько ожиданий одного id объединяются по И; пустой или недоступный вывод
+  считается провалом.
+
+Разбор и валидация: `_parse_gate_entry` (`exec.py:154`), `_parse_gates`
+(`exec.py:165`, флаги CLI), `_validate_gates` (`exec.py:185`, ссылки и порядок).
+Исполнение — цикл `main` (`exec.py:1341-1362`): статусы уже выполненных позиций
+собираются в `status_by_id`, `skipped` считается не-`ok` и сам блокирует
+зависимые позиции. В parallel-режиме `--expect`/`--expect-re` применяются к
+результатам после пула (`exec.py:1342-1344`), а `--require`/`--stop-on-error`
+отклоняются до запуска. `_meta.skipped` публикуется при наличии пропусков
+(`exec.py:1427-1429`); `skipped` входит в `_meta.failed` (rc 1).
+
 ## 3. Выполнение команды (`_run_cmd_locked`, `exec.py:190`)
 
 Последовательность:
@@ -79,7 +123,9 @@ JSON-массив объектов; каждый обязан иметь `id` (�
    Таймаут → `SIGKILL` группы, попытка добить чтение за 0.5 с; при неудаче —
    `output_incomplete=True`; exit code 124 (`exec.py:211-244`).
 4. `status`: `timeout` при таймауте, `ok` при exit 0, иначе `error`
-   (`_detect_status`, `exec.py:124`).
+   (`_detect_status`, `exec.py:265`). Поверх этого `main` может понизить `ok` до
+   `error` при провале `--expect`/`--expect-re` и добавить `skipped` для
+   незапущенных позиций (см. §2.5).
 5. **Дедуп stdout** (`exec.py:249-303`): при включённом дедупе, успехе, непустом
    текстовом stdout без NUL, без stderr, без critical-строк и без
    filter/attr/date/raw — поиск свежего дубля в индексе дня. При находке строка
@@ -149,6 +195,25 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 - `full`: добавляет `stdout_text/stderr_text/read_text` из файлов; при
   `source_error` — `full_error` без текста.
 
+## 6.1 Проекция вывода `--row` и стадия emit (`rowview.py`)
+
+Порядок стадий (инвариант): выполнение → `--detail preview|full` → метрики
+(`aggregate`, `gain`, `raw_tokens`, `append_emit_metrics`) → проекция → emit.
+Проекция никогда не применяется раньше `--detail` и расчёта метрик.
+
+- `--row compact|full` (`values["--row"]` → `cfg["_row"]`); env `MULTI_CLI_ROW`;
+  приоритет — флаг, env, `row.compact`. Некорректное значение → rc 2.
+- `cfg["_detail"] = detail` — нужен правилу `inline_only_when_detail_meta`.
+- `rowview.validate(cfg)` — проверка `row` до запуска позиций (rc 2 при ошибке).
+- `published = [rowview.project_row(r, cfg) for r in results]` (только в compact);
+  `meta = rowview.project_meta(meta, cfg)`; `meta["schema"] = rowview.schema_version(cfg)`.
+- `meta_bytes = len(json.dumps(meta))` → `_metrics.append_emit_metrics(results, published, meta_bytes)`.
+- `emit_jsonl`/`emit_budget_jsonl` вызываются с `keep_defaults=not compact`.
+- Внутренний row, spill, `<id>.ref`, дедуп, `--expand`, treegroup-индекс,
+  `bench`/`bench_ab` и integrity-сверки работают с полными данными.
+- Состав скрываемых полей и структурные правила — `doc/state/02-cli-config.md`
+  §2.2.1 и `doc/state/11-data-formats.md` §1.0.
+
 ## 7. `--expand` (`_expand_id`, `exec.py:686`)
 
 - Берёт advisory-лок id (как у писателей).
@@ -194,6 +259,7 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 - `_meta.hint` выбирается по исходу: успех/таймаут/все провалились/частично
   (`exec.py:1108-1125`).
 - `_meta.plugins` — агрегат по плагинам (`_metrics.aggregate`).
+- `_meta.skipped` — число позиций со `status="skipped"` (только при >0).
 - При `--raw` — `_meta.raw_bypass` и `_meta.raw_tokens`.
 - При `--gain` — `_meta.gain` (`_metrics.gain`, опционально `usd` по
   `economics.tiers.default`).
@@ -218,6 +284,13 @@ bash ./multi-exec.sh --read "id=r :: README.md +1 3" | tail -1
 bash ./multi-exec.sh --expand a | head -1
 # symbols
 bash ./multi-exec.sh --symbols multi_cli/cli.py | head -3
+# гейты: зависимость, критерий по выводу, fail-fast
+bash ./multi-exec.sh --cmd 'id=g1 :: exit 3' --cmd 'id=g2 :: echo never' --require 'g2=g1'
+bash ./multi-exec.sh --cmd 'id=g3 :: echo BUILD_OK' --expect 'g3=BUILD_OK'
+bash ./multi-exec.sh --cmd 'id=g4 :: echo x' --expect-re 'g4=^zz' --stop-on-error --cmd 'id=g5 :: echo y'
+# отказ до запуска: неизвестная зависимость / parallel
+bash ./multi-exec.sh --cmd 'id=g6 :: echo x' --require 'g6=zzz'; echo "rc=$?"
+bash ./multi-exec.sh --mode parallel --require 'g7=g6' --cmd 'id=g6 :: ls' --cmd 'id=g7 :: ls'; echo "rc=$?"
 
-grep -n "PARALLEL_ALLOW\|def _parallel_safe\|def _run_cmd_locked\|def _run_read_locked\|def _expand_id\|def _inline_preview" multi_cli/exec.py
+grep -n "PARALLEL_ALLOW\|def _parallel_safe\|def _run_cmd_locked\|def _run_read_locked\|def _expand_id\|def _inline_preview\|def _apply_expect\|def _skipped_row\|def _validate_gates" multi_cli/exec.py
 ```

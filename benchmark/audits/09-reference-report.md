@@ -104,17 +104,17 @@ SKIP означает, что бинарник отсутствует: пове�
 | E16 | pytest empty | PASS | rc=1 |
 | E17 | npm version | PASS | rc=0 |
 | E18 | npm ls | PASS | rc=0 |
-| E19 | gh version | PASS | rc=0 |
+| E19 | gh version | SKIP | gh отсутствует; плагин не проверен реальным инструментом |
 | E20 | curl version | PASS | rc=0 |
 | E21 | pip version | PASS | rc=0 |
 | E22 | cargo test | SKIP | cargo отсутствует; плагин не проверен реальным инструментом |
-| E23 | docker ps | SKIP | docker отсутствует; плагин не проверен реальным инструментом |
+| E23 | docker ps | PASS | rc=0 |
 | E24 | kubectl | SKIP | kubectl отсутствует; плагин не проверен реальным инструментом |
-| E25 | ruff | PASS | rc=0 |
-| E26 | mypy | PASS | rc=0 |
+| E25 | ruff | SKIP | ruff отсутствует; плагин не проверен реальным инструментом |
+| E26 | mypy | SKIP | mypy отсутствует; плагин не проверен реальным инструментом |
 | F1 | bench help | PASS | rc=0 |
-| F2 | bench 12 задач | PASS | rc=0 |
-| F3 | bench baseline | PASS | rc=0 |
+| F2 | bench 12 задач | FAIL | AssertionError: rc=1, ожидалось 0; stdout='{"tasks": 12, "passed": 11, "tokens_raw": 46, "tokens_used": 46, "tokens_saved": 0, "cost_per_success": 4.2, "results": [{"id": "b01", "ok": true, "missing": [], "facts_checked": 1, "status": "ok", "gates": {"raw_integrity": true, "view_integrity": true}, "plugin": "generic", "tokens": 3, "tokens_raw": 3}, {"id": "b02", "ok": true, "missing": [], "'; stderr='' |
+| F3 | bench baseline | FAIL | AssertionError: rc=1, ожидалось 0; stdout='{"tasks": 12, "passed": 11, "tokens_raw": 46, "tokens_used": 46, "tokens_saved": 0, "cost_per_success": 4.2, "results": [{"id": "b01", "ok": true, "missing": [], "facts_checked": 1, "status": "ok", "gates": {"raw_integrity": true, "view_integrity": true}, "plugin": "generic", "tokens": 3, "tokens_raw": 3}, {"id": "b02", "ok": true, "missing": [], "'; stderr='' |
 | F4 | bench missing | PASS | rc=2 |
 | F5 | hook disabled | PASS | rc=0 |
 | F6 | hook enabled | PASS | rc=0 |
@@ -122,7 +122,7 @@ SKIP означает, что бинарник отсутствует: пове�
 | F8 | hook usage | PASS | rc=2 |
 | G1 | dedup stdout | PASS | rc=0 |
 | G2 | small output | PASS | rc=0 |
-| G3 | secrets in view | FAIL | AssertionError: не выполнено условие; stdout='{"id": "g3", "cmd": "echo api_key=SECRET123456789", "cmd_executed": "echo api_key=SECRET123456789", "status": "ok", "exit": 0, "ms": 45, "stdout": {"path": "/tmp/multi-cli-smoke-vem_yje3/results/2026-12-08/g3.stdout", "bytes": 24, "lines": 1, "sha256": "11827e6186e7bb0bd4e578210a664b32f738a03a76d7f47215e63fa51763f2e3"}, "stderr": {"path": "/tmp/multi-cli-smoke-vem_yje3/results/2026-12-08/g3.stderr", "bytes": 0, "lines": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b8'; stderr='' |
+| G3 | secrets in view | FAIL | AssertionError: не выполнено условие; stdout='{"id": "g3", "cmd": "echo api_key=SECRET123456789", "cmd_executed": "echo api_key=SECRET123456789", "status": "ok", "exit": 0, "ms": 65, "stdout": {"path": "/tmp/multi-cli-smoke-yumlt0rk/results/2026-12-09/g3.stdout", "bytes": 24, "lines": 1, "sha256": "11827e6186e7bb0bd4e578210a664b32f738a03a76d7f47215e63fa51763f2e3"}, "stderr": {"path": "/tmp/multi-cli-smoke-yumlt0rk/results/2026-12-09/g3.stderr", "bytes": 0, "lines": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b8'; stderr='' |
 | G4 | gain metrics | PASS | rc=0 |
 | G5 | error sidecar | PASS | rc=1 |
 | G6 | denylist pipe | PASS | rc=0 |
@@ -146,7 +146,7 @@ SKIP означает, что бинарник отсутствует: пове�
 | X18 | --after-context long | PASS | rc=0 |
 | X19 | --before-context long | PASS | rc=0 |
 
-Итого: 138 пунктов; PASS 133, FAIL 2, SKIP 3.
+Итого: 138 пунктов; PASS 129, FAIL 4, SKIP 5.
 
 Не охвачены все сочетания флагов, синтаксисов, вариантов конфигурации, версий ОС и внешних CLI. Данные являются smoke-проверкой, а не доказательством полной совместимости.
 

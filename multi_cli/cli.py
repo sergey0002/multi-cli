@@ -81,16 +81,24 @@ def _jsonl_prefix(rows: list[dict], max_output: int) -> tuple[list[str], bool]:
     return shown, truncated_all
 
 
-def emit_jsonl(rows: list[dict], meta: dict, max_output: int) -> int:
+def emit_jsonl(rows: list[dict], meta: dict, max_output: int,
+               keep_defaults: bool = True) -> int:
     """Печатает строки + _meta как JSON-Lines.
 
     Если суммарный размер > max_output, обрезает с пометкой truncated:true.
+    `keep_defaults=False` не публикует пустой hint и `truncated: false`.
     Возвращает exit code: 0 если нет failed, 1 если есть failed, 2 если пусто.
     """
     shown, truncated_all = _jsonl_prefix(rows, max_output)
     meta = dict(meta)
     meta["truncated"] = truncated_all or meta.get("truncated", False)
-    meta.setdefault("hint", "")
+    if keep_defaults:
+        meta.setdefault("hint", "")
+    else:
+        if not meta.get("hint"):
+            meta.pop("hint", None)
+        if not meta["truncated"]:
+            meta.pop("truncated", None)
     failed = meta.get("failed", 0)
 
     out_lines = list(shown)
@@ -148,7 +156,8 @@ def tail_lines(text: str, n: int, line_trunc: int) -> str:
     return "\n".join(out) + ("\n" if text.endswith("\n") else "")
 
 
-def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int) -> int:
+def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
+                      keep_defaults: bool = True) -> int:
     """Emit valid ASCII JSONL within a hard byte cap; whole rows remain atomic.
 
     On truncation retain complete head/tail rows when possible and always emit
@@ -158,8 +167,14 @@ def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int) -> int:
         return json.dumps(obj, ensure_ascii=True, separators=(",", ":")) + "\n"
 
     full_meta = dict(meta)
-    full_meta.setdefault("truncated", False)
-    full_meta.setdefault("hint", "")
+    if keep_defaults:
+        full_meta.setdefault("truncated", False)
+        full_meta.setdefault("hint", "")
+    else:
+        if not full_meta.get("truncated"):
+            full_meta.pop("truncated", None)
+        if not full_meta.get("hint"):
+            full_meta.pop("hint", None)
     lines = [encode(row) for row in rows]
     footer = encode({"_meta": full_meta})
     if sum(map(len, lines)) + len(footer) <= max_bytes:

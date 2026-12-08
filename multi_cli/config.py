@@ -43,18 +43,39 @@ DEFAULT_CONFIG = {
     # --- treegroup (doc/plan/18-treegroup.md): иерархическая группировка строк ---
     "treegroup": {"max_levels": 4, "max_nodes": 20, "max_lines": 3,
                   "max_pattern_len": 512},
-    # --- row projection: служебные поля скрываются на выходе (см. rowview.py) ---
+    # --- row projection: signal-only вывод (см. rowview.py) ---
     "row": {
         "compact": True,
+        "schema": 3,
         "drop": [
             "stdout.sha256", "stderr.sha256", "read.sha256", "binary.sha256",
             "view.sha256", "view.based_on", "view.plugin", "view.format",
             "view.applied", "content_hash", "_explicit_view",
-            "processing.ratio", "processing.defaults_used",
-            "processing.state@skipped_not_smaller",
-            "_meta.plugins.*.tokens_est", "_meta.plugins.*.tokens_saved",
+            "processing.plugin", "processing.applied", "processing.ratio",
+            "processing.defaults_used",
+            "processing.state@applied", "processing.state@skipped_not_smaller",
+            "filter_expr", "attrs", "filter.expr",
+            "file", "offset", "limit", "symbols.offset", "symbols.limit",
+            "_meta.plugins", "_meta.schema",
         ],
         "keep": [],
+        "omit_empty_channels": True,
+        "timeout_only_when_true": True,
+        "exit_only_when_nonzero": True,
+        "cmd_executed_when_differs": True,
+        "ms_threshold_ms": 500,
+        "relative_paths": True,
+        "inline_max_bytes": 200,
+        "inline_only_when_detail_meta": True,
+        "keep_line_counts": False,
+        "dup_channels_minimal": True,
+        "errors_only_when_found": True,
+        "row_hint_only_on_failure": True,
+        "bytes_with_text": False,
+        "success_hint": False,
+        "meta_only_nonzero": True,
+        "truncated_only_when_true": True,
+        "raw_tokens_only_when_nonzero": True,
     },
 }
 

@@ -108,6 +108,7 @@ def post(argv: list[str] | None = None) -> int:
             from . import rowview
             if rowview.compact_enabled(cfg):
                 summary.pop("applied", None)
+                summary.pop("plugin", None)
         except Exception:  # pragma: no cover - хук не должен ломать агента
             pass
         sys.stdout.write(json.dumps(summary, ensure_ascii=False) + "\n")

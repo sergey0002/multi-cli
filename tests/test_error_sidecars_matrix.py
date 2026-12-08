@@ -72,7 +72,7 @@ def test_every_error_plugin_duplicate_gets_its_own_empty_sidecar(capsys, monkeyp
         cmd = ' '.join('python' if x == '*' else x for x in m['match']['argv_prefix'])
         for suffix in ('a', 'b'):
             args += ['--cmd', f'id=matrix-{index}-{suffix} :: {cmd}']
-    assert executor.main(args) == 0
+    assert executor.main(["--row", "full", *args]) == 0
     rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     rows = [row for row in rows if '_meta' not in row]
     assert len(rows) == 2 * len(ERROR_PLUGINS)

@@ -108,6 +108,8 @@ multi-cli/
 ```
 multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+offset] [limit]"]...
   [--mode sequential|parallel] [--timeout SEC]
+  [--require "ID=ID[,ID]"]... [--stop-on-error]
+  [--expect "ID=text"]... [--expect-re "ID=regex"]...
   [--raw] [--lossless] [--detail meta|preview|full] [--gain]
   [--expand ID [--view] [--bytes|--text] [--group N]]
   [--filter "|word|word"] [--since DATE] [--until DATE] [--attr key=value]...
@@ -123,6 +125,10 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--read "id=X :: path [+offset] [limit] [signatures]"` | str, повторяемый | срез файла; `offset` с 1, по умолчанию `+1 100` |
 | `--mode` | `sequential` \| `parallel` | режим выполнения |
 | `--timeout SEC` | int (конфиг `timeout`, 60) | таймаут на **каждую** команду, включая цепочку `&&` |
+| `--require "ID=DEP[,DEP]"` | str, повторяемый | запустить `ID` только если все `DEP` имеют `status=ok`; иначе `status=skipped`, `skipped_by=[DEP…]`. `DEP` обязаны идти раньше `ID` |
+| `--stop-on-error` | flag | fail-fast: после первой не-`ok` позиции остальные получают `status=skipped` |
+| `--expect "ID=text"` | str, повторяемый | вывод позиции обязан содержать подстроку, иначе `status=error` + `expect_failed` |
+| `--expect-re "ID=regex"` | str, повторяемый | вывод позиции обязан совпасть с regex (`re.search`), иначе `status=error` + `expect_failed` |
 | `--raw` | flag | обход движка: без rewrite и без view, только сырой spill |
 | `--lossless` | flag | отключить lossy-стадии (явный `--filter` всё равно действует) |
 | `--detail` | `meta` \| `preview` \| `full` | объём inline-вывода |
@@ -137,13 +143,32 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--attr key=value` | str, повторяемый | атрибуты плагина (`attributes:` манифеста) |
 | `--symbols FILE` | str | standalone: оглавление символов файла |
 
-Взаимные ограничения: `--bytes`/`--text` требуют `--expand` и несовместимы друг с другом; `--view` требует `--expand`; `--expand` и `--symbols` — standalone (нельзя сочетать с `--cmd/--read/--input`); `--detail` валидируется до запуска.
+Взаимные ограничения: `--bytes`/`--text` требуют `--expand` и несовместимы друг с другом; `--view` требует `--expand`; `--expand` и `--symbols` — standalone (нельзя сочетать с `--cmd/--read/--input`); `--detail` валидируется до запуска; `--require` и `--stop-on-error` несовместимы с `--mode parallel` (нужен порядок).
+
+## Зависимости и критерии успеха
+
+По умолчанию пачка выполняет **все** позиции независимо от результата предыдущих. Условное выполнение включается явно:
+
+```bash
+multi-exec \
+  --cmd 'id=build :: npm run build' \
+  --cmd 'id=test :: npm test' --require 'test=build' \
+  --expect 'build=Build completed' \
+  --cmd 'id=deploy :: ./deploy.sh' --require 'deploy=build,test' \
+  --stop-on-error
+```
+
+- `--require ID=DEP[,DEP]` — `ID` выполняется только если все `DEP` получили `status=ok`. Иначе позиция не запускается вовсе: `status=skipped`, `exit=null`, `skipped_by=[…]`, `skipped_reason=requirement`, `processing.state=skipped_requirement`. Пропущенная позиция считается не-`ok` (rc 1, `_meta.skipped`).
+- `--stop-on-error` — после первой не-`ok` позиции (включая `skipped`) остальные не запускаются: `skipped_reason=stop_on_error`.
+- `--expect ID=text` / `--expect-re ID=regex` — проверка по **выводу** позиции (для команды `stdout` + `stderr`, для чтения `read`; при дедупе берётся снапшот). Проверяется только позиция со `status=ok`; провал → `status=error`, `expect_failed=[{kind, expr}]`, подсказка в `hint`. `exit` при этом не меняется (он отражает реальный код возврата). Несколько ожиданий для одного id объединяются по И. Пустой или недоступный вывод считается провалом.
+- В `--input` те же правила задаются ключами элемента: `"require": "a"` или `["a","b"]`, `"expect": "текст"`, `"expect_re": "regex"`.
+- Валидация до запуска любой позиции (rc 2): неизвестный id, зависимость от самого себя, зависимость от более поздней позиции, некомпилируемый regex, пустое значение.
 
 ## Элементы батча
 
 - `--cmd`: `id=X :: command`. Формат `id=… :: …` обязателен.
 - `--read`: `id=X :: path [+offset] [limit] [signatures]`. Точный существующий путь выигрывает у мини-синтаксиса; пробелы в пути допустимы при заданном окне. Для `signatures` `offset` — порядковый номер символа в оглавлении (не строка исходника), максимум 5000.
-- `--input`: JSON-массив объектов `{"id","cmd"}` или `{"id","file","offset","limit"}` (`offset`/`limit` — положительные целые, по умолчанию 1 и 100).
+- `--input`: JSON-массив объектов `{"id","cmd"}` или `{"id","file","offset","limit"}` (`offset`/`limit` — положительные целые, по умолчанию 1 и 100); опционально `require`, `expect`, `expect_re`.
 - Порядок элементов — строго как в CLI (учитывается только последний `--input`).
 - Все `--read` разбираются в strict-режиме **до** запуска любой команды; дубли `id`, пустой батч и отсутствие `bash` — ошибки до выполнения.
 
@@ -151,7 +176,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 
 ## Режимы
 
-- `sequential` (по умолчанию) — любые команды, включая изменяющие файлы. Ошибка одной позиции не прерывает пачку; зависимые шаги объединяйте в один `--cmd` (`npm ci && npm test`).
+- `sequential` (по умолчанию) — любые команды, включая изменяющие файлы. Ошибка одной позиции не прерывает пачку; зависимые шаги объединяйте в один `--cmd` (`npm ci && npm test`) или используйте `--require`/`--stop-on-error`.
 - `parallel` — реальная конкурентность через `ThreadPoolExecutor` (`parallel_workers`, по умолчанию 8); порядок результатов сохраняется. Разрешены только команды с префиксом из allowlist: `rg`, `grep`, `git log|diff|show|blame|status`, `php -l|-m|--version`, `ls`, `cat`, `head`, `tail`, `wc`, `file`, `stat`, `python3 .doc/jsondoc_scripts/jsondoc.py get|batch`; для `--read` проба — `cat`. Отклоняются составные shell-команды, shell-операторы, env-префиксы, интерактивные/streaming-команды и флаги `--output --ext-diff --textconv --pre --pre-glob`. Нарушение — отказ до запуска батча. **Это консервативный guard, а не песочница.**
 
 ## Вывод
@@ -171,19 +196,21 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 
 | Поле | Смысл |
 |------|-------|
-| `status` | `ok` (exit 0), `error` (exit ≠ 0), `timeout` (убита по таймауту, exit 124) |
+| `status` | `ok` (exit 0), `error` (exit ≠ 0 или провал `--expect`), `timeout` (убита по таймауту, exit 124), `skipped` (не запускалась: `--require`/`--stop-on-error`) |
 | `cmd` / `cmd_executed` | исходная команда и фактически исполненная (после rewrite плагина) |
 | `stdout` / `stderr` / `read` | `{path, bytes, lines, sha256}`; `tail` — при ошибке/таймауте (stderr) или при `tail_lines_ok > 0` (stdout); `path` может быть `null` при дедупе |
 | `processing` | `plugin`, `applied[]`, `defaults_used`, `ratio` (view/raw), `state` |
 | `view` | сжатый текст: `{path, bytes, lines, sha256, based_on, plugin, format, applied}` |
 | `errors` | `{count, file}` — sidecar критических строк (повторы как `строка ×N`) |
+| `skipped_by`, `skipped_reason` | при `status=skipped`: блокирующие id (или `--stop-on-error`) и причина (`requirement` / `stop_on_error`) |
+| `expect_failed` | при провале `--expect`/`--expect-re`: `[{kind: text|regex, expr}]` |
 | `output_incomplete` | неполный захват вывода при таймауте |
 | `filter_expr`, `attrs`, `content_hash`, `source_error`, `filter_error`, `sidecar_error` | диагностика фильтра, атрибутов и целостности |
 | `hint` | подсказка по конкретной строке (например, следующее окно чтения) |
 
-Состояния `processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
+Состояния `processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
 
-`_meta` батча: `{total, failed, timeout, ms, hint, plugins, truncated}`; при `--raw` — `raw_bypass`, `raw_tokens`; при `--gain` — `gain:{raw_tokens, view_tokens, saved, pct, [usd]}`; при токен-бюджете — `truncated/total/omitted`.
+`_meta` батча: `{total, failed, timeout, ms, hint, plugins, truncated}`; при пропусках — `skipped`; при `--raw` — `raw_bypass`, `raw_tokens`; при `--gain` — `gain:{raw_tokens, view_tokens, saved, pct, [usd]}`; при токен-бюджете — `truncated/total/omitted`.
 
 `_meta.plugins` — агрегат `{plugin: {count, tokens_est, tokens_saved}}`.
 
@@ -205,7 +232,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 
 ## Коды возврата
 
-`0` — все элементы `ok`; `1` — хотя бы один не `ok` (JSON всё равно полный); `2` — ошибка аргументов или батча. `--help`/`-h` печатает USAGE и возвращает `0`.
+`0` — все элементы `ok`; `1` — хотя бы один не `ok`, включая `skipped` (JSON всё равно полный); `2` — ошибка аргументов или батча. `--help`/`-h` печатает USAGE и возвращает `0`.
 
 ---
 

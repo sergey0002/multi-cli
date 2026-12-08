@@ -204,7 +204,10 @@ def test_gain_and_metrics_no_view_no_savings(capsys):
     rc,rows=call(capsys,'--gain','--cmd','id=plain :: printf 1234567890123456')
     assert rc==0 and not rows[0].get('view')
     metrics=[json.loads(x) for x in (store.day_dir()/'_metrics.jsonl').read_text().splitlines()]
-    assert metrics[-1]['tokens_saved']==0
+    engine=[m for m in metrics if 'tokens_saved' in m]
+    assert engine[-1]['tokens_saved']==0
+    emit=[m for m in metrics if m.get('kind')=='batch']
+    assert emit and emit[-1]['tokens_emitted']>0
     from multi_cli.plugins import _metrics
     gain=_metrics.gain(rows,{})
     assert gain['saved']==0 and gain['view_tokens']==gain['raw_tokens']
@@ -1038,7 +1041,10 @@ def test_max_output_tokens_hard_cap_and_expand(cfg_factory,capsys,tokens):
     text=capsys.readouterr().out
     assert rc==0 and len(text.encode('utf-8'))<=tokens*4
     values=[json.loads(x) for x in text.splitlines()]
-    assert values[-1]['_meta']['truncated'] is True
+    meta=values[-1]['_meta']
+    # compact-проекция может уложиться в бюджет целиком; тогда строка полная
+    assert meta.get('truncated') is True or (
+        len(values)==2 and 'text' in values[0].get('stdout',{}))
     assert executor._expand_id('budget')==0
     assert capsys.readouterr().out=='Hello Ω🙂'
 
@@ -1302,7 +1308,8 @@ def test_gain_and_processing_ratio_include_filtered_read(capsys, tmp_path):
     assert _metrics.gain(rows, {})['view_tokens'] == view // 4
     assert _metrics.aggregate(rows)['read']['tokens_est'] == raw // 4
     records = [json.loads(line) for line in (store.day_dir() / '_metrics.jsonl').read_text().splitlines()]
-    assert records[-1]['tokens_saved'] == raw // 4 - view // 4
+    engine = [r for r in records if 'tokens_saved' in r]
+    assert engine[-1]['tokens_saved'] == raw // 4 - view // 4
 
 
 def test_processing_ratio_uses_final_view_including_error_summary():

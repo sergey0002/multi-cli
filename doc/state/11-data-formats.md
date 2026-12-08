@@ -34,15 +34,21 @@
 
 Поля:
 
-- `status` ∈ `ok|error|timeout`; `exit` — код процесса (124 при таймауте);
+- `status` ∈ `ok|error|timeout|skipped`; `exit` — код процесса (124 при таймауте,
+  `null` при `skipped`);
 - `stdout`/`stderr` — `{path, bytes, lines, sha256}`; `tail` при ошибке/успехе по
   конфигу; `path` может быть `null` при dedup;
 - `cmd_executed` — фактически исполненная команда (после rewrite);
 - `processing`: `plugin` (может быть `a->b` при chain), `applied[]` (список
   стадий/решений), `defaults_used`, `ratio` (view/raw), `state`
   (`applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`,
-  `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`, `raw_bypass`,
-  `failed_fail_open`);
+  `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`,
+  `binary_metadata`, `raw_bypass`, `failed_fail_open`);
+- `skipped_by` (список блокирующих id либо `--stop-on-error`) и
+  `skipped_reason` (`requirement` | `stop_on_error`) — при `status=skipped`
+  (позиция не запускалась: `--require`/`--stop-on-error`);
+- `expect_failed` — `[{kind: text|regex, expr}]` при провале
+  `--expect`/`--expect-re`; `status` становится `error`, `exit` не меняется;
 - `output_incomplete` + `output_incomplete_reason` — неполный захват при таймауте;
 - `filter_expr`/`attrs` — при `--filter`/`--since/--until/--attr`;
 - `errors` — `{count, file}` (sidecar с критическими строками);
@@ -50,26 +56,44 @@
   `source_error`, `filter_error`, `sidecar_error`, `content_hash` —
   диагностические/интеграционные поля.
 
-### 1.0 Compact-проекция вывода (`rowview.py`)
+### 1.0 Compact-проекция вывода «signal-only» (`rowview.py`, `row.schema=3`)
 
 Описанный выше row — **внутренний** формат (полный). В stdout `multi-exec` и в
-сводку post-хука по умолчанию уходит проекция (`row.compact=true`):
+сводку post-хука по умолчанию уходит проекция (`row.compact=true`): публикуется
+только то, что отличается от нуля/дефолта и меняет действие модели.
 
-- скрываются `stdout/stderr/read/binary/view.sha256`, `view.based_on`,
-  `view.plugin`, `view.format`, `view.applied`, `content_hash`,
-  `_explicit_view`, `processing.ratio`, `processing.defaults_used`,
-  `processing.state` (только при `skipped_not_smaller`),
-  `_meta.plugins.*.tokens_est`, `_meta.plugins.*.tokens_saved`;
-- остаются `id`, `cmd`, `cmd_executed`, `status`, `exit`, `ms`, `timeout`,
-  `{path, bytes, lines, [tail], [dup_of]}` каналов, `view.{path,bytes,lines}`,
-  `processing.{plugin, applied, state}`, `errors`, `hint`, `groups`, все
-  диагностические поля (`source_error`, `filter_error`, `sidecar_error`,
-  `output_incomplete`, `filter_expr`, `attrs`, `dup_of`).
+Скрыто: `stdout/stderr/read/binary/view.sha256`, `view.based_on/plugin/format/applied`,
+`content_hash`, `_explicit_view`, `processing.{plugin,applied,ratio,defaults_used}`,
+`processing.state` при `applied`/`skipped_not_smaller`, эхо запроса (`filter_expr`,
+`attrs`, `filter.expr`, `file`, `offset`, `limit`, `symbols.offset/limit`),
+`_meta.plugins`, `_meta.schema`, `ms` быстрых команд (< `row.ms_threshold_ms`),
+пустые каналы (`bytes: 0` без `dup_of`/`tail`),
+int-счётчики `lines`, `bytes` рядом с `text`, `timeout: false`, `exit: 0` при
+`status: ok`, совпадающий `cmd_executed`, `errors` при `count == 0`, `hint` строки
+при `status: ok` (кроме дублей), пустой `processing`, пустые `*_text`/`preview`,
+нулевые `_meta.failed/timeout/raw_tokens`, `truncated: false`, `_meta.hint` при
+успехе.
+
+Остаётся: `id`, `cmd`, `status`, ненулевой `exit`, `timeout: true`, `ms`
+медленных команд (`≥ row.ms_threshold_ms`), несовпадающий `cmd_executed`, каналы `{path|text}` (+`dup_of`, range-`lines`, `tail`),
+не-дефолтный `processing.state`, `errors` при `count > 0`, `filter.{matched,total}`,
+`total_lines`/`eof`/`symbols`, `groups`, диагностические поля (`source_error`,
+`filter_error`, `sidecar_error`, `output_incomplete`, `skipped_by`, `skipped_reason`,
+`expect_failed`), `_meta.total` и ненулевые счётчики.
+
+Пути — относительные от CWD (вне CWD — абсолютные), префикс CWD вырезается из
+`hint`. Каналы ≤ `row.inline_max_bytes` публикуются как `{"text"}` (spill
+пишется; guard: NUL, не-UTF-8, секреты, `skipped_protected`, `source_error`;
+не применяется при `--detail != meta`); `view` инлайнится, если отличается от
+инлайненного канала, иначе опускается; у дубля остаётся только `dup_of`
+(+range-`lines`).
 
 Метрики (`_meta.plugins`, `--gain`, `raw_tokens`) считаются по полным rows до
-проекции. Полный формат: `--row full`, env `MULTI_CLI_ROW=full` или
-`row.compact=false`; список скрываемых путей настраивается `row.drop`/`row.keep`
-(см. [02-cli-config.md](02-cli-config.md) §2.2.1).
+проекции; `--gain` дополняется `baseline_tokens`/`emitted_tokens`/`net_saved`
+(в батче `emitted_tokens` включает `_meta`). Полный формат — `--row full`, env
+`MULTI_CLI_ROW=full` или `row.compact=false`; пути и структурные правила —
+`row.drop`/`row.keep`/`row.*` (см. [02-cli-config.md](02-cli-config.md) §2.2.1).
+Замер: `python3 scripts/audit_context.py [--full]`.
 
 ### 1.1 Row чтения (`exec._run_read_locked`)
 
@@ -115,9 +139,15 @@ sha256}}`; `range` — байтовые смещения в исходном spi
 ```
 
 - `--raw` → `raw_bypass:true`, `raw_tokens`;
-- `--gain` → `gain:{raw_tokens,view_tokens,saved,pct,[usd]}`;
-- при compact-проекции `plugins` содержит только `{name: {count}}`; полные
-  `tokens_est/tokens_saved` — в `--row full`;
+- `skipped` — число позиций со `status=skipped` (публикуется только при >0);
+  `skipped` входит в `failed` (не-`ok` → rc 1);
+- `--gain` → `gain:{raw_tokens,view_tokens,saved,pct,[usd],baseline_tokens,emitted_tokens,net_saved}`;
+- при compact-проекции `plugins` и `schema` скрыты, `failed/timeout/ms/raw_tokens`
+  — только при ненулевых значениях, `truncated` — только при `true`, `hint` —
+  только при провалах; полный режим публикует `schema` (версия контракта);
+- `_metrics.jsonl`: записи движка (`plugin`, `state`, `tokens_est`,
+  `tokens_saved`) плюс emit-записи `kind=emit|batch` с `tokens_baseline`,
+  `tokens_emitted`, `net_saved`;
 - бюджет (`max_output_tokens`) → вывод через `emit_budget_jsonl` с
   `truncated/total/omitted` при усечении.
 

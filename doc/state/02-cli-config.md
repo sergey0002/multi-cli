@@ -17,17 +17,20 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
   `ValueError("unknown flag: FLAG")`.
 - Возвращает `(values, positional)`.
 
-### 1.2 `emit_jsonl(rows, meta, max_output)` (`cli.py:84`)
+### 1.2 `emit_jsonl(rows, meta, max_output, keep_defaults=True)` (`cli.py:84`)
 
 - Сериализует строки `rows` в JSON (`ensure_ascii=False`), пока суммарная длина
   не превысит `max_output`; при превышении — `meta["truncated"]=True`.
-- Последняя строка — `{"_meta": meta}`; `meta.setdefault("hint","")`.
+- Последняя строка — `{"_meta": meta}` (терминатор батча, публикуется всегда).
+- `keep_defaults=True` — `meta.setdefault("hint","")` и `truncated` остаётся
+  даже при `false`; `keep_defaults=False` (compact-режим `exec`) не публикует
+  пустой `hint` и `truncated: false`.
 - Возвращает: `EXIT_ARGS` (2), если `rows` пуст и в meta нет `tree` и `output`;
   иначе `EXIT_FAIL` (1), если `meta["failed"]`, иначе `EXIT_OK` (0).
 - Вспомогательная `_jsonl_prefix(rows, max_output)` (`cli.py:69`) — префикс строк,
   укладывающийся в бюджет, и флаг усечения.
 
-### 1.3 `emit_budget_jsonl(rows, meta, max_bytes)` (`cli.py:151`)
+### 1.3 `emit_budget_jsonl(rows, meta, max_bytes, keep_defaults=True)` (`cli.py:151`)
 
 Жёсткий байтовый cap для токен-бюджета (`max_output_tokens` в `exec`):
 
@@ -38,6 +41,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
   `{id,status,exit}` и head/tail-превью текстового канала с маркером
   `… [omitted ~N tokens]`.
 - `_meta` при усечении содержит `truncated`, `total`, `omitted`.
+- `keep_defaults=False` не публикует `truncated: false` и пустой `hint`.
 - Возвращает `EXIT_FAIL`, если `meta["failed"]`, иначе `EXIT_OK`.
 
 ### 1.4 `fail(msg, hint="", code=EXIT_ARGS, tool="")` (`cli.py:106`)
@@ -103,24 +107,64 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 Поставляемый `multi-cli.json` содержит подмножество (8 ключей), остальные берутся
 из дефолтов. Всего `DEFAULT_CONFIG` — 26 ключей.
 
-### 2.2.1 `row` — проекция вывода (`rowview.py`)
+### 2.2.1 `row` — проекция вывода «signal-only» (`rowview.py`)
 
-- `compact` (дефолт `True`) — скрывать служебные поля; `False` — публиковать row
-  без изменений (как раньше).
-- `drop` — список точечных путей; `*` — любой ключ, суффикс `@value` — «только
-  при этом значении». Дефолтный набор: `stdout/stderr/read/binary/view.sha256`,
-  `view.based_on`, `view.plugin`, `view.format`, `view.applied`, `content_hash`,
-  `_explicit_view`, `processing.ratio`, `processing.defaults_used`,
-  `processing.state@skipped_not_smaller`, `_meta.plugins.*.tokens_est`,
-  `_meta.plugins.*.tokens_saved`.
-- `keep` — пути, которые нужно вернуть despite `drop`.
+Правило: поле публикуется, только если значение отличается от нуля/дефолта и
+меняет действие модели. Эхо запроса агента не публикуется.
+
+- `compact` (дефолт `True`) — проекция включена; `False` — полный row.
+- `schema` (дефолт `3`) — версия контракта; публикуется только в полном режиме.
+- `drop` — точечные пути; `*` — любой ключ (в т.ч. элемент списка), суффикс
+  `@value` — «только при этом значении». Дефолтный набор:
+  `stdout/stderr/read/binary/view.sha256`, `view.based_on`, `view.plugin`,
+  `view.format`, `view.applied`, `content_hash`, `_explicit_view`,
+  `processing.{plugin,applied,ratio,defaults_used}`,
+  `processing.state@applied`, `processing.state@skipped_not_smaller`,
+  `filter_expr`, `attrs`, `filter.expr`, `file`, `offset`, `limit`,
+  `symbols.offset`, `symbols.limit`, `_meta.plugins`, `_meta.schema`.
+- `keep` — пути, которые нужно вернуть despite `drop`. **Работает только для
+  путевых дропов**; структурные правила отключаются своими флагами.
+- Структурные правила (bool-ключи):
+  `omit_empty_channels` (канал с `bytes: 0` без `dup_of`/`tail`),
+  `timeout_only_when_true`, `exit_only_when_nonzero` (только при `status: ok`),
+  `cmd_executed_when_differs`, `ms_threshold_ms` (дефолт 500; `ms` строки и
+  `_meta.ms` публикуются только при `≥` порога, `0` — всегда),
+  `relative_paths` (пути относительно
+  CWD; вне CWD — абсолютные; префикс CWD вырезается из `hint`),
+  `keep_line_counts` (int-счётчики `lines`; range-списки дублей сохраняются),
+  `dup_channels_minimal` (у дубля только `dup_of` + range-`lines`),
+  `errors_only_when_found` (`errors` только при `count > 0`),
+  `row_hint_only_on_failure` (`hint` строки только при `status != ok`; у дублей
+  сохраняется), `bytes_with_text` (`bytes` рядом с inline-`text`),
+  `success_hint` (`_meta.hint` только при провалах),
+  `meta_only_nonzero` (`_meta.failed/timeout` только при >0),
+  `truncated_only_when_true`, `raw_tokens_only_when_nonzero`.
+  Дополнительно всегда: пустой `processing` и пустые `*_text`/`preview` не
+  публикуются.
+- `inline_max_bytes` (дефолт 200, `0` — выключено) — каналы
+  `stdout/stderr/read` размером ≤ лимита публикуются как `{"text": ...}`; spill
+  пишется. Guard: NUL, не-UTF-8, секреты (`_engine._has_secret`),
+  `skipped_protected`, `source_error`, `dup_of`, отсутствующий файл.
+  `inline_only_when_detail_meta` (дефолт `True`) отключает inline при
+  `--detail != meta`, чтобы не дублировать `*_text`/`preview`.
+  `view` инлайнится, если отличается от уже инлайненного канала, иначе
+  опускается.
 - Переопределение на вызов: флаг `--row compact|full` (`_row` в cfg) и env
   `MULTI_CLI_ROW`; приоритет — флаг, затем env, затем конфиг.
-- Проекция применяется только на emit-слое (`exec.main`, `hooks.post`): внутренний
-  row, spill, `<id>.ref`, дедуп, `--expand`, `bench`/`bench_ab` и integrity-сверки
-  продолжают работать с полными данными. Входной row не мутируется.
-- Некорректный `row` (не объект, `compact` не bool, `drop`/`keep` не массив
-  непустых строк) → rc 2 до запуска позиций.
+- Проекция применяется только на emit-слое (`exec.main`, `hooks.post`) и строго
+  **после** стадий `--detail` и расчёта метрик: внутренний row, spill, `<id>.ref`,
+  дедуп, `--expand`, `bench`/`bench_ab` и integrity-сверки работают с полными
+  данными. Входной row не мутируется. Ключи `row`, `_row`, `_detail` исключены из
+  контекста дедупа (`exec._DEDUP_CFG_EXCLUDE`).
+- Некорректный `row` (не объект, не-bool флаги, `drop`/`keep` не массив непустых
+  строк, `inline_max_bytes`/`ms_threshold_ms` не неотрицательный int, `schema` не
+  int) → rc 2 до запуска позиций.
+- Emit-метрики (`_metrics.append_emit_metrics(rows, published, meta_bytes)`)
+  пишут в `_metrics.jsonl` записи `kind=emit` (по строке) и `kind=batch`:
+  `tokens_baseline` (сырые каналы), `tokens_emitted` (опубликованный JSON, в
+  батче — включая `_meta`), `net_saved` (может быть отрицательным).
+  `tokens_saved` в записях движка остаётся метрикой «view против raw».
+- Замер: `python3 scripts/audit_context.py [--full]`.
 
 ### 2.3 `load_config(force)` и `load_settings(force)`
 

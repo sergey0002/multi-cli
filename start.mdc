@@ -19,8 +19,10 @@ bash ./multi-exec.sh --cmd 'id=a :: <команда>' --cmd 'id=b :: <коман
 
 ```
 multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+offset] [limit]"]...
-  [--mode sequential|parallel] [--timeout SEC] [--raw] [--lossless]
-  [--detail meta|preview|full] [--gain] [--row compact|full]
+  [--mode sequential|parallel] [--timeout SEC]
+  [--require "ID=ID[,ID]"]... [--stop-on-error]
+  [--expect "ID=text"]... [--expect-re "ID=regex"]...
+  [--raw] [--lossless] [--detail meta|preview|full] [--gain] [--row compact|full]
   [--expand ID [--view] [--bytes|--text] [--group N]]
   [--symbols FILE] [--filter "|word|word"] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--attr key=value]...
 ```
@@ -29,9 +31,13 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 |---|---|---|
 | `--cmd` | str, multi | `id=X :: command`; каждый — отдельный `bash -c`; ошибка одной позиции не прерывает пачку |
 | `--read` | str, multi | `id=X :: path [+offset] [limit] [signatures]`; offset с 1, дефолт `+1 100`; в `signatures` offset — номер символа в оглавлении (макс. 5000); бинарный файл → канал `binary` без окон и signatures |
-| `--input FILE` | str | JSON-массив `[{id,cmd}]` или `[{id,file,offset,limit}]` (offset/limit — положит. целые, дефолт 1/100); учитывается только последний `--input` |
+| `--input FILE` | str | JSON-массив `[{id,cmd}]` или `[{id,file,offset,limit}]` (offset/limit — положит. целые, дефолт 1/100); опционально `require`, `expect`, `expect_re`; учитывается только последний `--input` |
 | `--mode` | `sequential` (дефолт) \| `parallel` | parallel — только allowlist read-only: `rg`, `grep`, `git log\|diff\|show\|blame\|status`, `php -l\|-m\|--version`, `ls`, `cat`, `head`, `tail`, `wc`, `file`, `stat`, `python3 .doc/jsondoc_scripts/jsondoc.py get\|batch`; составной shell, env-префиксы, streaming/интерактив, `--output/--ext-diff/--textconv/--pre/--pre-glob` → отказ до запуска. Потоки — `parallel_workers`, порядок результатов сохраняется. Это guard, не песочница |
 | `--timeout SEC` | int (конфиг `timeout`, 60) | на **каждую** команду, включая цепочку `&&`; таймаут → SIGKILL группы, `status=timeout`, `exit=124` |
+| `--require ID=DEP[,DEP]` | str, multi | запустить `ID` только если все `DEP` имеют `status=ok`; иначе не запускается: `status=skipped`, `exit=null`, `skipped_by=[DEP…]`, `skipped_reason=requirement`, `processing.state=skipped_requirement`. `DEP` обязаны идти раньше `ID` в порядке CLI; неизвестный id, самозависимость, обратный порядок → rc 2 до запуска. Несовместим с `--mode parallel` |
+| `--stop-on-error` | flag | fail-fast: после первой не-`ok` позиции (включая `skipped`) остальные не запускаются (`skipped_reason=stop_on_error`). Несовместим с `--mode parallel` |
+| `--expect ID=text` | str, multi | вывод позиции (команда: `stdout`+`stderr`; чтение: `read`; при дедупе — снапшот) обязан содержать подстроку; проверяется только при `status=ok`; провал → `status=error`, `expect_failed=[{kind,expr}]`, подсказка в `hint`; `exit` не меняется. Несколько ожиданий — по И; пустой/недоступный вывод = провал |
+| `--expect-re ID=regex` | str, multi | то же, но `re.search` по выводу; некомпилируемый regex → rc 2 до запуска |
 | `--raw` | flag | без rewrite и без view — только сырой spill (`processing.state=raw_bypass`) |
 | `--lossless` | flag | без lossy-стадий (явный `--filter` всё равно действует) |
 | `--detail` | `meta` (дефолт) \| `preview` \| `full` | `preview` — inline head+tail (`stderr_floor`); `full` — `stdout_text`/`stderr_text`/`read_text` |
@@ -44,20 +50,35 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--filter "\|a\|b"` | str | строгий OR-фильтр строк view; fail-closed (при аварии — `filter_error`, raw не подставляется) |
 | `--since` / `--until` | `YYYY-MM-DD` | UTC, включительно; `--read` — по mtime (непопадание → `skipped:"mtime"`, файл не читается); команды — только простой `git log`, иначе отказ до выполнения |
 | `--attr key=value` | str, multi | атрибуты плагина (`attributes:` манифеста) → `attrs` в row, `attr:KEY` в `processing.applied` |
-| `--row` | `compact` (дефолт) \| `full` | проекция вывода: `compact` скрывает служебные поля (sha256, based_on, ratio, defaults_used, view-мета, `_explicit_view`, токены плагинов); `full` — полный row. Переопределяет `row.compact` и `MULTI_CLI_ROW` |
+| `--row` | `compact` (дефолт) \| `full` | проекция вывода «signal-only»: `compact` скрывает служебные поля, эхо запроса (`filter_expr`, `attrs`, `filter.expr`, `file/offset/limit`) и шум (пустые каналы, `timeout:false`, `exit:0`, `ms`, дубли `cmd_executed`, счётчики `lines`, нулевые счётчики `_meta`, `hint` на успехе), даёт относительные пути и inline малых каналов; `full` — полный row. Переопределяет `row.compact` и `MULTI_CLI_ROW` |
 
-Ограничения: `--expand` и `--symbols` несовместимы с `--cmd/--read/--input`; `--view`, `--bytes`, `--text` требуют `--expand`; дубли `id`, пустой батч, битые `--read` (пустой путь, NUL, неположительные offset/limit, лишние аргументы, дубли `signatures`, незакрытые кавычки) и отсутствие `bash` — rc 2 **до** запуска любой позиции. Порядок элементов — как в CLI. Позиционные аргументы `multi-exec` игнорируются. Повторный `id` перезаписывает spill-файлы этого id; небезопасные/длинные id (>64 симв., не `[A-Za-z0-9_-]`) хранятся как `~<sha256>`.
+Ограничения: `--expand` и `--symbols` несовместимы с `--cmd/--read/--input`; `--view`, `--bytes`, `--text` требуют `--expand`; `--require`/`--stop-on-error` несовместимы с `--mode parallel`; дубли `id`, пустой батч, битые `--read` (пустой путь, NUL, неположительные offset/limit, лишние аргументы, дубли `signatures`, незакрытые кавычки), битые гейты (`--require`/`--expect`/`--expect-re`) и отсутствие `bash` — rc 2 **до** запуска любой позиции. Порядок элементов — как в CLI. Позиционные аргументы `multi-exec` игнорируются. Повторный `id` перезаписывает spill-файлы этого id; небезопасные/длинные id (>64 симв., не `[A-Za-z0-9_-]`) хранятся как `~<sha256>`.
 
 Формат row (JSON Lines, строка на элемент + `_meta`):
 
 ```
-{id, cmd, cmd_executed, status: ok|error|timeout, exit (124 при таймауте), ms, timeout,
+{id, cmd, cmd_executed, status: ok|error|timeout|skipped, exit (124 при таймауте, null при skipped), ms, timeout,
  stdout|stderr|read|binary: {path, bytes, lines, [sha256], [tail]},
  processing: {plugin, applied[], [defaults_used], [ratio], state},
  [view: {path, bytes, lines, [sha256], [based_on], [plugin], [format], [applied]}],
  [errors: {count, file}], [output_incomplete], [filter_expr], [attrs], [content_hash],
+ [skipped_by: [id...]], [skipped_reason: requirement|stop_on_error],
+ [expect_failed: [{kind: text|regex, expr}]],
  [source_error|filter_error|sidecar_error], [hint]}
 ```
+
+Условное выполнение (по умолчанию пачка выполняет ВСЕ позиции независимо от результата предыдущих):
+
+```bash
+bash ./multi-exec.sh \
+  --cmd 'id=build :: npm run build' \
+  --expect 'build=Build completed' \
+  --cmd 'id=test :: npm test' --require 'test=build' \
+  --cmd 'id=deploy :: ./deploy.sh' --require 'deploy=build,test' \
+  --stop-on-error
+```
+
+`--require`/`--stop-on-error`/`--expect`/`--expect-re` — плоские флаги `ID=значение`; те же правила в `--input` — ключи элемента `require` (str или list), `expect`, `expect_re`. Валидация (неизвестный id, самозависимость, зависимость от более поздней позиции, пустое значение, битый regex, `--mode parallel`) — rc 2 до запуска любой позиции. `skipped` считается не-`ok`: rc 1 и `_meta.skipped`.
 
 Поля в квадратных скобках — служебные: по умолчанию (`row.compact=true`) они
 скрыты проекцией `multi_cli/rowview.py`. Полный row — `--row full`, env
@@ -65,13 +86,33 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 `row.drop`/`row.keep` (см. `doc/state/02-cli-config.md` §2.2.1). Внутренний row,
 spill, дедуп, `--expand` и integrity-сверки всегда работают с полными данными.
 
-`processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`, `raw_bypass`, `failed_fail_open`. В compact-выводе `skipped_not_smaller` не публикуется (остальные состояния — сигналы для агента и сохраняются).
+Compact-режим — «signal-only»: публикуется только то, что отличается от
+нуля/дефолта и меняет действие модели. Скрыты: `sha256` каналов и view,
+`view.based_on/plugin/format/applied`, `content_hash`, `_explicit_view`,
+`processing.{plugin,applied,ratio,defaults_used}`, состояния
+`applied`/`skipped_not_smaller`, эхо запроса (`filter_expr`, `attrs`,
+`filter.expr`, `file`, `offset`, `limit`, `symbols.offset/limit`), `_meta.plugins`,
+`ms` быстрых команд (< `row.ms_threshold_ms`), пустые каналы, счётчики `lines`,
+`bytes` рядом с `text`, нулевые `_meta.failed/timeout/raw_tokens`,
+`truncated: false`, `hint` на успешных строках (кроме дублей) и в `_meta` при
+успехе, `errors` при `count: 0`, пустой `processing`, пустые `*_text`/`preview`.
+Остаются: `id`, `cmd`, `status`, ненулевой `exit`, `timeout: true`, `ms` медленных
+команд, несовпадающий `cmd_executed`, каналы `{path|text}` (+`dup_of`,
+range-`lines`, `tail`), не-дефолтный `processing.state`, `errors` при `count > 0`,
+`filter.{matched,total}`, `total_lines`/`eof`/`symbols`, `groups`,
+диагностические флаги, `_meta.total` и ненулевые счётчики.
+Пути — относительные от CWD (вне CWD — абсолютные); каналы ≤
+`row.inline_max_bytes` (200 B) публикуются как `{"text": ...}` (spill пишется;
+guard: NUL, не-UTF-8, секреты, `skipped_protected`, `source_error`; при
+`--detail != meta` inline не применяется).
 
-`_meta`: `{total, failed, timeout, ms, hint, plugins, truncated}`; `--raw` → `raw_bypass`, `raw_tokens`; `--gain` → `gain`; при `max_output_tokens` → `truncated/total/omitted`. В compact-выводе `plugins` содержит только `{name: {count}}`. Ошибки аргументов — `{error, hint}` в stdout.
+`processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `binary_metadata`, `raw_bypass`, `failed_fail_open`. В compact-выводе публикуются только не-дефолтные состояния (`applied` и `skipped_not_smaller` скрыты; `skipped_requirement` важен для `--require`).
 
-Чтение результата: проверь `_meta` и `status`; при ошибке начни со `stderr.tail`, затем `stderr.path`; у тестов отчёт об ошибках часто в `stdout.path`; полный текст — `--expand ID [--view|--text]`, `--detail full` или `tail/head/grep/sed` по файлу. `path: null` + `dup_of` — вывод/срез уже был в прогоне (дедуп; не действует при `--raw`, фильтрах, атрибутах, датах и секретах). `_meta.truncated` — сводка неполная. Вывод с NUL без фильтра не обрабатывается построчно — читай `stdout.path` или `--expand --bytes`.
+`_meta`: `{total, failed, timeout, ms, hint, plugins, truncated, [skipped]}`; `--raw` → `raw_bypass`, `raw_tokens`; `--gain` → `gain`; при `max_output_tokens` → `truncated/total/omitted`. В compact-выводе `plugins` и `schema` скрыты, `failed`/`timeout`/`raw_tokens` публикуются только при ненулевых значениях, `truncated` — только при `true`, `hint` — только при провалах, `ms` (строка и `_meta`) — только при `≥ row.ms_threshold_ms` (дефолт 500 мс; `0` — всегда). `--gain` дополнительно даёт честные `baseline_tokens` (сырые каналы), `emitted_tokens` (опубликованный JSON, включая `_meta`) и `net_saved` (может быть отрицательным). Полный режим публикует `schema` — версию контракта вывода. Строка `_meta` — терминатор батча и публикуется всегда. Ошибки аргументов — `{error, hint}` в stdout.
 
-rc: `0` все `ok`; `1` есть не-`ok` (JSON полный); `2` ошибка аргументов/батча; `--help`/`-h` → USAGE, rc 0.
+Чтение результата: проверь `_meta` и `status`; при ошибке начни со `stderr.tail`, затем `stderr.path`; у тестов отчёт об ошибках часто в `stdout.path`; полный текст — `--expand ID [--view|--text]`, `--detail full` или `tail/head/grep/sed` по файлу. `status=skipped` — позиция не запускалась: смотри `skipped_by`/`skipped_reason`; `expect_failed` — вывод не содержал ожидаемого, `exit` при этом реальный. `path: null` + `dup_of` — вывод/срез уже был в прогоне (дедуп; не действует при `--raw`, фильтрах, атрибутах, датах и секретах). `_meta.truncated` — сводка неполная. Вывод с NUL без фильтра не обрабатывается построчно — читай `stdout.path` или `--expand --bytes`.
+
+rc: `0` все `ok`; `1` есть не-`ok` (включая `skipped`; JSON полный); `2` ошибка аргументов/батча; `--help`/`-h` → USAGE, rc 0.
 
 ## multi-search
 
@@ -144,7 +185,7 @@ Opt-in: `MULTI_CLI_HOOKS=1|on|true` (иначе no-op, rc 0). `python3 -m multi_
 
 Приоритет: `MULTI_CLI_CONFIG` → `./multi-cli.json` → `$XDG_CONFIG_HOME/multi-cli/config.json` (`~/.config/multi-cli/config.json`) → дефолты. Ключи:
 
-`timeout`, `tail_lines_error`, `tail_lines_ok`, `truncate_line`, `keep_days`, `max_output`, `max_output_tokens` (0 или ≥8; cap = min(`max_output`, токены×4)), `max_files_per_dir`, `parallel_workers`, `ratio_gate`, `preview_min_lines`, `preview_head`, `preview_tail`, `stderr_floor`, `recover_critical_lines`, `min_input_length`, `lossless`, `ansi`, `json_compact`, `noise_lines`, `filter` (строгий OR-фильтр по умолчанию), `plugins` (`plugins.<plugin>.<ключ>` — per-plugin override любого ключа, включая `filter`), `errors.max_inline`, `dedup.{enabled,range_refs,ttl_hours}`, `economics.tiers`, `row.{compact,drop,keep}` (проекция вывода; см. `--row`).
+`timeout`, `tail_lines_error`, `tail_lines_ok`, `truncate_line`, `keep_days`, `max_output`, `max_output_tokens` (0 или ≥8; cap = min(`max_output`, токены×4)), `max_files_per_dir`, `parallel_workers`, `ratio_gate`, `preview_min_lines`, `preview_head`, `preview_tail`, `stderr_floor`, `recover_critical_lines`, `min_input_length`, `lossless`, `ansi`, `json_compact`, `noise_lines`, `filter` (строгий OR-фильтр по умолчанию), `plugins` (`plugins.<plugin>.<ключ>` — per-plugin override любого ключа, включая `filter`), `errors.max_inline`, `dedup.{enabled,range_refs,ttl_hours}`, `economics.tiers`, `row.{compact,schema,drop,keep,omit_empty_channels,timeout_only_when_true,exit_only_when_nonzero,cmd_executed_when_differs,ms_threshold_ms,relative_paths,inline_max_bytes,inline_only_when_detail_meta,keep_line_counts,dup_channels_minimal,errors_only_when_found,row_hint_only_on_failure,bytes_with_text,success_hint,meta_only_nonzero,truncated_only_when_true,raw_tokens_only_when_nonzero}` (проекция вывода; `keep` возвращает только путевые дропы, структурные правила отключаются своими флагами; см. `--row`).
 
 Env: `MULTI_CLI_RESULTS` (spill, дефолт `./cli-results`), `MULTI_CLI_CONFIG`, `MULTI_CLI_HINTS` (иначе `./hints.yml`, затем встроенный), `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS` (каталоги через `:`), `MULTI_CLI_HOOKS`, `MULTI_CLI_ROW` (`compact|full`).
 
@@ -163,6 +204,12 @@ bash ./multi-exec.sh \
   --read 'id=pkg :: pyproject.toml +1 18'
 
 bash ./multi-exec.sh --timeout 300 --cmd 'id=tests :: python3 -m pytest tests/'
+
+bash ./multi-exec.sh --timeout 300 \
+  --cmd 'id=build :: python3 -m compileall -q multi_cli' \
+  --cmd 'id=tests :: python3 -m pytest tests/' --require 'tests=build' \
+  --expect 'tests=passed' \
+  --stop-on-error
 
 bash ./multi-exec.sh --expand tests --text        # сохранённые байты по id
 bash ./multi-exec.sh --symbols multi_cli/exec.py  # оглавление символов
