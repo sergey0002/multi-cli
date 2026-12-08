@@ -20,9 +20,9 @@ bash ./multi-exec.sh --cmd 'id=a :: <команда>' --cmd 'id=b :: <коман
 ```
 multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+offset] [limit]"]...
   [--mode sequential|parallel] [--timeout SEC] [--raw] [--lossless]
-  [--detail meta|preview|full] [--gain]
-  [--expand ID [--view] [--bytes|--text] [--group N]] [--symbols FILE]
-  [--filter "|word|word"] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--attr key=value]...
+  [--detail meta|preview|full] [--gain] [--row compact|full]
+  [--expand ID [--view] [--bytes|--text] [--group N]]
+  [--symbols FILE] [--filter "|word|word"] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--attr key=value]...
 ```
 
 | Флаг | Тип / дефолт | Семантика |
@@ -44,6 +44,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--filter "\|a\|b"` | str | строгий OR-фильтр строк view; fail-closed (при аварии — `filter_error`, raw не подставляется) |
 | `--since` / `--until` | `YYYY-MM-DD` | UTC, включительно; `--read` — по mtime (непопадание → `skipped:"mtime"`, файл не читается); команды — только простой `git log`, иначе отказ до выполнения |
 | `--attr key=value` | str, multi | атрибуты плагина (`attributes:` манифеста) → `attrs` в row, `attr:KEY` в `processing.applied` |
+| `--row` | `compact` (дефолт) \| `full` | проекция вывода: `compact` скрывает служебные поля (sha256, based_on, ratio, defaults_used, view-мета, `_explicit_view`, токены плагинов); `full` — полный row. Переопределяет `row.compact` и `MULTI_CLI_ROW` |
 
 Ограничения: `--expand` и `--symbols` несовместимы с `--cmd/--read/--input`; `--view`, `--bytes`, `--text` требуют `--expand`; дубли `id`, пустой батч, битые `--read` (пустой путь, NUL, неположительные offset/limit, лишние аргументы, дубли `signatures`, незакрытые кавычки) и отсутствие `bash` — rc 2 **до** запуска любой позиции. Порядок элементов — как в CLI. Позиционные аргументы `multi-exec` игнорируются. Повторный `id` перезаписывает spill-файлы этого id; небезопасные/длинные id (>64 симв., не `[A-Za-z0-9_-]`) хранятся как `~<sha256>`.
 
@@ -51,16 +52,22 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 
 ```
 {id, cmd, cmd_executed, status: ok|error|timeout, exit (124 при таймауте), ms, timeout,
- stdout|stderr|read|binary: {path, bytes, lines, sha256, [tail]},
- processing: {plugin, applied[], defaults_used, ratio, state},
- [view: {path, bytes, lines, sha256, based_on, plugin, format, applied}],
+ stdout|stderr|read|binary: {path, bytes, lines, [sha256], [tail]},
+ processing: {plugin, applied[], [defaults_used], [ratio], state},
+ [view: {path, bytes, lines, [sha256], [based_on], [plugin], [format], [applied]}],
  [errors: {count, file}], [output_incomplete], [filter_expr], [attrs], [content_hash],
  [source_error|filter_error|sidecar_error], [hint]}
 ```
 
-`processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
+Поля в квадратных скобках — служебные: по умолчанию (`row.compact=true`) они
+скрыты проекцией `multi_cli/rowview.py`. Полный row — `--row full`, env
+`MULTI_CLI_ROW=full` или `row.compact=false`; набор скрываемых путей —
+`row.drop`/`row.keep` (см. `doc/state/02-cli-config.md` §2.2.1). Внутренний row,
+spill, дедуп, `--expand` и integrity-сверки всегда работают с полными данными.
 
-`_meta`: `{total, failed, timeout, ms, hint, plugins, truncated}`; `--raw` → `raw_bypass`, `raw_tokens`; `--gain` → `gain`; при `max_output_tokens` → `truncated/total/omitted`. Ошибки аргументов — `{error, hint}` в stdout.
+`processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`, `raw_bypass`, `failed_fail_open`. В compact-выводе `skipped_not_smaller` не публикуется (остальные состояния — сигналы для агента и сохраняются).
+
+`_meta`: `{total, failed, timeout, ms, hint, plugins, truncated}`; `--raw` → `raw_bypass`, `raw_tokens`; `--gain` → `gain`; при `max_output_tokens` → `truncated/total/omitted`. В compact-выводе `plugins` содержит только `{name: {count}}`. Ошибки аргументов — `{error, hint}` в stdout.
 
 Чтение результата: проверь `_meta` и `status`; при ошибке начни со `stderr.tail`, затем `stderr.path`; у тестов отчёт об ошибках часто в `stdout.path`; полный текст — `--expand ID [--view|--text]`, `--detail full` или `tail/head/grep/sed` по файлу. `path: null` + `dup_of` — вывод/срез уже был в прогоне (дедуп; не действует при `--raw`, фильтрах, атрибутах, датах и секретах). `_meta.truncated` — сводка неполная. Вывод с NUL без фильтра не обрабатывается построчно — читай `stdout.path` или `--expand --bytes`.
 
@@ -137,9 +144,9 @@ Opt-in: `MULTI_CLI_HOOKS=1|on|true` (иначе no-op, rc 0). `python3 -m multi_
 
 Приоритет: `MULTI_CLI_CONFIG` → `./multi-cli.json` → `$XDG_CONFIG_HOME/multi-cli/config.json` (`~/.config/multi-cli/config.json`) → дефолты. Ключи:
 
-`timeout`, `tail_lines_error`, `tail_lines_ok`, `truncate_line`, `keep_days`, `max_output`, `max_output_tokens` (0 или ≥8; cap = min(`max_output`, токены×4)), `max_files_per_dir`, `parallel_workers`, `ratio_gate`, `preview_min_lines`, `preview_head`, `preview_tail`, `stderr_floor`, `recover_critical_lines`, `min_input_length`, `lossless`, `ansi`, `json_compact`, `noise_lines`, `filter` (строгий OR-фильтр по умолчанию), `plugins` (`plugins.<plugin>.<ключ>` — per-plugin override любого ключа, включая `filter`), `errors.max_inline`, `dedup.{enabled,range_refs,ttl_hours}`, `economics.tiers`.
+`timeout`, `tail_lines_error`, `tail_lines_ok`, `truncate_line`, `keep_days`, `max_output`, `max_output_tokens` (0 или ≥8; cap = min(`max_output`, токены×4)), `max_files_per_dir`, `parallel_workers`, `ratio_gate`, `preview_min_lines`, `preview_head`, `preview_tail`, `stderr_floor`, `recover_critical_lines`, `min_input_length`, `lossless`, `ansi`, `json_compact`, `noise_lines`, `filter` (строгий OR-фильтр по умолчанию), `plugins` (`plugins.<plugin>.<ключ>` — per-plugin override любого ключа, включая `filter`), `errors.max_inline`, `dedup.{enabled,range_refs,ttl_hours}`, `economics.tiers`, `row.{compact,drop,keep}` (проекция вывода; см. `--row`).
 
-Env: `MULTI_CLI_RESULTS` (spill, дефолт `./cli-results`), `MULTI_CLI_CONFIG`, `MULTI_CLI_HINTS` (иначе `./hints.yml`, затем встроенный), `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS` (каталоги через `:`), `MULTI_CLI_HOOKS`.
+Env: `MULTI_CLI_RESULTS` (spill, дефолт `./cli-results`), `MULTI_CLI_CONFIG`, `MULTI_CLI_HINTS` (иначе `./hints.yml`, затем встроенный), `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS` (каталоги через `:`), `MULTI_CLI_HOOKS`, `MULTI_CLI_ROW` (`compact|full`).
 
 Spill: `cli-results/YYYY-MM-DD/<id>.{stdout,stderr,read,binary,view,errors,ref}` + `.objects/`, `.locks/`, `_dedup.jsonl`, `_metrics.jsonl`; ошибки обёртки (`usage_error`, `timeout`, `read_error`, `no_matches`, `pre_deny`, `fail_open`) — `cli-results/errors.log`. Для тестов всегда задавай `--timeout` с запасом (точечные `120`, полный прогон `300+`); внешний лимит Bash-вызова должен покрывать всю пачку.
 

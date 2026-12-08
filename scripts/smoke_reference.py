@@ -59,6 +59,7 @@ with tempfile.TemporaryDirectory(prefix='multi-cli-smoke-') as tmp:
     long = tmp/'long.txt'; long.write_text(''.join(f'line {i}\n' for i in range(1,301)))
     inp = tmp/'input.txt'; inp.write_text(json.dumps([{'id':'in1','cmd':'echo input-one'}, {'id':'in2','cmd':'echo input-two'}]))
     ENV = {'MULTI_CLI_RESULTS': str(tmp/'results'), 'MULTI_CLI_CONFIG': str(tmp/'missing-config'),
+           'MULTI_CLI_ROW': 'full',
            'PYTHONPATH': str(ROOT), 'PATH': str(Path(PYTHON).parent)+os.pathsep+os.environ.get('PATH','')}
     q = shlex.quote
     def C(n, title, a): check(n,title,a)

@@ -20,6 +20,7 @@ from . import cli as cli_mod
 from . import config
 from . import errlog
 from . import hints
+from . import rowview
 from . import store
 
 
@@ -36,7 +37,7 @@ Usage: multi-exec [--input FILE] [--cmd "id=X :: command"]...
   [--raw] [--lossless] [--detail meta|preview|full] [--gain]
   [--expand ID [--view] [--bytes|--text] [--group N]]
   [--filter "|word|word"] [--since DATE] [--until DATE] [--attr key=value]...
-  [--symbols FILE]
+  [--symbols FILE] [--row compact|full]
 Exit: 0 все ok, 1 хотя бы одна упала (JSON полный), 2 ошибка батча.
 
 Настройки вывода (tail_lines_error, tail_lines_ok, keep_days, truncate_line,
@@ -906,6 +907,7 @@ def main(argv: list[str]) -> int:
         "--until": {"type": "str", "default": ""},
         "--attr": {"type": "str", "multi": True},
         "--symbols": {"type": "str", "default": ""},
+        "--row": {"type": "str", "default": ""},
     }
 
     try:
@@ -924,6 +926,14 @@ def main(argv: list[str]) -> int:
             f"bad --detail: {detail}",
             hint=hints.error_hint("exec", "bad_detail", value=detail)
             or "use --detail meta|preview|full",
+            tool="exec",
+        )
+
+    row_mode = values["--row"]
+    if row_mode not in ("", "compact", "full"):
+        return cli_mod.fail(
+            f"bad --row: {row_mode}",
+            hint="use --row compact|full",
             tool="exec",
         )
 
@@ -988,6 +998,11 @@ def main(argv: list[str]) -> int:
         return cli_mod.fail("plugins must be an object", tool="exec")
     if cfg.get("filter") is not None and not isinstance(cfg["filter"], str):
         return cli_mod.fail("filter must be a string", tool="exec")
+    row_error = rowview.validate(cfg)
+    if row_error:
+        return cli_mod.fail(row_error, tool="exec")
+    if row_mode:
+        cfg["_row"] = row_mode
     for name, settings in (overrides or {}).items():
         if not isinstance(settings, dict):
             return cli_mod.fail(f"plugin settings for {name} must be an object", tool="exec")
@@ -1220,6 +1235,11 @@ def main(argv: list[str]) -> int:
         )
     if values["--gain"]:
         meta["gain"] = _mt.gain(results, cfg)
+    # Метрики и integrity-проверки уже посчитаны по полным rows; в вывод
+    # уходит сокращённая проекция (служебные поля скрыты по умолчанию).
+    if rowview.compact_enabled(cfg):
+        results = [rowview.project_row(r, cfg) for r in results]
+        meta = rowview.project_meta(meta, cfg)
     if mot:
         return cli_mod.emit_budget_jsonl(results, meta, cfg["max_output"])
     return cli_mod.emit_jsonl(

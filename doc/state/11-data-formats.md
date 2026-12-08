@@ -50,6 +50,27 @@
   `source_error`, `filter_error`, `sidecar_error`, `content_hash` —
   диагностические/интеграционные поля.
 
+### 1.0 Compact-проекция вывода (`rowview.py`)
+
+Описанный выше row — **внутренний** формат (полный). В stdout `multi-exec` и в
+сводку post-хука по умолчанию уходит проекция (`row.compact=true`):
+
+- скрываются `stdout/stderr/read/binary/view.sha256`, `view.based_on`,
+  `view.plugin`, `view.format`, `view.applied`, `content_hash`,
+  `_explicit_view`, `processing.ratio`, `processing.defaults_used`,
+  `processing.state` (только при `skipped_not_smaller`),
+  `_meta.plugins.*.tokens_est`, `_meta.plugins.*.tokens_saved`;
+- остаются `id`, `cmd`, `cmd_executed`, `status`, `exit`, `ms`, `timeout`,
+  `{path, bytes, lines, [tail], [dup_of]}` каналов, `view.{path,bytes,lines}`,
+  `processing.{plugin, applied, state}`, `errors`, `hint`, `groups`, все
+  диагностические поля (`source_error`, `filter_error`, `sidecar_error`,
+  `output_incomplete`, `filter_expr`, `attrs`, `dup_of`).
+
+Метрики (`_meta.plugins`, `--gain`, `raw_tokens`) считаются по полным rows до
+проекции. Полный формат: `--row full`, env `MULTI_CLI_ROW=full` или
+`row.compact=false`; список скрываемых путей настраивается `row.drop`/`row.keep`
+(см. [02-cli-config.md](02-cli-config.md) §2.2.1).
+
 ### 1.1 Row чтения (`exec._run_read_locked`)
 
 Дополнительно: `file`, `offset`, `limit`, `total_lines`, `read` (как канал),
@@ -95,6 +116,8 @@ sha256}}`; `range` — байтовые смещения в исходном spi
 
 - `--raw` → `raw_bypass:true`, `raw_tokens`;
 - `--gain` → `gain:{raw_tokens,view_tokens,saved,pct,[usd]}`;
+- при compact-проекции `plugins` содержит только `{name: {count}}`; полные
+  `tokens_est/tokens_saved` — в `--row full`;
 - бюджет (`max_output_tokens`) → вывод через `emit_budget_jsonl` с
   `truncated/total/omitted` при усечении.
 

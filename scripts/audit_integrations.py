@@ -32,7 +32,7 @@ def skip(label, reason): results.append((label, 'SKIP', reason))
 with tempfile.TemporaryDirectory(prefix='multi-integration-') as d:
     t = Path(d)
     paths = [ROOT/'.venv-rivals/rust/toolchain/bin', ROOT/'.venv-rivals/go/node_modules/@ttsc/linux-x64/bin/go/bin', ROOT/'.venv-rivals/kubectl/bin', Path(sys.executable).parent]
-    env = {**os.environ, 'PYTHONPATH': str(ROOT), 'MULTI_CLI_RESULTS': str(t/'results'), 'MULTI_CLI_CONFIG': str(t/'config.json'), 'MULTI_CLI_HOOKS': '0', 'PATH': os.pathsep.join([*(str(p) for p in paths),os.environ.get('PATH','')]), 'CARGO_NET_OFFLINE':'true', 'CARGO_HOME': str(t/'cargo-home'), 'CARGO_TARGET_DIR': str(t/'target'), 'GOPROXY':'off', 'GOSUMDB':'off', 'GOTOOLCHAIN':'local', 'GOCACHE':str(t/'go-cache'), 'KUBECONFIG':str(t/'missing-kubeconfig'), 'HOME':str(t/'home')}
+    env = {**os.environ, 'PYTHONPATH': str(ROOT), 'MULTI_CLI_RESULTS': str(t/'results'), 'MULTI_CLI_CONFIG': str(t/'config.json'), 'MULTI_CLI_HOOKS': '0', 'MULTI_CLI_ROW': 'full', 'PATH': os.pathsep.join([*(str(p) for p in paths),os.environ.get('PATH','')]), 'CARGO_NET_OFFLINE':'true', 'CARGO_HOME': str(t/'cargo-home'), 'CARGO_TARGET_DIR': str(t/'target'), 'GOPROXY':'off', 'GOSUMDB':'off', 'GOTOOLCHAIN':'local', 'GOCACHE':str(t/'go-cache'), 'KUBECONFIG':str(t/'missing-kubeconfig'), 'HOME':str(t/'home')}
     # gh авторизация считывается из исходного HOME; не выводить креденшалы.
     gh_env = {**env, 'HOME':os.environ.get('HOME','')}
     (t/'config.json').write_text('{"dedup":{"enabled":false}}')

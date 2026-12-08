@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='multi-deep-') as d:
     tmp=Path(d); root=tmp/'tree'; root.mkdir()
     cfg_default={'dedup':{'enabled':False}}
     ENV={**os.environ, 'MULTI_CLI_RESULTS':str(tmp/'spill'), 'MULTI_CLI_CONFIG':str(tmp/'none'),
-         'MULTI_CLI_HOOKS':'0', 'PYTHONPATH':str(ROOT),
+         'MULTI_CLI_HOOKS':'0', 'MULTI_CLI_ROW':'full', 'PYTHONPATH':str(ROOT),
          'PATH':str(Path(PY).parent)+os.pathsep+os.environ.get('PATH',''),
          'GIT_CONFIG_NOSYSTEM':'1','GIT_CONFIG_GLOBAL':str(tmp/'no-global'), 'GIT_TERMINAL_PROMPT':'0'}
     f=root/'sample.txt'; f.write_text('alpha\nsecond\nALPHA\nlast\n')

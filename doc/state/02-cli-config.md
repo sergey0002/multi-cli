@@ -98,9 +98,29 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `dedup` | `{"enabled": True, "range_refs": True, "ttl_hours": 0.5}` | дедуп |
 | `max_output_tokens` | 0 | 0 — выключено; иначе cap = tokens*4 байт |
 | `treegroup` | `{max_levels:4,max_nodes:20,max_lines:3,max_pattern_len:512}` | параметры механизма `treegroup` (`multi_cli/plugins/_treegroup.py`); уровни задаются манифестом (`treegroup.levels`) или `--attr treegroup.N` |
+| `row` | `{compact: True, drop: [...], keep: []}` | проекция row/_meta на выходе (`multi_cli/rowview.py`): служебные поля скрываются; `compact: False` — полный row |
 
 Поставляемый `multi-cli.json` содержит подмножество (8 ключей), остальные берутся
-из дефолтов. Всего `DEFAULT_CONFIG` — 25 ключей.
+из дефолтов. Всего `DEFAULT_CONFIG` — 26 ключей.
+
+### 2.2.1 `row` — проекция вывода (`rowview.py`)
+
+- `compact` (дефолт `True`) — скрывать служебные поля; `False` — публиковать row
+  без изменений (как раньше).
+- `drop` — список точечных путей; `*` — любой ключ, суффикс `@value` — «только
+  при этом значении». Дефолтный набор: `stdout/stderr/read/binary/view.sha256`,
+  `view.based_on`, `view.plugin`, `view.format`, `view.applied`, `content_hash`,
+  `_explicit_view`, `processing.ratio`, `processing.defaults_used`,
+  `processing.state@skipped_not_smaller`, `_meta.plugins.*.tokens_est`,
+  `_meta.plugins.*.tokens_saved`.
+- `keep` — пути, которые нужно вернуть despite `drop`.
+- Переопределение на вызов: флаг `--row compact|full` (`_row` в cfg) и env
+  `MULTI_CLI_ROW`; приоритет — флаг, затем env, затем конфиг.
+- Проекция применяется только на emit-слое (`exec.main`, `hooks.post`): внутренний
+  row, spill, `<id>.ref`, дедуп, `--expand`, `bench`/`bench_ab` и integrity-сверки
+  продолжают работать с полными данными. Входной row не мутируется.
+- Некорректный `row` (не объект, `compact` не bool, `drop`/`keep` не массив
+  непустых строк) → rc 2 до запуска позиций.
 
 ### 2.3 `load_config(force)` и `load_settings(force)`
 

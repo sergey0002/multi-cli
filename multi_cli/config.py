@@ -43,6 +43,19 @@ DEFAULT_CONFIG = {
     # --- treegroup (doc/plan/18-treegroup.md): иерархическая группировка строк ---
     "treegroup": {"max_levels": 4, "max_nodes": 20, "max_lines": 3,
                   "max_pattern_len": 512},
+    # --- row projection: служебные поля скрываются на выходе (см. rowview.py) ---
+    "row": {
+        "compact": True,
+        "drop": [
+            "stdout.sha256", "stderr.sha256", "read.sha256", "binary.sha256",
+            "view.sha256", "view.based_on", "view.plugin", "view.format",
+            "view.applied", "content_hash", "_explicit_view",
+            "processing.ratio", "processing.defaults_used",
+            "processing.state@skipped_not_smaller",
+            "_meta.plugins.*.tokens_est", "_meta.plugins.*.tokens_saved",
+        ],
+        "keep": [],
+    },
 }
 
 _CONFIG_CACHE: dict | None = None

@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='multi-audit-') as d:
     long=tmp/'many.txt'; long.write_text(''.join(f'line {i}\n' for i in range(1,301)))
     config=tmp/'config.json'; config.write_text('{}')
     ENV={**os.environ, 'MULTI_CLI_CONFIG':str(config), 'MULTI_CLI_RESULTS':str(tmp/'spill'),
-         'PYTHONPATH':str(ROOT), 'MULTI_CLI_HOOKS':'0',
+         'PYTHONPATH':str(ROOT), 'MULTI_CLI_HOOKS':'0', 'MULTI_CLI_ROW':'full',
          'PATH':os.pathsep.join([str(Path(PY).parent), str(ROOT/'.venv-rivals/cli-tools/node_modules/.bin'), str(ROOT/'.venv-rivals/rust/toolchain/bin'), str(ROOT/'.venv-rivals/go/node_modules/@ttsc/linux-x64/bin/go/bin'), os.environ.get('PATH','')]),
          'GIT_CONFIG_NOSYSTEM':'1', 'GIT_CONFIG_GLOBAL':str(tmp/'none'), 'GIT_TERMINAL_PROMPT':'0',
          'PIP_NO_INDEX':'1', 'npm_config_offline':'true', 'npm_config_update_notifier':'false',

@@ -104,6 +104,12 @@ def post(argv: list[str] | None = None) -> int:
         for key in ("filter_error", "sidecar_error", "source_error"):
             if row.get(key):
                 summary[key] = row[key]
+        try:
+            from . import rowview
+            if rowview.compact_enabled(cfg):
+                summary.pop("applied", None)
+        except Exception:  # pragma: no cover - хук не должен ломать агента
+            pass
         sys.stdout.write(json.dumps(summary, ensure_ascii=False) + "\n")
     except Exception as e:  # fail-open, including invalid/non-object input
         try:

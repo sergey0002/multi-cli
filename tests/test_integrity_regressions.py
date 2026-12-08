@@ -6,7 +6,9 @@ from multi_cli import exec as executor, store
 
 
 def call(capsys, *args):
-    rc = executor.main(list(args))
+    # Эти регрессии проверяют служебные поля row (sha256, ratio, based_on),
+    # поэтому запрашивают полный формат вместо compact-проекции по умолчанию.
+    rc = executor.main(["--row", "full", *args])
     lines = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
     return rc, [x for x in lines if '_meta' not in x]
 
