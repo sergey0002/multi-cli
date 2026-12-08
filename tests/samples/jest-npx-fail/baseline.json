@@ -1,0 +1,14 @@
+{
+  "cmd": "npx jest --runInBand",
+  "plugin": "test/jest-npx",
+  "exit": 1,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "src/payment.test.js",
+    "Expected: 10",
+    "Received: 9",
+    "1 failed"
+  ],
+  "check_fact_recall": true
+}

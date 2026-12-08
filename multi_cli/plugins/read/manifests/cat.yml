@@ -1,0 +1,14 @@
+# cat — окно 100 + omitted + next-window хинт (SWE-agent viewer, plan/03).
+name: read/cat
+match: {argv_prefix: [cat]}
+preview_min_lines: 100
+preview_head: 100
+preview_tail: 20
+line_ops:
+  truncate_line_at: 300
+hint: "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100"
+
+tests:
+  - name: retains important output
+    input: "alpha\nbeta\ngamma\n"
+    expected: "beta"

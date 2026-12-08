@@ -1,0 +1,13 @@
+{
+  "cmd": "npm ls --depth=0",
+  "plugin": "pkg/npm-ls",
+  "exit": 0,
+  "max_view_bytes": 1500,
+  "expect_view": true,
+  "must_contain": [
+    "project@1.0.0",
+    "express@4.0.0",
+    "lodash@4.17.21"
+  ],
+  "check_fact_recall": true
+}

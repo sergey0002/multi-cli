@@ -1,0 +1,14 @@
+{
+  "cmd": "pytest -q",
+  "plugin": "test/pytest",
+  "exit": 1,
+  "max_view_bytes": 1100,
+  "expect_view": true,
+  "must_contain": [
+    "test_order_total",
+    "assert 41 == 42",
+    "tests/test_order.py:12",
+    "1 failed"
+  ],
+  "check_fact_recall": true
+}

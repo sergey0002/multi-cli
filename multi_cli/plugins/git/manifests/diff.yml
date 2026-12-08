@@ -1,0 +1,14 @@
+# git diff — не менять выполняемую команду; lockfile-blocks суммируются отдельно.
+name: git/diff
+extends: git/_parent
+match: {argv_prefix: [git, diff]}
+# Не менять содержимое и контекст команды пользователя при выполнении.
+line_ops:
+  remove_lines: ["^index [0-9a-f]{6,}\\."]
+  truncate_line_at: 300
+hint: "stat: git diff --stat; stage: git add -p; full: stdout.path"
+
+tests:
+  - name: retains important output
+    input: "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n"
+    expected: "+new"

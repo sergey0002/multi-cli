@@ -1,0 +1,13 @@
+name: lint/tsc
+match: {argv_prefix: [tsc]}
+always_view: true
+line_ops:
+  group_by: "^([^:(]+)\\("
+  truncate_line_at: 300
+hint: "-watch: tsc --noEmit -w; один файл: tsc --noEmit file.ts"
+
+tests:
+  - name: retains important output
+    input: "src/order.ts(4,7): error TS2322: incompatible type\n"
+    expected: "TS2322"
+    exit: 1

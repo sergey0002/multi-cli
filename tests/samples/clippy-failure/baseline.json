@@ -1,0 +1,17 @@
+{
+  "cmd": "cargo clippy",
+  "plugin": "lint/clippy",
+  "exit": 1,
+  "max_view_bytes": 1500,
+  "expect_view": true,
+  "must_contain": [
+    "src/main.rs:4:5",
+    "unnecessary unwrap"
+  ],
+  "check_fact_recall": true,
+  "stderr": "error: unnecessary unwrap\n --> src/main.rs:4:5\n  |\n4 |     value.unwrap()\n  |     ^^^^^^^^^^^^^^\nerror: could not compile `example`\n",
+  "must_stderr_contain": [
+    "unnecessary unwrap",
+    "src/main.rs:4:5"
+  ]
+}

@@ -1,0 +1,1 @@
+{"cmd": "git status", "max_view_bytes": 4000, "expect_view": true, "must_contain": ["src/module_0.py", "staged_49.py", "new_file_49.txt"], "must_not_contain": []}

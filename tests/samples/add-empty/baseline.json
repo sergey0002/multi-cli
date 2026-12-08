@@ -1,0 +1,11 @@
+{
+  "cmd": "git add src/app.py",
+  "plugin": "git/add",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "git add completed (no stdout)"
+  ],
+  "check_fact_recall": true
+}

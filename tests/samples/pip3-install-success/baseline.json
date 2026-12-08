@@ -1,0 +1,10 @@
+{
+  "cmd": "pip3 install sample-package",
+  "plugin": "pkg/pip3-install",
+  "exit": 0,
+  "max_view_bytes": 600,
+  "must_contain": [
+    "Successfully installed sample-package-2.0.0"
+  ],
+  "check_fact_recall": true
+}

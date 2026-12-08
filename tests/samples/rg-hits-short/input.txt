@@ -1,0 +1,2 @@
+src/a.py:1:needle one
+src/b.py:3:needle two

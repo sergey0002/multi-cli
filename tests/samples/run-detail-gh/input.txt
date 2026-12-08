@@ -1,0 +1,4 @@
+✓ main CI · 42
+Triggered via push
+JOBS
+✓ test in 10s

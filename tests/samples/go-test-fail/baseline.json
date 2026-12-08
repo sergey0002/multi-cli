@@ -1,0 +1,14 @@
+{
+  "cmd": "go test ./...",
+  "plugin": "test/go-test",
+  "exit": 1,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "TestOrder",
+    "order_test.go:12",
+    "expected 42, got 41",
+    "example.org/project/orders"
+  ],
+  "check_fact_recall": true
+}

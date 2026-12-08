@@ -1,0 +1,13 @@
+{
+  "cmd": "git stash list",
+  "plugin": "git/stash",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": false,
+  "must_contain": [
+    "stash@{0}",
+    "stash@{1}",
+    "fix order"
+  ],
+  "check_fact_recall": true
+}

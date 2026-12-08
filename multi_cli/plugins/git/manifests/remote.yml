@@ -1,0 +1,13 @@
+# git remote — только имена/URL, без заголовков.
+name: git/remote
+extends: git/_parent
+match: {argv_prefix: [git, remote]}
+line_ops:
+  strip_lines_matching: ["^$"]
+  truncate_line_at: 0   # URLs are facts; override the inherited truncation
+hint: "добавить: git remote add <name> <url>"
+
+tests:
+  - name: retains important output
+    input: "origin  https://example.com/project.git (fetch)\n"
+    expected: "origin"

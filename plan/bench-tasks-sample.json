@@ -1,0 +1,86 @@
+[
+  {
+    "id": "b01",
+    "cmd": "echo alpha-preserve",
+    "must_preserve": [
+      "alpha"
+    ]
+  },
+  {
+    "id": "b02",
+    "cmd": "echo beta-preserve",
+    "must_preserve": [
+      "beta"
+    ]
+  },
+  {
+    "id": "b03",
+    "cmd": "echo gamma-preserve",
+    "must_preserve": [
+      "gamma"
+    ]
+  },
+  {
+    "id": "b04",
+    "cmd": "seq 12",
+    "must_preserve": [
+      "12"
+    ]
+  },
+  {
+    "id": "b05",
+    "cmd": "pwd",
+    "must_preserve": [
+      "multi-cli"
+    ]
+  },
+  {
+    "id": "b06",
+    "cmd": "git --version",
+    "must_preserve": [
+      "git version"
+    ]
+  },
+  {
+    "id": "b07",
+    "cmd": "echo delta-preserve",
+    "must_preserve": [
+      "delta"
+    ]
+  },
+  {
+    "id": "b08",
+    "cmd": "echo epsilon-preserve",
+    "must_preserve": [
+      "epsilon"
+    ]
+  },
+  {
+    "id": "b09",
+    "cmd": "echo zeta-preserve",
+    "must_preserve": [
+      "zeta"
+    ]
+  },
+  {
+    "id": "b10",
+    "cmd": "echo eta-preserve",
+    "must_preserve": [
+      "eta"
+    ]
+  },
+  {
+    "id": "b11",
+    "cmd": "echo theta-preserve",
+    "must_preserve": [
+      "theta"
+    ]
+  },
+  {
+    "id": "b12",
+    "cmd": "echo iota-preserve",
+    "must_preserve": [
+      "iota"
+    ]
+  }
+]

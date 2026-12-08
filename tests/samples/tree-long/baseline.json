@@ -1,0 +1,14 @@
+{
+  "cmd": "tree src",
+  "plugin": "search/tree",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "module_0000.py",
+    "module_0499.py",
+    "500 files",
+    "lines omitted"
+  ],
+  "check_fact_recall": true
+}

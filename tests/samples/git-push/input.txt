@@ -1,0 +1,8 @@
+Enumerating objects: 150, done.
+Counting objects: 100% (150/150), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (80/80), done.
+Writing objects: 100% (90/90), 12.00 KiB | 12.00 MiB/s, done.
+remote: Resolving deltas: 100% (60/60), completed with 20 local objects.
+To github.com:owner/repo.git
+   1a2b3c4..5d6e7f8  main -> main

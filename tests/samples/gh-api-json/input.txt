@@ -1,0 +1,9 @@
+{
+  "name": "project",
+  "description": "Order service",
+  "open_issues_count": 3,
+  "topics": [
+    "api",
+    "orders"
+  ]
+}

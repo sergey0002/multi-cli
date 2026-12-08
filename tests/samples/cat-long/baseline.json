@@ -1,0 +1,1 @@
+{"cmd": "cat big.txt", "max_view_bytes": 4500, "expect_view": true, "must_contain": ["line 0 content", "lines omitted"], "must_not_contain": []}

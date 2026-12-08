@@ -1,0 +1,10 @@
+{
+  "cmd": "git diff",
+  "max_view_bytes": 600,
+  "expect_view": true,
+  "must_contain": [
+    "lockfile changed: package-lock.json",
+    "actual-value"
+  ],
+  "check_fact_recall": true
+}

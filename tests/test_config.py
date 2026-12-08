@@ -83,3 +83,21 @@ class TestCandidatePaths:
         monkeypatch.delenv("MULTI_CLI_CONFIG", raising=False)
         paths = config._candidate_paths()
         assert not paths[0].name == "x.json" or True
+
+
+class TestLoadSettings:
+    def test_deep_merge_plugins(self, cfg_factory):
+        from multi_cli import config
+        cfg_factory({"plugins": {"git/status": {"timeout": 7},
+                                 "scalar": "str-value"}})
+        s = config.load_settings(force=True)
+        assert s["git/status"]["timeout"] == 7
+        assert s["git/status"]["max_output"] == 500000  # база слилась
+        assert "scalar" not in s                        # не-dict пропущен
+
+    def test_deep_merge_helper(self):
+        from multi_cli import config
+        out = config.deep_merge({"a": {"b": 1, "c": 2}}, {"a": {"b": 9}})
+        assert out == {"a": {"b": 9, "c": 2}}
+        out = config.deep_merge({"a": 1}, {"a": {"x": 1}})
+        assert out == {"a": {"x": 1}}

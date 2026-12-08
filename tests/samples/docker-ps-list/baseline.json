@@ -1,0 +1,13 @@
+{
+  "cmd": "docker ps",
+  "plugin": "docker/ps",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "a1b2c3",
+    "app:1.0",
+    "8080/tcp"
+  ],
+  "check_fact_recall": true
+}

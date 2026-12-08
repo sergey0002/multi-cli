@@ -1,0 +1,12 @@
+{
+  "cmd": "tsc --noEmit",
+  "plugin": "lint/tsc",
+  "exit": 1,
+  "max_view_bytes": 1500,
+  "expect_view": true,
+  "must_contain": [
+    "src/order.ts(4,7)",
+    "TS2322"
+  ],
+  "check_fact_recall": true
+}

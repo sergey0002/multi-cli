@@ -1,0 +1,10 @@
+{
+  "cmd": "npm run build",
+  "plugin": "build/npm-run",
+  "exit": 0,
+  "max_view_bytes": 600,
+  "must_contain": [
+    "Build complete: dist/app.js"
+  ],
+  "check_fact_recall": true
+}

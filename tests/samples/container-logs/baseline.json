@@ -1,0 +1,12 @@
+{
+  "cmd": "docker logs app",
+  "plugin": "docker/logs",
+  "exit": 0,
+  "max_view_bytes": 1500,
+  "expect_view": true,
+  "must_contain": [
+    "server started",
+    "request /health 200"
+  ],
+  "check_fact_recall": true
+}

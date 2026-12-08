@@ -1,0 +1,12 @@
+{
+  "cmd": "rg -n needle src",
+  "plugin": "search/rg",
+  "exit": 0,
+  "max_view_bytes": 1500,
+  "expect_view": true,
+  "must_contain": [
+    "needle one",
+    "needle two"
+  ],
+  "check_fact_recall": true
+}

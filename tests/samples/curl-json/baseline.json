@@ -1,0 +1,12 @@
+{
+  "cmd": "curl -s https://example.invalid/api",
+  "plugin": "build/curl",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "\"ok\":true",
+    "\"total\":42"
+  ],
+  "check_fact_recall": true
+}

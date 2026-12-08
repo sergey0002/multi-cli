@@ -1,0 +1,13 @@
+name: pkg/npm-ls
+match: {argv_prefix: [npm, ls]}
+always_view: true
+line_ops:
+  remove_lines: ["^\\s*$"]
+  replace: [{from: "[├└]─+ ", to: ""}, {from: "^[│ ]+", to: ""}]
+  truncate_line_at: 240
+hint: "один пакет: npm ls <name>; глубина: npm ls --depth=0"
+
+tests:
+  - name: retains important output
+    input: "project@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\n"
+    expected: "express@4.0.0"

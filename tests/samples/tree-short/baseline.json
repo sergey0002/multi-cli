@@ -1,0 +1,13 @@
+{
+  "cmd": "tree src",
+  "plugin": "search/tree",
+  "exit": 0,
+  "max_view_bytes": 1500,
+  "expect_view": false,
+  "must_contain": [
+    "a.py",
+    "b.py",
+    "2 files"
+  ],
+  "check_fact_recall": true
+}

@@ -28,8 +28,9 @@ def _candidate_paths() -> list[Path]:
 
 
 def _load_yaml(path: Path) -> dict:
-    if yaml is None:  # pragma: no cover
-        return {}
+    if yaml is None:
+        from . import builtin_snapshot
+        return builtin_snapshot.load(path) or {}
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}

@@ -1,0 +1,44 @@
+npm WARN deprecated package-0: no longer maintained
+npm WARN deprecated package-1: no longer maintained
+npm WARN deprecated package-2: no longer maintained
+npm WARN deprecated package-3: no longer maintained
+npm WARN deprecated package-4: no longer maintained
+npm WARN deprecated package-5: no longer maintained
+npm WARN deprecated package-6: no longer maintained
+npm WARN deprecated package-7: no longer maintained
+npm WARN deprecated package-8: no longer maintained
+npm WARN deprecated package-9: no longer maintained
+npm WARN deprecated package-10: no longer maintained
+npm WARN deprecated package-11: no longer maintained
+npm WARN deprecated package-12: no longer maintained
+npm WARN deprecated package-13: no longer maintained
+npm WARN deprecated package-14: no longer maintained
+npm WARN deprecated package-15: no longer maintained
+npm WARN deprecated package-16: no longer maintained
+npm WARN deprecated package-17: no longer maintained
+npm WARN deprecated package-18: no longer maintained
+npm WARN deprecated package-19: no longer maintained
+npm WARN deprecated package-20: no longer maintained
+npm WARN deprecated package-21: no longer maintained
+npm WARN deprecated package-22: no longer maintained
+npm WARN deprecated package-23: no longer maintained
+npm WARN deprecated package-24: no longer maintained
+npm WARN deprecated package-25: no longer maintained
+npm WARN deprecated package-26: no longer maintained
+npm WARN deprecated package-27: no longer maintained
+npm WARN deprecated package-28: no longer maintained
+npm WARN deprecated package-29: no longer maintained
+npm WARN deprecated package-30: no longer maintained
+npm WARN deprecated package-31: no longer maintained
+npm WARN deprecated package-32: no longer maintained
+npm WARN deprecated package-33: no longer maintained
+npm WARN deprecated package-34: no longer maintained
+npm WARN deprecated package-35: no longer maintained
+npm WARN deprecated package-36: no longer maintained
+npm WARN deprecated package-37: no longer maintained
+npm WARN deprecated package-38: no longer maintained
+npm WARN deprecated package-39: no longer maintained
+
+> example@1.0.0 build
+> node build.js
+Build complete: dist/app.js

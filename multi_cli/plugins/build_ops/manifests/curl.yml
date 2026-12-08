@@ -1,0 +1,11 @@
+name: build/curl
+match: {argv_prefix: [curl]}
+defaults:
+  args: ["-sS"]
+  skip_if_present: ["-s", "-sS", "--silent", "--verbose", "-v"]
+hint: "HTTP-статус: curl -w '%{http_code}'; полный вывод: stdout.path"
+
+tests:
+  - name: retains important output
+    input: "{\n  \"ok\": true\n}\n"
+    expected: "true"

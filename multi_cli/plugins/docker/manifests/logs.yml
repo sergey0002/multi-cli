@@ -1,0 +1,12 @@
+name: docker/logs
+match: {argv_prefix: [docker, logs]}
+always_view: true
+line_ops:
+  truncate_line_at: 300
+  remove_lines: ["^\\s*$"]
+hint: "следить: -f; строки: --since 10m"
+
+tests:
+  - name: retains important output
+    input: "server started\nrequest /health 200\n"
+    expected: "request /health 200"

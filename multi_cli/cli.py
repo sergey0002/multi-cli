@@ -29,6 +29,9 @@ def parse_argv(argv: list[str], spec: dict[str, dict]) -> tuple[dict, list[str]]
     i = 0
     while i < len(argv):
         a = argv[i]
+        if a == "--":
+            positional.extend(argv[i + 1:])
+            break
         if a in ("-h", "--help"):
             return values, ["__help__"]
         matched = False
@@ -63,12 +66,8 @@ def parse_argv(argv: list[str], spec: dict[str, dict]) -> tuple[dict, list[str]]
     return values, positional
 
 
-def emit_jsonl(rows: list[dict], meta: dict, max_output: int) -> int:
-    """Печатает строки + _meta как JSON-Lines.
-
-    Если суммарный размер > max_output, обрезает с пометкой truncated:true.
-    Возвращает exit code: 0 если нет failed, 1 если есть failed, 2 если пусто.
-    """
+def _jsonl_prefix(rows: list[dict], max_output: int) -> tuple[list[str], bool]:
+    """Serialize the prefix accepted by the JSONL row budget."""
     shown: list[str] = []
     acc = 0
     truncated_all = False
@@ -79,7 +78,16 @@ def emit_jsonl(rows: list[dict], meta: dict, max_output: int) -> int:
             break
         shown.append(s)
         acc += len(s)
+    return shown, truncated_all
 
+
+def emit_jsonl(rows: list[dict], meta: dict, max_output: int) -> int:
+    """Печатает строки + _meta как JSON-Lines.
+
+    Если суммарный размер > max_output, обрезает с пометкой truncated:true.
+    Возвращает exit code: 0 если нет failed, 1 если есть failed, 2 если пусто.
+    """
+    shown, truncated_all = _jsonl_prefix(rows, max_output)
     meta = dict(meta)
     meta["truncated"] = truncated_all or meta.get("truncated", False)
     meta.setdefault("hint", "")
@@ -138,3 +146,71 @@ def tail_lines(text: str, n: int, line_trunc: int) -> str:
     tail = lines[-n:]
     out = [truncate(ln, line_trunc) for ln in tail]
     return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
+def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int) -> int:
+    """Emit valid ASCII JSONL within a hard byte cap; whole rows remain atomic.
+
+    On truncation retain complete head/tail rows when possible and always emit
+    an explicit marker. Raw channels are already stored separately by exec.
+    """
+    def encode(obj):
+        return json.dumps(obj, ensure_ascii=True, separators=(",", ":")) + "\n"
+
+    full_meta = dict(meta)
+    full_meta.setdefault("truncated", False)
+    full_meta.setdefault("hint", "")
+    lines = [encode(row) for row in rows]
+    footer = encode({"_meta": full_meta})
+    if sum(map(len, lines)) + len(footer) <= max_bytes:
+        output = "".join(lines) + footer
+    else:
+        # Reserve enough space for the chosen truncation footer first.
+        summary = {"truncated": True, "total": len(rows), "omitted": len(rows)}
+        if len(encode({"_meta": summary})) > max_bytes:
+            summary = {"truncated": True}
+        reserve = len(encode({"_meta": summary}))
+        left, right = 0, len(lines) - 1
+        selected = []
+        space = max_bytes - reserve
+        while left <= right:
+            for idx in ((left,) if left == right else (left, right)):
+                if len(lines[idx]) <= space:
+                    selected.append(idx)
+                    space -= len(lines[idx])
+            left += 1
+            right -= 1
+        compact = ""
+        if not selected and rows:
+            # Retain an identifiable row and, where space allows, a
+            # UTF-8-safe head/tail preview instead of dropping a huge detail.
+            row = rows[0]
+            small = {key: row[key] for key in ("id", "status", "exit") if key in row}
+            if len(encode(small)) <= space:
+                compact = encode(small)
+                for key in ("stdout_text", "stderr_text", "read_text"):
+                    value = row.get(key)
+                    if not isinstance(value, str) or not value:
+                        continue
+                    lo, hi = 0, len(value) - 1
+                    while lo <= hi:
+                        keep = (lo + hi) // 2
+                        head = (keep + 1) // 2
+                        tail = keep - head
+                        prefix = value[:head]
+                        suffix = value[-tail:] if tail else ""
+                        omitted = max(0, len(value.encode("utf-8")) - len((prefix + suffix).encode("utf-8")))
+                        marker = f"… [omitted ~{(omitted + 3) // 4} tokens]"
+                        candidate = encode({**small, key: prefix + marker + suffix})
+                        if len(candidate) <= space:
+                            compact = candidate
+                            lo = keep + 1
+                        else:
+                            hi = keep - 1
+                    break
+        if "omitted" in summary:
+            summary["omitted"] = len(rows) - len(selected)
+        output = "".join(lines[i] for i in sorted(selected)) + compact + encode({"_meta": summary})
+    sys.stdout.write(output)
+    sys.stdout.flush()
+    return EXIT_FAIL if meta.get("failed", 0) else EXIT_OK

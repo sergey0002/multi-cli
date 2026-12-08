@@ -1,0 +1,1 @@
+src/order.ts(4,7): error TS2322: Type string is not assignable to number.

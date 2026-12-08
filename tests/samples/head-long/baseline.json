@@ -1,0 +1,12 @@
+{
+  "cmd": "head -n 500 big.txt",
+  "plugin": "read/head",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "entry_0000",
+    "lines omitted"
+  ],
+  "check_fact_recall": true
+}

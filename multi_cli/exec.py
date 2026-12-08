@@ -3,9 +3,13 @@
 Entry point: python3 -m multi_cli.exec
 """
 import hashlib
+import io
+from datetime import date, datetime, time as datetime_time, timezone
 import json
 import os
 import re
+import signal
+import shlex
 import shutil
 import subprocess
 import sys
@@ -22,18 +26,37 @@ from . import store
 PARALLEL_ALLOW = re.compile(
     r'^(rg|grep|git (log|diff|show|blame|status)|php -l|php -m|php --version'
     r'|ls|cat|head|tail|wc|file|stat'
-    r'|python3 .doc/jsondoc_scripts/jsondoc\.py (get|batch))([ \t]|$)'
+    r'|python3 \.doc/jsondoc_scripts/jsondoc\.py (get|batch))([ \t]|$)'
 )
 
 USAGE = """\
 Usage: multi-exec [--input FILE] [--cmd "id=X :: command"]...
   [--read "id=X :: path [+offset] [limit]"]...
   [--mode sequential|parallel] [--timeout SEC]
+  [--raw] [--lossless] [--detail meta|preview|full] [--gain] [--expand ID [--view] [--bytes|--text]]
+  [--filter "|word|word"] [--since DATE] [--until DATE] [--attr key=value]...
+  [--symbols FILE]
 Exit: 0 все ok, 1 хотя бы одна упала (JSON полный), 2 ошибка батча.
 
 Настройки вывода (tail_lines_error, tail_lines_ok, keep_days, truncate_line,
-timeout, max_output) — в multi-cli.json или MULTI_CLI_CONFIG.
+timeout, max_output, ratio_gate, preview_*) — в multi-cli.json или MULTI_CLI_CONFIG.
 """
+
+
+def _parallel_safe(probe: str) -> bool:
+    """Conservative guard, not a sandbox for arbitrary CLI flags/config."""
+    from .plugins import _pre
+    import shlex
+    if not PARALLEL_ALLOW.match(probe.strip()) or _pre.deny_reason(probe):
+        return False
+    try:
+        tokens = shlex.split(probe)
+    except ValueError:
+        return False
+    # These flags explicitly write files or execute helpers. Other flags and
+    # external program configuration can still cause effects; see README.
+    blocked = {'--output', '--ext-diff', '--textconv', '--pre', '--pre-glob'}
+    return not any(t.split('=', 1)[0] in blocked for t in tokens[1:])
 
 
 def _parse_entry(s: str) -> tuple[str | None, str | None]:
@@ -43,15 +66,47 @@ def _parse_entry(s: str) -> tuple[str | None, str | None]:
     return m.group(1).strip(), m.group(2).strip()
 
 
-def _parse_read(spec: str) -> tuple[str, int, int]:
-    """path [+offset] [limit]. offset с плюсом как в плане."""
-    parts = spec.strip().split()
+def _parse_read(spec: str, *, strict: bool = False) -> tuple[str, int, int, bool]:
+    """path [+offset] [limit] [signatures]. offset с плюсом как в плане."""
+    raw_spec = spec.strip()
+    # A complete existing path wins over the legacy unquoted mini-syntax.
+    if os.path.isfile(raw_spec):
+        return raw_spec, 1, 100, False
+    # Support unquoted spaces when an existing path is followed by a window.
+    match = re.match(r"^(.*?)\s+((?:\+\S+(?:\s+\S+){0,2})|signatures)$", raw_spec)
+    if match and os.path.isfile(match.group(1)):
+        raw_spec = shlex.quote(match.group(1)) + " " + match.group(2)
+    try:
+        parts = shlex.split(raw_spec)
+    except ValueError:
+        if strict:
+            raise ValueError("unbalanced quotes in read specification")
+        parts = raw_spec.split()
     if not parts:
-        return "", 1, 100
+        if strict:
+            raise ValueError("read path must not be empty")
+        return "", 1, 100, False
     path = parts[0]
+    if strict and (not path or "\x00" in path):
+        raise ValueError("read path must be nonempty and contain no NUL")
+    signatures = "signatures" in parts[1:]
     off = 1
     lim = 100
-    rest = parts[1:]
+    rest = [p for p in parts[1:] if p != "signatures"]
+    if strict:
+        if parts[1:].count("signatures") > 1:
+            raise ValueError("duplicate signatures")
+        remaining = list(rest)
+        if remaining and remaining[0].startswith('+'):
+            offset_arg = remaining.pop(0)[1:]
+            if not offset_arg.isascii() or not offset_arg.isdecimal() or int(offset_arg) < 1:
+                raise ValueError("offset must be +positive integer")
+        if remaining:
+            limit_arg = remaining.pop(0)
+            if not limit_arg.isascii() or not limit_arg.isdecimal() or int(limit_arg) < 1:
+                raise ValueError("limit must be a positive integer")
+        if remaining:
+            raise ValueError("too many read arguments")
     if rest and rest[0].startswith('+'):
         try:
             off = int(rest[0][1:])
@@ -63,7 +118,7 @@ def _parse_read(spec: str) -> tuple[str, int, int]:
             lim = int(rest[0])
         except ValueError:
             pass
-    return path, max(1, off), max(1, lim)
+    return path, max(1, off), max(1, lim), signatures
 
 
 def _detect_status(exit_code: int, timed_out: bool) -> str:
@@ -74,45 +129,233 @@ def _detect_status(exit_code: int, timed_out: bool) -> str:
     return "error"
 
 
+def _with_id_lock(id_: str, spec: str, cfg: dict, run) -> dict:
+    # Lock before clearing any previous channels or executing a command.
+    try:
+        fd = store.acquire_id_lock(id_)
+    except OSError as exc:
+        return {"id": id_, "cmd": spec, "status": "error", "exit": 1,
+                "ms": 0, "error": f"cannot lock id: {exc}"}
+    if fd is None:
+        return {"id": id_, "cmd": spec, "status": "error", "exit": 1,
+                "ms": 0, "error": "id is already in use"}
+    try:
+        return run(id_, spec, cfg)
+    finally:
+        store.release_id_lock(fd)
+
+
 def _run_cmd(id_: str, cmd: str, cfg: dict) -> dict:
-    """Выполнить команду, spill вывода, вернуть row с cmd-полем."""
+    return _with_id_lock(id_, cmd, cfg, _run_cmd_locked)
+
+
+def _snapshot_duplicate(dup: dict | None, body: bytes, channel: str) -> dict | None:
+    """Create independent content-addressed body/view snapshots for a ref."""
+    if dup is None:
+        return None
+    from .plugins import _dedup
+    sha = hashlib.sha256(body).hexdigest()
+    valid, view = _dedup.candidate_view(dup, sha, channel)
+    if not valid:
+        return None
+    if channel == "read":
+        # An older read view (or a failed run with no view) can predate the
+        # marker guard. Reprocess rather than publishing it through a new ref.
+        from .plugins._engine import SAFE_PATTERNS
+        presented = view if view is not None else body
+        if any(pattern.encode("utf-8") in presented for pattern in SAFE_PATTERNS):
+            return None
+    try:
+        body_sha = store.snapshot(body)
+        view_sha = store.snapshot(view) if view is not None else None
+    except OSError:
+        # Snapshot creation is an optimization: fall back to ordinary spill.
+        return None
+    return {"version": 2, "id": dup["id"], "channel": channel,
+            "sha256": body_sha, "view_sha256": view_sha}
+
+
+def _snapshot_view(ref: dict, plugin: str) -> dict | None:
+    sha = ref["view_sha256"]
+    if sha is None:
+        return None
+    path = store.object_path(sha)
+    raw = path.read_bytes()
+    return {"path": str(path.resolve()), "bytes": len(raw),
+            "lines": raw.count(b"\n") + (1 if raw and not raw.endswith(b"\n") else 0),
+            "sha256": sha, "based_on": ref["sha256"],
+            "plugin": plugin, "format": "lines", "applied": ["dedup_ref"]}
+
+
+def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
+    """Выполнить команду (с фазой pre), spill вывода, обработать view."""
+    from . import plugins
+    store.clear_spills(id_)
     t0 = time.time()
     timeout = cfg.get("timeout", 60)
     truncate_line = cfg.get("truncate_line", 300)
     tail_err = cfg.get("tail_lines_error", 5)
     tail_ok = cfg.get("tail_lines_ok", 0)
     timed_out = False
+    output_incomplete = False
+
+    from .plugins import _dedup
+
+    pre = plugins.pre_rewrite(cmd, cfg)
+    exec_cmd = pre["exec"]
+    if cfg.get("_raw"):
+        exec_cmd = cmd
+        pre = {"exec": cmd, "applied": ["raw_bypass"],
+               "plugin": "generic", "defaults_used": False}
+
     try:
-        p = subprocess.run(
-            ["timeout", str(timeout), "bash", "-c", cmd],
-            capture_output=True, text=True, errors="replace",
-        )
-        exit_code = p.returncode
-        out = p.stdout.replace('\x00', '[NUL]')
-        err = p.stderr.replace('\x00', '[NUL]')
-        timed_out = (exit_code == 124)
+        p = subprocess.Popen(["bash", "-c", exec_cmd],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             start_new_session=True)
+        try:
+            out_bytes, err_bytes = p.communicate(timeout=timeout or None)
+            exit_code = p.returncode
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass  # The group already exited in the timeout race.
+            try:
+                # A descendant can leave the process group while retaining a
+                # pipe. Never wait indefinitely for that unrelated writer.
+                out_bytes, err_bytes = p.communicate(timeout=0.5)
+            except subprocess.TimeoutExpired as drain:
+                out_bytes, err_bytes = drain.output or b"", drain.stderr or b""
+                output_incomplete = True
+                p.stdout.close()
+                p.stderr.close()
+                try:
+                    p.wait(timeout=0.2)
+                except subprocess.TimeoutExpired:
+                    pass  # An uninterruptible parent must not block the wrapper.
+            exit_code = 124
+        out = out_bytes.decode("utf-8", errors="replace")
+        err = err_bytes.decode("utf-8", errors="replace")
     except Exception as e:
         exit_code = 1
         out = ""
         err = str(e)
+        out_bytes, err_bytes = b"", err.encode("utf-8")
     ms = int((time.time() - t0) * 1000)
 
     status = _detect_status(exit_code, timed_out)
 
-    stdout_meta = store.spill(id_, "stdout", out)
-    stderr_meta = store.spill(id_, "stderr", err)
+    # --- C6.1 дедуп: идентичный stdout уже в индексе дня? ---
+    sha = hashlib.sha256(out_bytes).hexdigest()
+    # View зависит от команды, плагина и настроек, а не только от stdout.
+    dedup_cfg = {key: value for key, value in cfg.items() if key != "_validated_reads"}
+    context = hashlib.sha256(json.dumps(
+        {"cmd": cmd, "exec": exec_cmd, "cfg": dedup_cfg}, sort_keys=True,
+        ensure_ascii=False, default=str).encode()).hexdigest()
+    dup = None
+    from .plugins import _critical
+    plugin_overrides = cfg.get("plugins") or {}
+    plugin_settings = (plugin_overrides.get(pre["plugin"], {})
+                       if isinstance(plugin_overrides, dict) else {})
+    plugin_settings = plugin_settings if isinstance(plugin_settings, dict) else {}
+    # A duplicate reference cannot reconstruct filter counts or attributes.
+    # Preserve those semantics by processing each such result independently.
+    metadata_sensitive = bool(cfg.get("_filter") or cfg.get("filter")
+                              or plugin_settings.get("filter") or cfg.get("_attrs")
+                              or cfg.get("_since") or cfg.get("_until"))
+    if (not metadata_sensitive and not cfg.get("_raw") and _dedup.dedup_enabled(cfg)
+            and out.strip() and out.encode("utf-8") == out_bytes
+            and "\x00" not in out and not err and not _critical.find_critical(out)
+            and not _critical.find_success_diagnostics(out)
+            and status == "ok"):
+        dup = _dedup.lookup(sha, "stdout", _dedup.ttl_from(cfg),
+                            current_id=id_, context=context)
+    ref = _snapshot_duplicate(dup, out_bytes, "stdout")
+    if ref is not None:
+        prev = ref["id"]
+        row = {
+            "id": id_,
+            "cmd": cmd,
+            "cmd_executed": exec_cmd,
+            "status": status,
+            "exit": exit_code,
+            "ms": ms,
+            "stdout": {"dup_of": prev, "sha256": sha,
+                       "bytes": len(out.encode()), "path": None},
+            "stderr": {"path": None, "bytes": 0, "lines": 0,
+                       "sha256": _dedup.sha256_text("")},
+            "timeout": timed_out,
+            "processing": {"plugin": pre["plugin"],
+                           "applied": list(pre["applied"]) + ["dedup"],
+                           "defaults_used": pre["defaults_used"],
+                           "ratio": 1.0, "state": "skipped_duplicate"},
+            "hint": f"same output as id={prev}, no need to re-read",
+        }
+        store.spill(id_, "ref", json.dumps(ref))
+        if pre["plugin"].startswith(("test/", "lint/", "build/", "pkg/")):
+            empty_errors = store.spill(id_, "errors", "")
+            row["errors"] = {"count": 0, "file": empty_errors["path"]}
+        view_meta = _snapshot_view(ref, row["processing"]["plugin"])
+        if view_meta is not None:
+            row["view"] = view_meta
+            row["processing"]["ratio"] = round(view_meta["bytes"] / len(out_bytes), 3)
+        return row
+
+    stdout_meta = store.spill(id_, "stdout", out_bytes)
+    stderr_meta = store.spill(id_, "stderr", err_bytes)
 
     row = {
         "id": id_,
         "cmd": cmd,
+        "cmd_executed": exec_cmd,
         "status": status,
         "exit": exit_code,
         "ms": ms,
         "stdout": stdout_meta,
         "stderr": stderr_meta,
         "timeout": timed_out,
+        "processing": {
+            "plugin": pre["plugin"],
+            "applied": list(pre["applied"]),
+            "defaults_used": pre["defaults_used"],
+            "ratio": 1.0,
+            "state": "applied",
+        },
     }
+    if output_incomplete:
+        row["output_incomplete"] = True
+        row["output_incomplete_reason"] = "pipes remained open after timeout"
+    if cfg.get("_filter"):
+        row["filter_expr"] = cfg["_filter"]
+    if cfg.get("_since") or cfg.get("_until") or cfg.get("_attrs"):
+        row["attrs"] = dict(cfg.get("_attrs") or {})
+        if cfg.get("_since"):
+            row["attrs"]["since"] = cfg["_since"]
+        if cfg.get("_until"):
+            row["attrs"]["until"] = cfg["_until"]
 
+    if not cfg.get("_raw"):
+        row = plugins.process(row, cfg)
+        row.pop("_mc_processed", None)
+    else:
+        row["processing"]["state"] = "raw_bypass"
+
+    # индексируем (кроме секретов/protected) — C6.1
+    if (not metadata_sensitive and not cfg.get("_raw") and _dedup.dedup_enabled(cfg)
+            and out.strip() and out.encode("utf-8") == out_bytes
+            and "\x00" not in out and not err and not _critical.find_critical(out)
+            and not _critical.find_success_diagnostics(out)
+            and status == "ok" and row["processing"]["state"] != "skipped_protected"):
+        from .plugins import _engine as _eng
+        skip = _eng._has_secret(out)
+        _dedup.record(id_, "stdout", sha, skip=skip, context=context)
+
+    if status in ("error", "timeout") and err_bytes:
+        # The sidecar only indexes recognized lines; point to the complete
+        # diagnostic channel even when a compact view omits source context.
+        diagnostic_hint = f"captured stderr: {stderr_meta['path']}"
+        row["hint"] = (row.get("hint", "") + " " + diagnostic_hint).strip()
     if status in ("error", "timeout") and err.strip():
         stderr_meta["tail"] = cli_mod.tail_lines(err, tail_err, truncate_line)
     if status == "ok" and tail_ok > 0 and out.strip():
@@ -121,12 +364,38 @@ def _run_cmd(id_: str, cmd: str, cfg: dict) -> dict:
     return row
 
 
+def _dedup_lookup_secret(text: str) -> bool:
+    """Секреты не индексируются (C6.1)."""
+    from .plugins import _engine as _eng
+    return _eng._has_secret(text)
+
+
 def _run_read(id_: str, spec: str, cfg: dict) -> dict:
+    return _with_id_lock(id_, spec, cfg, _run_read_locked)
+
+
+def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
     """Прочитать файл со срезом, spill, вернуть row."""
     t0 = time.time()
-    path, off, lim = _parse_read(spec)
+    validated = cfg.get("_validated_reads") or {}
+    parsed = validated.get(id_)
+    path, off, lim, signatures = parsed if parsed is not None else _parse_read(spec)
     try:
         with open(path, "rb") as f:
+            dates = cfg.get("_date_epochs") or {}
+            if dates:
+                mtime = os.fstat(f.fileno()).st_mtime
+                if (("since" in dates and mtime < dates["since"])
+                        or ("until" in dates and mtime >= dates["until"] + 1)):
+                    # A successful skip replaces this ID's previous result, so
+                    # --expand cannot expose stale contents as the filtered read.
+                    store.clear_spills(id_)
+                    return {"id": id_, "cmd": spec, "status": "ok", "exit": 0,
+                            "ms": int((time.time() - t0) * 1000), "file": path,
+                            "read": {"path": None, "bytes": 0}, "skipped": "mtime",
+                            "processing": {"plugin": "read", "applied": ["mtime_filter"],
+                                           "defaults_used": False, "ratio": 1.0,
+                                           "state": "skipped_mtime"}}
             raw = f.read()
     except FileNotFoundError:
         return {
@@ -149,8 +418,62 @@ def _run_read(id_: str, spec: str, cfg: dict) -> dict:
             "error": str(e),
         }
 
-    text = raw.decode("utf-8", errors="replace")
-    all_lines = text.splitlines()
+    try:
+        text = raw.decode("utf-8")
+        binary = "\x00" in text
+    except UnicodeDecodeError:
+        text = ""
+        binary = True
+    if binary:
+        if signatures or off != 1 or lim != 100:
+            return {"id": id_, "cmd": spec, "status": "error", "exit": 1,
+                    "ms": 0, "file": path, "error": "binary file does not support line windows or signatures"}
+        store.clear_spills(id_)
+        saved = store.spill(id_, "binary", raw)
+        return {"id": id_, "cmd": spec, "status": "ok", "exit": 0,
+                "ms": int((time.time() - t0) * 1000), "file": path,
+                "read": {"path": None, "bytes": len(raw), "sha256": saved["sha256"]},
+                "binary": saved, "content_hash": "sha256:" + saved["sha256"],
+                "processing": {"plugin": "read", "applied": ["binary_metadata"],
+                               "defaults_used": False, "ratio": 1.0, "state": "binary_metadata"},
+                "hint": "Binary content saved exactly at binary.path; no text preview"}
+    if signatures:
+        # C6.4: --read "path signatures" → оглавление символов
+        from . import symbols as sym
+        # Reuse the already opened and validated bytes. Reopening by path can
+        # race a replacement/deletion and report symbols from a different file.
+        lim = min(lim, sym.MAX_ROWS)
+        rows, symbol_meta = sym.scan_text(path, text, offset=off, limit=lim)
+        total = symbol_meta["total"]
+        if off > total and total > 0:
+            return {"id": id_, "cmd": spec, "status": "error", "exit": 1,
+                    "ms": 0, "file": path, "error": "offset beyond EOF",
+                    "total_lines": total}
+        symbol_meta.update({"offset": off, "limit": lim})
+        text = "\n".join(f"{r['line']}: {r['kind']} {r['name']}"
+                          for r in rows)
+        slice_text = text + ("\n" if text else "")
+        ms = int((time.time() - t0) * 1000)
+        store.clear_spills(id_)
+        read_meta = store.spill(id_, "read", slice_text)
+        row = {
+            "id": id_, "cmd": spec, "status": "ok", "exit": 0, "ms": ms,
+            "file": path, "offset": off, "limit": lim, "total_lines": total,
+            "read": read_meta, "eof": (off - 1 + len(rows)) >= total,
+            "symbols": symbol_meta,
+        }
+        from . import plugins
+        if cfg.get("_raw"):
+            row["processing"] = {"plugin": "read", "applied": ["raw_bypass"],
+                                 "defaults_used": False, "ratio": 1.0, "state": "raw_bypass"}
+        else:
+            row = plugins.process(row, cfg)
+            row.pop("_mc_processed", None)
+        return row
+    # Universal file line endings (LF, CRLF, CR), preserving exact bytes.
+    # str.splitlines also splits Unicode separators and control characters,
+    # which turns one physical file line into multiple read windows.
+    all_lines = io.StringIO(text, newline="").readlines()
     total = len(all_lines)
     if off > total and total > 0:
         return {
@@ -164,11 +487,50 @@ def _run_read(id_: str, spec: str, cfg: dict) -> dict:
             "total_lines": total,
         }
 
+    # A failed read must not erase a prior successful result with this ID.
+    store.clear_spills(id_)
     sl = all_lines[off - 1: off - 1 + lim]
-    slice_text = "\n".join(sl)
-    if sl and text.endswith("\n"):
-        slice_text += "\n"
+    slice_text = "".join(sl)
     ms = int((time.time() - t0) * 1000)
+
+    # --- C6.1 range_refs: тот же срез уже читали? ---
+    from .plugins import _dedup
+    slice_sha = _dedup.sha256_text(slice_text)
+    dedup_cfg = {key: value for key, value in cfg.items() if key != "_validated_reads"}
+    context = hashlib.sha256(json.dumps(
+        {"path": path, "offset": off, "limit": lim, "total": total, "cfg": dedup_cfg},
+        sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
+    read_filter = (cfg.get("_filter") or cfg.get("filter")
+                   or ((cfg.get("plugins") or {}).get("read") or {}).get("filter"))
+    if (not cfg.get("_raw") and not read_filter and _dedup.dedup_enabled(cfg)
+            and slice_text.strip() and _dedup.range_refs_enabled(cfg)):
+        dup = _dedup.lookup(slice_sha, "read", _dedup.ttl_from(cfg),
+                            current_id=id_, range_refs=True, context=context)
+        ref = _snapshot_duplicate(dup, slice_text.encode("utf-8"), "read")
+        if ref is not None:
+            prev = ref["id"]
+            row = {
+                "id": id_, "cmd": spec, "status": "ok", "exit": 0,
+                "ms": ms, "file": path, "offset": off, "limit": lim,
+                "total_lines": total,
+                "eof": (off - 1 + lim) >= total,
+                "read": {"dup_of": prev, "sha256": slice_sha,
+                         "lines": [off, off + len(sl) - 1] if sl else None,
+                         "path": None,
+                         "bytes": len(slice_text.encode())},
+                "processing": {"plugin": "read",
+                               "applied": ["range_ref"],
+                               "defaults_used": False, "ratio": 1.0,
+                               "state": "skipped_duplicate"},
+                "hint": f"already read as id={prev}, "
+                        f"lines {off}-{off + max(len(sl) - 1, 0)}",
+            }
+            store.spill(id_, "ref", json.dumps(ref))
+            view_meta = _snapshot_view(ref, "read")
+            if view_meta is not None:
+                row["view"] = view_meta
+                row["processing"]["ratio"] = round(view_meta["bytes"] / len(slice_text.encode()), 3)
+            return row
 
     read_meta = store.spill(id_, "read", slice_text)
     eof = (off - 1 + lim) >= total
@@ -190,10 +552,21 @@ def _run_read(id_: str, spec: str, cfg: dict) -> dict:
     if off == 1 and eof:
         row["content_hash"] = "sha256:" + hashlib.sha256(raw).hexdigest()
 
+    from . import plugins
+    if cfg.get("_raw"):
+        row["processing"] = {"plugin": "read", "applied": ["raw_bypass"],
+                             "defaults_used": False, "ratio": 1.0, "state": "raw_bypass"}
+    else:
+        row = plugins.process(row, cfg)
+        row.pop("_mc_processed", None)
+    _dedup.record(id_, "read", slice_sha,
+                  lines=[off, off + max(len(sl) - 1, 0)], context=context,
+                  skip=(cfg.get("_raw") or not _dedup.dedup_enabled(cfg)
+                        or _dedup_lookup_secret(slice_text)))
     return row
 
 
-def _load_items(values: dict) -> list[tuple[str, str, str]]:
+def _load_items(values: dict, ordered: list[tuple[str, str]] | None = None) -> list[tuple[str, str, str]]:
     """Собрать items: (kind, id, spec)."""
     items: list[tuple[str, str, str]] = []
 
@@ -209,29 +582,73 @@ def _load_items(values: dict) -> list[tuple[str, str, str]]:
         for el in data:
             if not isinstance(el, dict) or "id" not in el:
                 raise ValueError("input items need id")
-            id_ = str(el["id"])
+            id_ = el["id"]
+            if not isinstance(id_, str) or not id_.strip():
+                raise ValueError("input items need a nonempty string id")
             if "cmd" in el:
-                items.append(("cmd", id_, str(el["cmd"])))
+                if not isinstance(el["cmd"], str):
+                    raise ValueError(f"item {id_} needs a command string")
+                items.append(("cmd", id_, el["cmd"]))
             elif "file" in el:
+                if not isinstance(el["file"], str) or not el["file"].strip():
+                    raise ValueError(f"item {id_} needs a nonempty file")
                 off = el.get("offset", 1)
                 lim = el.get("limit", 100)
+                try:
+                    if (type(off) not in (int, str) or type(lim) not in (int, str)
+                            or str(off) != str(int(off)) or str(lim) != str(int(lim))
+                            or int(off) < 1 or int(lim) < 1):
+                        raise ValueError("invalid range")
+                except (ValueError, TypeError):
+                    raise ValueError(f"item {id_} offset and limit must be positive integers")
                 items.append(
-                    ("read", id_, f"{el['file']} +{off} {lim}")
+                    ("read", id_, f"{shlex.quote(el['file'])} +{off} {lim}")
                 )
             else:
                 raise ValueError(f"item {id_} needs cmd or file")
 
-    for s in values["--cmd"]:
-        id_, spec = _parse_entry(s)
-        if id_:
+    # Default keeps the historical helper API; main passes exact CLI order.
+    if ordered is None:
+        ordered = ([('--input', inp)] if inp else []) + [
+            ('--cmd', entry) for entry in values['--cmd']
+        ] + [('--read', entry) for entry in values['--read']]
+    input_items, items = items, []
+    for flag, entry in ordered:
+        if flag == '--input':
+            items.extend(input_items)
+            continue
+        id_, spec = _parse_entry(entry)
+        if flag == '--cmd':
+            if not id_:
+                raise ValueError("bad --cmd entry: expected id=X :: command")
             items.append(("cmd", id_, spec))
-
-    for s in values["--read"]:
-        id_, spec = _parse_entry(s)
-        if id_:
+        else:
+            if not id_ or not spec:
+                raise ValueError("bad --read entry: expected id=X :: path")
             items.append(("read", id_, spec))
-
     return items
+
+
+def _item_order(argv: list[str], spec: dict) -> list[tuple[str, str]]:
+    """Extract item options in user order after parse_argv has validated them."""
+    events = []
+    i = 0
+    while i < len(argv):
+        flag = argv[i]
+        if flag == '--':
+            break
+        cfg = spec.get(flag)
+        if cfg and cfg.get('type') != 'flag':
+            if flag in ('--input', '--cmd', '--read'):
+                events.append((flag, argv[i + 1]))
+            i += 2
+        else:
+            i += 1
+    # parse_argv uses the last --input value when repeated.
+    last_input = next((i for i in range(len(events) - 1, -1, -1)
+                       if events[i][0] == '--input'), None)
+    return [event for i, event in enumerate(events)
+            if event[0] != '--input' or i == last_input]
 
 
 def _run_parallel(items: list[tuple[str, str, str]],
@@ -252,6 +669,172 @@ def _run_parallel(items: list[tuple[str, str, str]],
         return list(pool.map(_one, items))
 
 
+def _symbols_cmd(path: str) -> int:
+    """--symbols FILE: оглавление символов (C6.4, детерминированные regex)."""
+    from . import symbols as sym
+    rows, meta = sym.scan(path)
+    if rows is None:
+        return cli_mod.fail(
+            f"cannot read {path}",
+            hint="file missing or not readable",
+            tool="exec",
+        )
+    rc = cli_mod.emit_jsonl(rows, meta, 500000)
+    return 0 if not rows else rc
+
+
+def _expand_id(id_: str, view: bool = False, raw_bytes: bool = False) -> int:
+    """Read one ID under the same advisory lock as its cooperating writers."""
+    if raw_bytes and not hasattr(sys.stdout, "buffer"):
+        return cli_mod.fail("binary stdout is unavailable", tool="exec")
+    try:
+        fd = store.acquire_id_lock(id_)
+    except OSError as exc:
+        return cli_mod.fail(f"cannot lock id={id_}: {exc}", tool="exec")
+    if fd is None:
+        return cli_mod.fail(f"id is already in use: {id_}", tool="exec")
+    try:
+        return _expand_id_locked(id_, view, raw_bytes)
+    finally:
+        store.release_id_lock(fd)
+
+
+def _expand_id_locked(id_: str, view: bool, raw_bytes: bool) -> int:
+    """Развернуть полный канал, либо view; проверять hash dedup-ссылки."""
+    def emit(raw: bytes) -> None:
+        if raw_bytes:
+            sys.stdout.flush()
+            sys.stdout.buffer.write(raw)
+            sys.stdout.buffer.flush()
+        else:
+            sys.stdout.write(raw.decode("utf-8", errors="replace"))
+
+    d = store.day_dir()
+    safe = store.storage_id(id_)
+    refpath = d / f"{safe}.ref"
+    if refpath.is_file():
+        try:
+            ref = json.loads(refpath.read_text(encoding="utf-8"))
+            channel = ref["channel"]
+            if channel not in ("stdout", "read") or not isinstance(ref["id"], str):
+                raise ValueError("invalid reference")
+            if ref.get("version") == 2:
+                original = store.object_path(ref["sha256"])
+                raw = original.read_bytes()
+                if hashlib.sha256(raw).hexdigest() != ref["sha256"]:
+                    raise ValueError("corrupt snapshot")
+                if view:
+                    view_sha = ref.get("view_sha256")
+                    if view_sha is None:
+                        raise ValueError("no view snapshot")
+                    raw = store.object_path(view_sha).read_bytes()
+                    if hashlib.sha256(raw).hexdigest() != view_sha:
+                        raise ValueError("corrupt view snapshot")
+                emit(raw)
+                return 0
+            # Legacy refs fingerprint only the body, not the view. A matching
+            # body cannot authenticate a view that may have been overwritten.
+            if view:
+                raise ValueError("legacy view has no verified snapshot")
+            source_fd = store.acquire_id_lock(ref["id"])
+            if source_fd is None:
+                raise ValueError("source id is in use")
+            try:
+                original = d / f"{store.storage_id(ref['id'])}.{channel}"
+                raw = original.read_bytes()
+                if hashlib.sha256(raw).hexdigest() != ref["sha256"]:
+                    raise ValueError("stale reference")
+                emit(raw)
+                return 0
+            finally:
+                store.release_id_lock(source_fd)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    else:
+        for suffix in (("view",) if view else ("stdout", "read", "binary", "errors")):
+            p = d / f"{safe}.{suffix}"
+            if p.is_file():
+                emit(p.read_bytes())
+                return 0
+    return cli_mod.fail(
+        f"no spill for id={id_}",
+        hint=hints.error_hint("exec", "expand_missing", id=id_),
+        tool="exec",
+    )
+
+
+def _read_text(path: str) -> str | None:
+    """Прочитать файл или None при ошибке (общее для preview/full)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace", newline="") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def _inline_preview(row: dict, cfg: dict) -> dict | None:
+    """--detail preview: head+tail по каждому каналу, stderr ≥ stderr_floor."""
+    from .plugins import _generic
+    if row.get("source_error"):
+        return None
+    plugin = (row.get("processing") or {}).get("plugin", "").split("->", 1)[0]
+    plugins_config = cfg.get("plugins") or {}
+    plugin_config = plugins_config.get(plugin, {}) if isinstance(plugins_config, dict) else {}
+    plugin_config = plugin_config if isinstance(plugin_config, dict) else {}
+    filter_active = (row.get("filter_expr") or row.get("filter") or cfg.get("_filter")
+                     or cfg.get("filter") or plugin_config.get("filter"))
+    view_p = (row.get("view") or {}).get("path")
+    if view_p:
+        view_text = _read_text(view_p)
+        if view_text is None:
+            return None
+        cap = int(cfg.get("preview_head", 100)) + int(cfg.get("preview_tail", 50))
+        if filter_active:
+            # A truncation marker is not a matched source line. Keep it out
+            # of the strict channel and communicate omission out-of-band.
+            # Use the same LF boundaries as the strict filter. splitlines()
+            # also splits Unicode separators inside a matched source line.
+            lines = view_text.split("\n") if view_text else []
+            if view_text.endswith("\n"):
+                lines.pop()
+            n = max(0, cap)
+            head = (n + 1) // 2
+            tail = n - head
+            selected = lines if len(lines) <= n else lines[:head] + (lines[-tail:] if tail else [])
+            return {"stdout": "\n".join(selected), "stderr": "",
+                    "omitted_note": "Filtered preview may omit lines; full view: --expand ID --view"}
+        err_p = (row.get("stderr") or {}).get("path")
+        err_text = _read_text(err_p) if err_p else ""
+        if err_text:
+            floor = float(cfg.get("stderr_floor", 0.2))
+            out_part, err_part = _generic.stderr_floor(view_text, err_text, floor, cap)
+            return {"stdout": out_part, "stderr": err_part,
+                    "omitted_note": "Full output: stdout.path / stderr.path / --expand"}
+        note = ("stderr unavailable; full output: stderr.path" if err_p and err_text is None
+                else "Full output: stdout.path / --expand")
+        return {"stdout": _generic.preview_lines(view_text, cap), "stderr": "",
+                "omitted_note": note}
+    # A failed filter must not cause a preview of the unfiltered source.
+    if filter_active:
+        return None
+    out_p = (row.get("stdout") or {}).get("path") or (row.get("read") or {}).get("path")
+    err_p = (row.get("stderr") or {}).get("path")
+    if not out_p:
+        return None
+    out_t = _read_text(out_p)
+    if out_t is None:
+        return None
+    err_t = _read_text(err_p) if err_p else ""
+    cap = int(cfg.get("preview_head", 100)) + int(cfg.get("preview_tail", 50))
+    floor = float(cfg.get("stderr_floor", 0.2))
+    out_part, err_part = _generic.stderr_floor(out_t, err_t, floor, cap)
+    return {
+        "stdout": out_part,
+        "stderr": err_part,
+        "omitted_note": "Full output: stdout.path / --expand",
+    }
+
+
 def main(argv: list[str]) -> int:
     spec = {
         "--input": {"type": "str", "default": ""},
@@ -259,6 +842,19 @@ def main(argv: list[str]) -> int:
         "--read": {"type": "str", "multi": True},
         "--mode": {"type": "str", "default": "sequential"},
         "--timeout": {"type": "int", "default": None},
+        "--raw": {"type": "flag"},
+        "--detail": {"type": "str", "default": "meta"},
+        "--gain": {"type": "flag"},
+        "--lossless": {"type": "flag"},
+        "--expand": {"type": "str", "default": ""},
+        "--view": {"type": "flag"},
+        "--bytes": {"type": "flag"},
+        "--text": {"type": "flag"},
+        "--filter": {"type": "str", "default": ""},
+        "--since": {"type": "str", "default": ""},
+        "--until": {"type": "str", "default": ""},
+        "--attr": {"type": "str", "multi": True},
+        "--symbols": {"type": "str", "default": ""},
     }
 
     try:
@@ -268,17 +864,110 @@ def main(argv: list[str]) -> int:
         return cli_mod.fail(msg, hint=_flag_error_hint(msg), tool="exec")
 
     if positional == ["__help__"]:
-        sys.stderr.write(USAGE)
-        return 2
+        sys.stdout.write(USAGE)
+        return 0
 
-    cfg = config.load_config()
+    detail = values["--detail"]
+    if detail not in ("meta", "preview", "full"):
+        return cli_mod.fail(
+            f"bad --detail: {detail}",
+            hint=hints.error_hint("exec", "bad_detail", value=detail)
+            or "use --detail meta|preview|full",
+            tool="exec",
+        )
+
+    if values["--bytes"] and not values["--expand"]:
+        return cli_mod.fail("--bytes requires --expand", tool="exec")
+    if values["--text"] and not values["--expand"]:
+        return cli_mod.fail("--text requires --expand", tool="exec")
+    if values["--bytes"] and values["--text"]:
+        return cli_mod.fail("cannot combine --bytes and --text", tool="exec")
+
+    if values["--symbols"]:
+        if values["--cmd"] or values["--read"] or values["--input"] or values["--expand"]:
+            return cli_mod.fail(
+                "--symbols is standalone (no --cmd/--read/--input)",
+                hint="multi-exec --symbols FILE",
+                tool="exec",
+            )
+        return _symbols_cmd(values["--symbols"])
+
+    if values["--expand"]:
+        if values["--cmd"] or values["--read"] or values["--input"]:
+            return cli_mod.fail(
+                "--expand is standalone (no --cmd/--read/--input)",
+                hint="run batch first, then --expand ID",
+                tool="exec",
+            )
+        # Expansion returns the exact saved bytes by default. --text is an
+        # explicit opt-in to replacement decoding for text-only consumers.
+        return _expand_id(values["--expand"], view=values["--view"], raw_bytes=not values["--text"])
+
+    if values["--view"]:
+        return cli_mod.fail("--view requires --expand", hint="multi-exec --expand ID --view", tool="exec")
+
+    cfg = config.load_settings()
+    # Reject malformed filter configuration before executing any command. A
+    # silent fallback here can accidentally expose an unfiltered view.
+    overrides = cfg.get("plugins")
+    if overrides is not None and not isinstance(overrides, dict):
+        return cli_mod.fail("plugins must be an object", tool="exec")
+    if cfg.get("filter") is not None and not isinstance(cfg["filter"], str):
+        return cli_mod.fail("filter must be a string", tool="exec")
+    for name, settings in (overrides or {}).items():
+        if not isinstance(settings, dict):
+            return cli_mod.fail(f"plugin settings for {name} must be an object", tool="exec")
+        if settings.get("filter") is not None and not isinstance(settings["filter"], str):
+            return cli_mod.fail(f"plugin filter for {name} must be a string", tool="exec")
     if values["--timeout"] is not None:
         cfg["timeout"] = values["--timeout"]
-
-    try:
-        store.cleanup(cfg.get("keep_days", 1))
-    except Exception:
-        pass
+    timeout_value = cfg.get("timeout", 60)
+    if type(timeout_value) is not int or timeout_value < 0:
+        return cli_mod.fail("timeout must be a nonnegative integer", tool="exec")
+    # C6.3: токен-бюджет → байтовый cap (токен ≈ 4 байта)
+    mot = cfg.get("max_output_tokens", 0)
+    if type(mot) is not int or mot < 0 or (0 < mot < 8):
+        return cli_mod.fail("max_output_tokens must be 0 or an integer >= 8", tool="exec")
+    if mot > 0:
+        try:
+            budget = min(int(cfg.get("max_output", 500000)), mot * 4)
+        except (ValueError, TypeError):
+            return cli_mod.fail("max_output must be a valid byte limit", tool="exec")
+        if budget < 29:
+            return cli_mod.fail("effective output budget must be at least 29 bytes", tool="exec")
+        cfg["max_output"] = budget
+    cfg["_raw"] = values["--raw"]
+    if values["--lossless"]:
+        cfg["lossless"] = True
+    cfg["_filter"] = values["--filter"]
+    cfg["_since"] = values["--since"]
+    cfg["_until"] = values["--until"]
+    attrs: dict = {}
+    for a in values["--attr"]:
+        if "=" not in a or not a.split("=", 1)[0].strip():
+            return cli_mod.fail("--attr needs key=value", tool="exec")
+        k, v = a.split("=", 1)
+        attrs[k.strip()] = v
+    cfg["_attrs"] = attrs
+    date_values = {}
+    for name in ("since", "until"):
+        value = cfg["_" + name] or attrs.get(name, "")
+        if value:
+            try:
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                    raise ValueError("expected YYYY-MM-DD")
+                day = date.fromisoformat(value)
+                date_values[name] = day
+            except ValueError:
+                return cli_mod.fail(f"{name} must be a valid YYYY-MM-DD date", tool="exec")
+    if ("since" in date_values and "until" in date_values
+            and date_values["since"] > date_values["until"]):
+        return cli_mod.fail("since must not be after until", tool="exec")
+    cfg["_date_epochs"] = {
+        key: int(datetime.combine(day, datetime_time.min if key == "since"
+                                  else datetime_time.max, timezone.utc).timestamp())
+        for key, day in date_values.items()
+    }
 
     if (not values["--input"] and not values["--cmd"]
             and not values["--read"]):
@@ -296,16 +985,8 @@ def main(argv: list[str]) -> int:
             tool="exec",
         )
 
-    for dep in ("timeout", "python3"):
-        if shutil.which(dep) is None:
-            return cli_mod.fail(
-                f"{dep} not found",
-                hint=hints.error_hint("exec", "dep_missing", dep=dep),
-                tool="exec",
-            )
-
     try:
-        items = _load_items(values)
+        items = _load_items(values, _item_order(argv, spec))
     except ValueError as e:
         return cli_mod.fail(
             str(e),
@@ -313,7 +994,17 @@ def main(argv: list[str]) -> int:
             tool="exec",
         )
 
-    items = [(k, i, s) for (k, i, s) in items if i]
+    # Validate every read before running any batch item, so malformed ranges
+    # cannot silently use defaults after an earlier command has side effects.
+    validated_reads = {}
+    for kind, ident, read_spec in items:
+        if kind == "read":
+            try:
+                validated_reads[ident] = _parse_read(read_spec, strict=True)
+            except ValueError as exc:
+                return cli_mod.fail(f"bad read for {ident}: {exc}", tool="exec")
+    cfg["_validated_reads"] = validated_reads
+
     ids = [i for (_, i, _) in items]
     if len(ids) != len(set(ids)):
         return cli_mod.fail(
@@ -328,15 +1019,47 @@ def main(argv: list[str]) -> int:
             tool="exec",
         )
 
+    if any(kind == "cmd" for kind, _, _ in items) and shutil.which("bash") is None:
+        return cli_mod.fail("bash not found",
+                            hint=hints.error_hint("exec", "dep_missing", dep="bash"),
+                            tool="exec")
+
     if mode == "parallel":
+        workers = cfg.get("parallel_workers", 8)
+        if type(workers) is not int or workers < 1:
+            return cli_mod.fail("parallel_workers must be a positive integer", tool="exec")
         for (k, id_, spec) in items:
             probe = spec if k == "cmd" else "cat"
-            if not PARALLEL_ALLOW.match(probe.strip()):
+            # The prefix allowlist alone also matches shell compound commands.
+            # Reject shell syntax before executing anything in the batch. This
+            # is a conservative check, not an OS sandbox for tool-specific flags.
+            if not _parallel_safe(probe):
                 return cli_mod.fail(
                     f"parallel denied for {id_}",
                     hint=hints.error_hint("exec", "parallel_denied", id=id_),
                     tool="exec",
                 )
+
+    if cfg["_date_epochs"]:
+        from . import plugins
+        for kind, ident, command in items:
+            if kind == "cmd":
+                pre = plugins.pre_rewrite(command, cfg)
+                if pre["plugin"] != "git/log":
+                    return cli_mod.fail(
+                        f"date filter is unsupported for command {ident}",
+                        hint="dates currently apply only to simple git log and --read",
+                        tool="exec")
+                if (cfg["_raw"] or "skipped_attr:date_conflict_or_unsafe" in pre["applied"]):
+                    return cli_mod.fail(
+                        f"date filter cannot be safely applied to git log for {ident}",
+                        hint="use a simple git log without explicit date flags or --raw",
+                        tool="exec")
+
+    try:
+        store.cleanup(cfg.get("keep_days", 1))
+    except Exception:
+        pass
 
     results: list[dict] = []
     if mode == "parallel" and len(items) > 1:
@@ -348,6 +1071,24 @@ def main(argv: list[str]) -> int:
             else:
                 r = _run_read(id_, spec, cfg)
             results.append(r)
+
+    # --detail: инлайн-превью / полный текст (formats §7)
+    if detail == "preview":
+        for r in results:
+            pv = _inline_preview(r, cfg)
+            if pv:
+                r["preview"] = pv
+    elif detail == "full":
+        for r in results:
+            if r.get("source_error"):
+                r["full_error"] = "full text unavailable: source integrity not verified"
+                continue
+            for ch in ("stdout", "stderr", "read"):
+                p = (r.get(ch) or {}).get("path")
+                if p:
+                    t = _read_text(p)
+                    if t is not None:
+                        r[f"{ch}_text"] = t
 
     failed = sum(1 for r in results if r.get("status") != "ok")
     timo = sum(1 for r in results if r.get("timeout"))
@@ -383,13 +1124,27 @@ def main(argv: list[str]) -> int:
         hint = hints.hint("exec", "hint_partial",
                           ok=ok_count, failed=failed, total=len(results))
 
+    from .plugins import _metrics as _mt
+
     meta = {
         "total": len(results),
         "failed": failed,
         "timeout": timo,
         "ms": total_ms,
         "hint": hint,
+        "plugins": _mt.aggregate(results),
     }
+    if values["--raw"]:
+        meta["raw_bypass"] = True
+        meta["raw_tokens"] = sum(
+            _mt.tokens_est(int((r.get("stdout") or {}).get("bytes", 0)))
+            + _mt.tokens_est(int((r.get("stderr") or {}).get("bytes", 0)))
+            for r in results
+        )
+    if values["--gain"]:
+        meta["gain"] = _mt.gain(results, cfg)
+    if mot:
+        return cli_mod.emit_budget_jsonl(results, meta, cfg["max_output"])
     return cli_mod.emit_jsonl(
         results, meta, cfg.get("max_output", 500000)
     )

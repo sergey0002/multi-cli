@@ -1,0 +1,13 @@
+{
+  "cmd": "kubectl get pods",
+  "plugin": "docker/kubectl",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "api-abc",
+    "1/1",
+    "Running"
+  ],
+  "check_fact_recall": true
+}

@@ -19,6 +19,27 @@ DEFAULT_CONFIG = {
     "max_output": 500000,
     "max_files_per_dir": 10,
     "parallel_workers": 8,
+    # --- движок плагинов (C1) ---
+    "ratio_gate": 0.9,          # не делать view, если экономим <10%
+    "preview_min_lines": 200,
+    "preview_head": 100,
+    "preview_tail": 50,
+    "stderr_floor": 0.2,        # ≥20% капа объединённого превью — stderr
+    "recover_critical_lines": 20,
+    "min_input_length": 0,      # 0 = выключен глобально
+    "lossless": False,
+    "ansi": True,
+    "json_compact": True,
+    "noise_lines": [
+        r"^npm (WARN|notice) ",
+        r"^added \d+ packages",
+        r"^\s*$",
+    ],
+    "plugins": {},              # deep-override настроек по имени плагина
+    "economics": {"tiers": {}},
+    "errors": {"max_inline": 10},
+    "dedup": {"enabled": True, "range_refs": True, "ttl_hours": 0.5},
+    "max_output_tokens": 0,   # 0 = выключен; иначе cap = tokens*4 байт
 }
 
 _CONFIG_CACHE: dict | None = None
@@ -68,3 +89,29 @@ def reset_cache() -> None:
     """Сбросить кеш конфига (для тестов)."""
     global _CONFIG_CACHE
     _CONFIG_CACHE = None
+
+
+def deep_merge(base: dict, over: dict) -> dict:
+    """Сливает over поверх base рекурсивно (dict в dict)."""
+    out = dict(base)
+    for k, v in (over or {}).items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = deep_merge(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+def load_settings(force: bool = False) -> dict:
+    """Конфиг + плагин-оверрайды, сведённые в плоский вид (C1.8).
+
+    cfg["plugins"]["git/status"] = {...} → отдельный ключ "git/status"
+    с deep-merge поверх базовых настроек.
+    """
+    cfg = load_config(force)
+    out = dict(cfg)
+    overrides = cfg.get("plugins")
+    for name, over in (overrides.items() if isinstance(overrides, dict) else ()):
+        if isinstance(over, dict):
+            out[name] = deep_merge(cfg, over)
+    return out

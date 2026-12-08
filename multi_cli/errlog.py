@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 
+from . import store
+
 
 def _log_path() -> Path:
     """Путь журнала: MULTI_CLI_ERROR_LOG env или cli-results/errors.log."""
@@ -32,7 +34,6 @@ def log(tool: str, kind: str, message: str, **fields) -> None:
     rec.update(fields)
     try:
         p = _log_path()
-        with open(p, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        store.append_private(p, json.dumps(rec, ensure_ascii=False) + "\n")
     except OSError:
         pass

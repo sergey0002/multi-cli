@@ -1,0 +1,64 @@
+PASS src/module_0.test.js
+PASS src/module_1.test.js
+PASS src/module_2.test.js
+PASS src/module_3.test.js
+PASS src/module_4.test.js
+PASS src/module_5.test.js
+PASS src/module_6.test.js
+PASS src/module_7.test.js
+PASS src/module_8.test.js
+PASS src/module_9.test.js
+PASS src/module_10.test.js
+PASS src/module_11.test.js
+PASS src/module_12.test.js
+PASS src/module_13.test.js
+PASS src/module_14.test.js
+PASS src/module_15.test.js
+PASS src/module_16.test.js
+PASS src/module_17.test.js
+PASS src/module_18.test.js
+PASS src/module_19.test.js
+PASS src/module_20.test.js
+PASS src/module_21.test.js
+PASS src/module_22.test.js
+PASS src/module_23.test.js
+PASS src/module_24.test.js
+PASS src/module_25.test.js
+PASS src/module_26.test.js
+PASS src/module_27.test.js
+PASS src/module_28.test.js
+PASS src/module_29.test.js
+PASS src/module_30.test.js
+PASS src/module_31.test.js
+PASS src/module_32.test.js
+PASS src/module_33.test.js
+PASS src/module_34.test.js
+PASS src/module_35.test.js
+PASS src/module_36.test.js
+PASS src/module_37.test.js
+PASS src/module_38.test.js
+PASS src/module_39.test.js
+PASS src/module_40.test.js
+PASS src/module_41.test.js
+PASS src/module_42.test.js
+PASS src/module_43.test.js
+PASS src/module_44.test.js
+PASS src/module_45.test.js
+PASS src/module_46.test.js
+PASS src/module_47.test.js
+PASS src/module_48.test.js
+PASS src/module_49.test.js
+PASS src/module_50.test.js
+PASS src/module_51.test.js
+PASS src/module_52.test.js
+PASS src/module_53.test.js
+PASS src/module_54.test.js
+FAIL src/payment.test.js
+  ● payment validates amount
+
+    Expected: 10
+    Received: 9
+
+      at src/payment.test.js:27:4
+
+Test Suites: 1 failed, 55 passed, 56 total

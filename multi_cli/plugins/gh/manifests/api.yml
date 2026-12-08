@@ -1,0 +1,9 @@
+# gh api — JSON → компактный (generic json_compact), хинт на поля.
+name: gh/api
+match: {argv_prefix: [gh, api]}
+hint: "поля: gh api repos/x --jq .name; листинг: gh api --paginate"
+
+tests:
+  - name: retains important output
+    input: "{\n  \"name\": \"project\"\n}\n"
+    expected: "project"

@@ -1,0 +1,2 @@
+origin	https://example.com/project.git (fetch)
+origin	https://example.com/project.git (push)

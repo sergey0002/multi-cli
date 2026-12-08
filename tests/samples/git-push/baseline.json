@@ -1,0 +1,1 @@
+{"cmd": "git push", "max_view_bytes": 100, "expect_view": true, "must_contain": ["main -> main"], "must_not_contain": ["Enumerating", "Compressing"]}

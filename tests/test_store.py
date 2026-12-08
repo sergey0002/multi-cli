@@ -117,3 +117,37 @@ class TestResultPath:
     def test_sanitizes(self):
         p = store.result_path("a/b.jsonl")
         assert "/" not in p.name
+
+
+def test_cleanup_counts_only_successful_deletions_and_continues_after_failure(tmp_path, monkeypatch):
+    root = tmp_path / 'results'
+    root.mkdir()
+    blocked = root / (datetime.date.today() - datetime.timedelta(days=3)).isoformat()
+    removed = root / (datetime.date.today() - datetime.timedelta(days=4)).isoformat()
+    blocked.mkdir()
+    removed.mkdir()
+    (blocked / 'retain.stdout').write_text('still here')
+    (removed / 'old.stdout').write_text('deleted')
+    real_rmtree = store.shutil.rmtree
+    def remove(path, *args, **kwargs):
+        if Path(path) == blocked:
+            raise PermissionError('simulated refusal')
+        return real_rmtree(path, *args, **kwargs)
+    monkeypatch.setattr(store.shutil, 'rmtree', remove)
+    assert store.cleanup(1, root=root) == 1
+    assert (blocked / 'retain.stdout').read_text() == 'still here'
+    assert not removed.exists()
+
+
+def test_cleanup_does_not_count_or_follow_dated_symlink(tmp_path):
+    root = tmp_path / 'results'
+    root.mkdir()
+    outside = tmp_path / 'outside'
+    outside.mkdir()
+    (outside / 'retain.stdout').write_text('keep')
+    old = (datetime.date.today() - datetime.timedelta(days=4)).isoformat()
+    link = root / old
+    link.symlink_to(outside, target_is_directory=True)
+    assert store.cleanup(1, root=root) == 0
+    assert link.is_symlink()
+    assert (outside / 'retain.stdout').read_text() == 'keep'

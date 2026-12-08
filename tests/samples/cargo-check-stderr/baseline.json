@@ -1,0 +1,14 @@
+{
+  "cmd": "cargo check",
+  "plugin": "build/cargo",
+  "exit": 0,
+  "max_view_bytes": 1500,
+  "expect_view": false,
+  "must_contain": [],
+  "check_fact_recall": true,
+  "stderr": "    Checking app v0.1.0\n    Finished `dev` profile in 0.23s\n",
+  "must_stderr_contain": [
+    "Checking app",
+    "Finished"
+  ]
+}

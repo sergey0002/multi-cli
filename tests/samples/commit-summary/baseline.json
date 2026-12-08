@@ -1,0 +1,12 @@
+{
+  "cmd": "git commit -m fix",
+  "plugin": "git/commit",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": false,
+  "must_contain": [
+    "fix order total",
+    "src/order.py"
+  ],
+  "check_fact_recall": true
+}
