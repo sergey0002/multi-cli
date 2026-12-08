@@ -13,6 +13,7 @@
 | [14-integration-audit.md](14-integration-audit.md) | PASS 9, FAIL 0, SKIP 9 | внешняя среда (docker/cargo/go/kubectl); K8s-кластер не требуется |
 | [14-integration-setup.md](14-integration-setup.md) | подготовка инструментов | — |
 | [bug-audit-summary.md](bug-audit-summary.md) | 169 записей: 156 закрыто, 13 открыто; по коду фактически не решены 2 | см. сводку |
+| [18-treegroup-audit.md](18-treegroup-audit.md) | аудит плана treegroup (F1–F12), правки внесены в [doc/plan/18](../../doc/plan/18-treegroup.md) | — |
 
 ## Воспроизведение
 

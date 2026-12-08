@@ -23,6 +23,7 @@
 | `--filter "\|a\|b"` | str | строгий OR-фильтр строк |
 | `--since DATE` / `--until DATE` | str | фильтр по дате `YYYY-MM-DD` |
 | `--attr key=value` | str, multi | атрибуты плагина |
+| `--group N` | str | с `--expand`: раскрыть узел treegroup (байты) |
 | `--symbols FILE` | str | оглавление символов файла (standalone) |
 
 Взаимные ограничения (проверяются в `main`):
@@ -158,6 +159,11 @@ JSON-массив объектов; каждый обязан иметь `id` (�
   `stdout/read/binary/errors`.
 - `--bytes` (по умолчанию) — точные байты; `--text` — декодирование с заменой.
 - Нет spill → `fail("no spill for id=...")` (rc 2).
+
+`--group N` (только с `--expand`, несовместим с `--view/--bytes/--text`):
+читает `<id>.groups` (JSONL), находит узел `i`, сверяет `source.sha256` с
+файлом канала, вырезает байтовый диапазон `[start,end)` и пишет точные байты.
+Нет индекса/узла/битый JSON/несовпадение hash → `fail(...)` rc 2.
 
 ## 8. `--symbols FILE` (`_symbols_cmd`, `exec.py:672`)
 

@@ -101,7 +101,7 @@ fallback), строит дерево «каталог → файлы» со сч
 ## 5. `--results` (`search.py:851-856`)
 
 - Корень по умолчанию — корень spill (`store._root()`).
-- Include по умолчанию: `*.stdout *.stderr *.view *.errors`.
+- Include по умолчанию: `*.stdout *.stderr *.view *.errors *.groups`.
 - Поиск ведётся по сохранённым каналам прошлых прогонов.
 
 ## 6. Валидация и даты

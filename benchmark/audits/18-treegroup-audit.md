@@ -1,9 +1,8 @@
 # 18-audit. Аудит плана `plan/18-treegroup.md`
 
-**Дата:** 2026-12-09 · **Объект:** [plan/18-treegroup.md](18-treegroup.md) ·
+**Дата:** 2026-12-09 · **Объект:** [doc/plan/18-treegroup.md](../../doc/plan/18-treegroup.md) ·
 **Метод:** сверка каждого утверждения плана с кодом (`multi_cli/*`), тестами
-(`tests/*`), документацией (`doc/state/*`, `plan/*`, `doc/plan/*`,
-`doc/bugreports/*`) и конституцией; проверка влияния на
+(`tests/*`), документацией (`doc/state/*`, `doc/plan/*`, `doc/bugreports/*`) и конституцией; проверка влияния на
 `doc/state/verify_docs.py`, `scripts/audit_ratchet.py`, `store`, `--expand`.
 Правки по находкам внесены в сам план (помечены «аудит F…»).
 
@@ -12,7 +11,7 @@
 | Область | Проверка | Результат |
 |---|---|---|
 | Существующие механики группировки | `_lineops.apply_line_ops`: `group_by` (плоско, `label (N)` + все строки, `other (N unmatched)`), `aggregate`, `dedup`, `from_marker`; `_state.run_state_machine` | подтверждено: иерархии и counts-only режима нет — план не дублирует существующее |
-| Формат view | `_engine._process_inner`: `fmt` = `manifest.view.format` или `lines`, fallback на `lines` при фильтре/невалидном JSON (`_engine.py:681-686`); ни один манифест `view.format` не задаёт | подтверждено: `tree`/`group` не реализованы, хотя заявлены в `plan/formats.md` §2 |
+| Формат view | `_engine._process_inner`: `fmt` = `manifest.view.format` или `lines`, fallback на `lines` при фильтре/невалидном JSON (`_engine.py:681-686`); ни один манифест `view.format` не задаёт | подтверждено: `tree`/`group` не реализованы, хотя заявлены в `doc/plan/formats.md` §2 |
 | Дерево поиска как образец | `search._build_tree` (`search.py:625`), `max_files_per_dir`, `files_overflow`, `overflow_file`, `--strict-limits` | подтверждено: капы и «ссылка на остальное» переиспользуемы |
 | Порядок стадий движка | `_process_inner`: generic → attrs → noise → `min_input_length` → lockfile-сводка → `state_machine`/`line_ops` → фильтр → `preview` → `always_view` → safe-list → `stderr_diagnostics` → sidecar → `errors_inline_cap` → `critical_recovery` → `errors_section` → safe-list → пустой view → ratio-gate → `_write_view` | подтверждено: место treegroup (после line_ops, до preview) корректно и не ломает последующие стадии |
 | Атрибуты | `_engine.py:423-428` — `sorted(attrs)`, `attr:KEY` только для объявленных в `attributes:`; `exec.py:946-951` — `attrs[k.strip()] = v` (дубликаты перезаписываются молча) | подтверждено; в плане введены нумерация с нулями и валидация дублей |
@@ -20,10 +19,10 @@
 | Раскрытие | `_expand_id_locked` (`exec.py:702-765`): каналы `view` / `stdout, read, binary, errors`, ref-снапшоты v2, advisory-лок, `fail(..., rc 2)` | подтверждено: `--group` встраивается в ту же функцию и валидацию |
 | Хранилище | `store.spill(id, channel, …)` без whitelist каналов; `store.clear_spills` (`store.py:79`) перечисляет 7 каналов | подтверждено: новый канал работает, но требует правки `clear_spills` |
 | Декодирование источника | `_verified_spill_text` (`_engine.py:340-346`): `io.StringIO(raw.decode(...), newline=None).read()` — универсальные переводы строк | **критично для диапазонов** (F1) |
-| Верификатор документации | `doc/state/verify_docs.py`: жёстко 51 манифест, 24 ключа `DEFAULT_CONFIG`, 64 сэмпла, 6 символьных паттернов, реестр == манифесты, `path.py:LINE` в пределах файла | подтверждено: план обязан обновить числа и не пинить строки до реализации |
+| Верификатор документации | `doc/state/verify_docs.py`: жёстко 51 манифест, 25 ключей `DEFAULT_CONFIG`, 64 сэмпла, 6 символьных паттернов, реестр == манифесты, `path.py:LINE` в пределах файла | подтверждено: план обязан обновить числа и не пинить строки до реализации |
 | Ratchet-гейт | `scripts/audit_ratchet.py`: `qualifies` = view ∧ raw ∧ `shown*5 ≤ raw*4` ∧ непустые факты ∧ нет missing critical/facts/forbidden | подтверждено: сэмплы treegroup должны иметь `must_contain` |
 | fact-recall | `_critical.missing_critical_with_sidecar` — сверяет точные кодировки `line ×N`, `success` больше не сужает eligibility | подтверждено: принудительный sidecar закрывает гарантию |
-| Известный дефект группировки | `doc/bugreports/BUG-RATCHET-search-critical.md`: `grep-hits` — missing critical=367 из-за counts-first | подтверждено: главный риск плана, закрыт п.1.8 и 18.2 |
+| Известный дефект группировки | `benchmark/16-ratchet-inventory.md` (исторический прецедент, исправлен): `grep-hits` — missing critical=367 из-за counts-first | подтверждено: главный риск плана, закрыт п.1.8 и 18.2 |
 | Конституция | 2.4/2.5 (оригинал достижим, критические строки), 4.3/4.4/4.5 (поля, перечисления, кортеж артефакта), 6.3/6.11 (view), 4.10–4.18 (hint) | подтверждено: нужна поправка 4.3/4.4/6.11 (в плане, отдельным коммитом) |
 | Хуки | `hooks.post` (`hooks.py:60-116`) строит row и вызывает `plugins.process`, сводка публикует `view/errors/hint` | подтверждено: добавлена публикация `groups` (F6) |
 
@@ -38,9 +37,9 @@
 | F5 | высоко | Лексикографический обход `sorted(attrs)` (`_engine.py:423-428`) ломает порядок уровней при `treegroup.10` vs `treegroup.2`; дубли `--attr` перезаписываются молча (`exec.py:946-951`); `attr:KEY` пишется только для объявленных в манифесте | 18.5: нумерация с ведущими нулями (`treegroup.01`), явное исключение из правила «только объявленные атрибуты», валидация дублей `treegroup.<N>` → rc 2 |
 | F6 | средне | Сводка post-хука не публикует новый артефакт → агент в хук-режиме не увидит индекс узлов | 18.7: публиковать `groups` в `hooks.post` + тест |
 | F7 | средне | Жёстко заданные числа в `doc/state/verify_docs.py` (24 ключа конфига, 64 сэмпла) и проверка `path.py:LINE` по `doc/state/*.md` | 18.8: обновить числа (25 / 67), ссылки на строки фиксировать только после реализации; отдельный пункт чек-листа |
-| F8 | средне | `plan/17` T3 вводит `null` для пустых каналов и аксессор `channel()`; treegroup обращается к `stdout` напрямую | п.1.10: гвард «канал отсутствует или `null`» → `treegroup_disabled:no_source`; реализация через аксессор |
+| F8 | средне | `doc/plan/17` T3 вводит `null` для пустых каналов и аксессор `channel()`; treegroup обращается к `stdout` напрямую | п.1.10: гвард «канал отсутствует или `null`» → `treegroup_disabled:no_source`; реализация через аксессор |
 | F9 | средне | `--results` в поиске перечисляет каналы spill явно (`*.stdout *.stderr *.view *.errors`) — новый артефакт выпадет из поиска по архиву | 18.3: включить `*.groups` и отразить в `doc/state/04-search.md` |
-| F10 | низко | `plan/formats.md` §2 заявляет `view.format: lines|table|json|tree|group`; движок знает только `lines|json` — риск «документация обещает больше кода» | 18.8: явно зафиксировать поддерживаемое множество `lines|json|tree` и статус `table`/`group` как нереализованных |
+| F10 | низко | `doc/plan/formats.md` §2 заявляет `view.format: lines|table|json|tree|group`; движок знает только `lines|json` — риск «документация обещает больше кода» | 18.8: явно зафиксировать поддерживаемое множество `lines|json|tree` и статус `table`/`group` как нереализованных |
 | F11 | низко | `groups` увеличивает размер row при токен-бюджете (`emit_budget_jsonl`) и в `--gain` не участвует | 18.7/18.9: проверить бюджет (усечение целых строк) и не учитывать `groups` в `tokens_saved`; тест |
 | F12 | низко | `audit_ratchet.py` требует непустые `must_contain` для `qualifies` — сэмпл без фактов даст FAIL | 18.7: в сэмплах treegroup обязательны `must_contain` (корневая метка, критическая строка) |
 
@@ -63,8 +62,8 @@
 План **пригоден к реализации после внесённых правок** (F1–F12). Критические
 находки F1 (байтовые диапазоны) и F2 (критические строки и sidecar) не могли
 быть обнаружены без сверки с `_verified_spill_text` и
-`doc/bugreports/BUG-RATCHET-search-critical.md`; обе закрыты в тексте плана.
-Порядок работ (18.1 → 18.9) корректен; зависимости от `plan/17` T1/T2 и
+`benchmark/16-ratchet-inventory.md` (исторический прецедент, исправлен); обе закрыты в тексте плана.
+Порядок работ (18.1 → 18.9) корректен; зависимости от `doc/plan/17` T1/T2 и
 независимость от T6 подтверждены. Открытых блокеров нет; при реализации
 обязательны гейты: `pytest` (100% ветвей), `doc/state/verify_docs.py`,
 `scripts/audit_ratchet.py`, `multi-bench`.

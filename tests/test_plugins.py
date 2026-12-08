@@ -1273,7 +1273,7 @@ def test_fail_open_preserves_verified_error_sidecar_with_strict_filter(monkeypat
 
 
 def test_fail_open_creates_empty_error_plugin_sidecar(monkeypatch):
-    def fail(row, cfg, orig, err, based_on, proc, applied):
+    def fail(row, cfg, orig, err, based_on, proc, applied, source_bytes=None):
         proc['plugin'] = 'test/pytest'
         raise ValueError('forced')
     monkeypatch.setattr(_engine, '_process_inner', fail)

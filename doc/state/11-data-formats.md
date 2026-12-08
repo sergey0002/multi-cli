@@ -27,7 +27,8 @@
   "view": {"path": "...", "bytes": 42, "lines": 2, "sha256": "...",
            "based_on": "<stdout sha256>", "plugin": "generic",
            "format": "lines", "applied": ["ansi_strip"]},
-  "hint": "captured stderr: ..."
+  "hint": "captured stderr: ...",
+  "groups": {"path": "...", "bytes": 120, "lines": 4, "sha256": "..."}
 }
 ```
 
@@ -45,8 +46,9 @@
 - `output_incomplete` + `output_incomplete_reason` — неполный захват при таймауте;
 - `filter_expr`/`attrs` — при `--filter`/`--since/--until/--attr`;
 - `errors` — `{count, file}` (sidecar с критическими строками);
-- `view` — см. §2; `source_error`, `filter_error`, `sidecar_error`,
-  `content_hash` — диагностические/интеграционные поля.
+- `view` — см. §2; `groups` — индекс узлов treegroup (см. §2.1);
+  `source_error`, `filter_error`, `sidecar_error`, `content_hash` —
+  диагностические/интеграционные поля.
 
 ### 1.1 Row чтения (`exec._run_read_locked`)
 
@@ -76,6 +78,12 @@
 - `format` — `lines` (по умолчанию) или `json` (из манифеста), с откатом в `lines`
   при фильтре/невалидном JSON;
 - содержимое view пишется в `<id>.view`.
+
+### 2.1 `groups` (treegroup)
+`<id>.groups` — JSONL, по узлу на строку:
+`{i, depth, label, path, count, tail, range:[start,end], source:{channel,
+sha256}}`; `range` — байтовые смещения в исходном spill. Раскрытие:
+`multi-exec --expand ID --group N` (проверяет hash и границы).
 
 ## 3. `_meta` батча `multi-exec` (`exec.py:1129-1147`)
 

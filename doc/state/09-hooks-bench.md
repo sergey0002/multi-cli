@@ -21,7 +21,7 @@ Opt-in интеграция с агентами через PreToolUse/PostToolUs
   - `response` str → `out=response, err="", exit=None`;
   - dict → `stdout/stderr` (str) и `exitCode`/`exit_code` (int или None); иначе 0.
   - Создаёт `hook-<uuid>` row, спилит stdout/stderr, вызывает `plugins.process`,
-    печатает JSON-сводку `{hook,id,cmd,status,exit,plugin,applied,view,errors,hint}`
+    печатает JSON-сводку `{hook,id,cmd,status,exit,plugin,applied,view,errors,groups,hint}`
     (+`filter_error/sidecar_error/source_error` при наличии). Ошибки — fail-open в
     errlog, всегда rc 0.
 - `main(argv)`: `pre`/`post`; иначе Usage и rc 2.
