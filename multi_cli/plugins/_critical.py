@@ -64,13 +64,16 @@ def missing_critical_with_sidecar(view_text: str, stdout: str, stderr: str,
     Error sidecars encode repeated identical lines as ``line ×N``. Match the
     exact expected encoding, not substrings; if two different source lines map
     to the same encoding, require one sidecar entry for each before crediting
-    either. This is an integrity check, not authentication of sidecar bytes.
+    either. Every critical line of the original is eligible for credit: what a
+    writer chose to store (for example a search plugin keeping all of its match
+    lines) is decided when the sidecar is built, while this check only verifies
+    that a line really is addressable. ``success`` is accepted for API
+    compatibility and no longer narrows eligibility. This is an integrity
+    check, not authentication of sidecar bytes.
     """
     original = find_critical(stdout) + find_critical(stderr)
     visible = set(view_text.split("\n"))
-    eligible = ((find_success_diagnostics(stdout) if success else find_critical(stdout))
-                + find_critical(stderr))
-    counts = Counter(eligible)
+    counts = Counter(original)
     encodings: dict[str, list[str]] = {}
     for line, count in counts.items():
         encoded = f"{line} ×{count}" if count > 1 else line

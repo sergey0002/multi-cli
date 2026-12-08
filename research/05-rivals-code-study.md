@@ -1,6 +1,6 @@
 # 05. Разбор кода конкурентов: что берём в multi-cli
 
-Изучены **установленные пакеты и исходники** 8 конкурентов (декабрь 2026). Цель — вытащить лучшие решения и вплести в план (`plan/`). Окружение: `.venv-rivals/` (PyPI + git), исходники: `.rivals-src/{rtk,agentgrep,headroom,tokenslim}/`.
+Изучены **установленные пакеты и исходники** 8 конкурентов (декабрь 2026). Цель — вытащить лучшие решения и вплести в план (`doc/plan/`). Окружение: `.venv-rivals/` (PyPI + git), исходники: `.rivals-src/{rtk,agentgrep,headroom,tokenslim}/`.
 
 > **Дополнение:** проведён и второй, расширенный проход — **20 репозиториев** в `.rivals-src/`; результаты вплетены в **каждую карточку** `research/02-competitors/` (раздел «Кодовый разбор»: token-saver, rtk, headroom, paritok, tokenslim, sqz, snip, trimhook, context-mode, lean-ctx, tamp, aider, SWE-agent, repomix, llmlingua, serena, codex, gemini-cli, opencode, claude-code) + **новые карточки** [agentgrep.md](02-competitors/agentgrep.md) и [code-context-engine.md](02-competitors/code-context-engine.md).
 
@@ -270,4 +270,4 @@ reduced(cap, by)    // underflow-safe уменьшение капа
 
 ## 11. Итог
 
-Все «страховочные» тезисы плана **независимо подтверждены** конкурентами: fail-open (rtk «never blocks»), never-worse/ratio-gate (rtk, tokenslim `prefer_non_expanding`, paritok `refusal_threshold`), fact-preservation (token-saver `critical`, tokenslim anti-amnesia, agentgrep exit/stderr parity), метрики сбережений (rtk `gain`, headroom dashboard). Новое, что код дал плану: **critical-recovery как единая система, handles_failure-роутинг, line-операции+tests в манифесте, cap-классы, scoring/adaptive-budget, traceback state machine, rewrite-denylist, `--raw` bypass, детерминизм view** — всё внесено в `plan/` (см. таблицу §9).
+Все «страховочные» тезисы плана **независимо подтверждены** конкурентами: fail-open (rtk «never blocks»), never-worse/ratio-gate (rtk, tokenslim `prefer_non_expanding`, paritok `refusal_threshold`), fact-preservation (token-saver `critical`, tokenslim anti-amnesia, agentgrep exit/stderr parity), метрики сбережений (rtk `gain`, headroom dashboard). Новое, что код дал плану: **critical-recovery как единая система, handles_failure-роутинг, line-операции+tests в манифесте, cap-классы, scoring/adaptive-budget, traceback state machine, rewrite-denylist, `--raw` bypass, детерминизм view** — всё внесено в `doc/plan/` (см. таблицу §9).

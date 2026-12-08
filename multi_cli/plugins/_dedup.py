@@ -1,4 +1,4 @@
-"""_dedup.py — дедуп spill-выводов (C6.1, plan/06.1, formats §6).
+"""_dedup.py — дедуп spill-выводов (C6.1, doc/plan/06-integration-metrics.md, doc/state/11-data-formats.md §6).
 
 - sha256-индекс дня: <day>/_dedup.jsonl ({id, channel, sha, ts, lines?})
 - повтор идентичного stdout → {dup_of, path: null} + hint (не перечитывать);

@@ -97,6 +97,19 @@ def test_fact_recall_on_samples():
         assert missing == [], f"{d.name}: потеряны critical {missing}"
 
 
+def test_search_plugin_keeps_every_critical_line_in_sidecar():
+    """counts-first view search-плагина не теряет critical-строки молча."""
+    text = "".join(f"src/f{i}.py:1:def handler_{i}(error): pass\n" for i in range(40))
+    row = make_row_from(text, "search-sidecar", "grep -nH error src/f0.py src/f1.py")
+    row = process(row, {})
+    assert row["processing"]["plugin"].split("->")[0] == "search/grep"
+    assert row.get("errors") and row["errors"]["count"] == 40
+    view = Path(row["view"]["path"]).read_text(encoding="utf-8")
+    sidecar = Path(row["errors"]["file"]).read_text(encoding="utf-8")
+    assert _critical.missing_critical_with_sidecar(view, text, "", sidecar, True) == []
+    assert "error line(s)" not in view  # совпадения не выдаются за ошибки
+
+
 def test_manifest_golden_tests():
     """Каждый манифест-тест: input → expected в view."""
     ran = 0

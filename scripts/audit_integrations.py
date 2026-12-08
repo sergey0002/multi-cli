@@ -3,7 +3,7 @@
 
 Все файлы и кэши — во временном каталоге; cargo и go запускаются offline.
 --github разрешает только фиксированные read-only запросы к публичному cli/cli.
-Зависимости в .venv-rivals не являются частью репозитория. Отчёт: plan/14.
+Зависимости в .venv-rivals не являются частью репозитория. Отчёт: benchmark/audits/14-integration-audit.md.
 """
 import argparse
 import json
@@ -205,7 +205,7 @@ for label,status,detail in results:
     detail=detail.replace('|','\\|').replace('\n',' ')[:650]
     lines.append(f'| {label} | {status} | {detail} |')
 lines += ['', f'Итого: {len(results)}; PASS {counts["PASS"]}, FAIL {counts["FAIL"]}, SKIP {counts["SKIP"]}.', '', 'Docker daemon и Kubernetes cluster не тестировались; по решению пользователя проверка Kubernetes-кластера не требуется. Полный stdout и stderr доступны через пути row; наличие только stdout во view не означает отсутствие stderr.', '', 'Подготовка использованных инструментов: [отдельная инструкция](14-integration-setup.md).', '']
-(ROOT/'plan/14-integration-audit.md').write_text('\n'.join(lines))
+(ROOT/'benchmark/audits/14-integration-audit.md').write_text('\n'.join(lines))
 print(counts)
 for label,status,detail in results: print(f'{status} {label}: {str(detail)[:300]}')
 sys.exit(1 if counts['FAIL'] else 0)

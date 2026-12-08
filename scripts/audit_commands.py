@@ -695,7 +695,7 @@ with tempfile.TemporaryDirectory(prefix='multi-audit-') as d:
         linesout.append(f'| {esc(group)} | {esc(label)} | {status} | {esc(detail)} |')
     linesout += ['',f"Итого: {len(items)}; PASS {stats['PASS']}, FAIL {stats['FAIL']}, PARTIAL {stats['PARTIAL']}, SKIP {stats['SKIP']}, N/A {stats['N/A']}.",
                  '', 'PARTIAL — запущена только справка, а не основная функциональность. FAIL — фактические расхождения с проверяемым ожиданием; см. отдельные баг-репорты. SKIP — не проверено.', '']
-    (ROOT/'plan/10-command-audit.md').write_text('\n'.join(linesout),encoding='utf8')
+    (ROOT/'benchmark/audits/10-command-audit.md').write_text('\n'.join(linesout),encoding='utf8')
     print(stats)
     for group,label,status,detail in items:
         if status=='FAIL':print(group,label,detail)

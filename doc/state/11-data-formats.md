@@ -1,0 +1,187 @@
+# 11. Форматы данных и контракты
+
+Сводка структур, которыми обмениваются модули. Поля соответствуют коду,
+формирующему их; для каждого блока указан источник.
+
+## 1. Row команды (`exec._run_cmd_locked`, `exec.py:277-364`)
+
+```json
+{
+  "id": "lint2",
+  "cmd": "php -l lib/Bar.php",
+  "cmd_executed": "php -l lib/Bar.php",
+  "status": "error",
+  "exit": 255,
+  "ms": 8,
+  "stdout": {"path": "/abs/.../lint2.stdout", "bytes": 0, "lines": 0, "sha256": "..."},
+  "stderr": {"path": "/abs/.../lint2.stderr", "bytes": 187, "lines": 3, "sha256": "...", "tail": "..."},
+  "timeout": false,
+  "processing": {
+    "plugin": "generic",
+    "applied": ["ansi_strip"],
+    "defaults_used": false,
+    "ratio": 1.0,
+    "state": "applied"
+  },
+  "errors": {"count": 1, "file": "/abs/.../lint2.errors"},
+  "view": {"path": "...", "bytes": 42, "lines": 2, "sha256": "...",
+           "based_on": "<stdout sha256>", "plugin": "generic",
+           "format": "lines", "applied": ["ansi_strip"]},
+  "hint": "captured stderr: ..."
+}
+```
+
+Поля:
+
+- `status` ∈ `ok|error|timeout`; `exit` — код процесса (124 при таймауте);
+- `stdout`/`stderr` — `{path, bytes, lines, sha256}`; `tail` при ошибке/успехе по
+  конфигу; `path` может быть `null` при dedup;
+- `cmd_executed` — фактически исполненная команда (после rewrite);
+- `processing`: `plugin` (может быть `a->b` при chain), `applied[]` (список
+  стадий/решений), `defaults_used`, `ratio` (view/raw), `state`
+  (`applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`,
+  `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`, `raw_bypass`,
+  `failed_fail_open`);
+- `output_incomplete` + `output_incomplete_reason` — неполный захват при таймауте;
+- `filter_expr`/`attrs` — при `--filter`/`--since/--until/--attr`;
+- `errors` — `{count, file}` (sidecar с критическими строками);
+- `view` — см. §2; `source_error`, `filter_error`, `sidecar_error`,
+  `content_hash` — диагностические/интеграционные поля.
+
+### 1.1 Row чтения (`exec._run_read_locked`)
+
+Дополнительно: `file`, `offset`, `limit`, `total_lines`, `read` (как канал),
+`eof`, `content_hash` (при полном файле), `skipped:"mtime"`; для бинаря —
+`binary` и `content_hash` без текста; для символов — `symbols:meta`.
+
+### 1.2 Row дубля (`exec.py:277-303`, `512-533`)
+
+- stdout-дубль: `stdout = {"dup_of": "<id>", "sha256", "bytes", "path": null}`,
+  `processing.state="skipped_duplicate"`, `hint` «same output as id=...».
+- read range-ref: `read = {"dup_of","sha256","lines":[from,to],"path":null,"bytes"}`,
+  `hint` «already read as id=... lines A-B».
+- ref-снапшот сохраняется в `<id>.ref` (`{version:2,id,channel,sha256,view_sha256}`).
+
+## 2. View-файл (`_engine._write_view`, `_engine.py:153`; `_process_read`, `exec.py`)
+
+`view` в row:
+
+```json
+{"path": "...", "bytes": 42, "lines": 2, "sha256": "...",
+ "based_on": "<sha256 источника>", "plugin": "git/status",
+ "format": "lines|json", "applied": ["..."]}
+```
+
+- `based_on` — hash источника (stdout/read), по которому построен view;
+- `format` — `lines` (по умолчанию) или `json` (из манифеста), с откатом в `lines`
+  при фильтре/невалидном JSON;
+- содержимое view пишется в `<id>.view`.
+
+## 3. `_meta` батча `multi-exec` (`exec.py:1129-1147`)
+
+```json
+{"total": 3, "failed": 1, "timeout": 0, "ms": 120,
+ "hint": "partial ...", "plugins": {"git/status": {"count": 1, "tokens_est": 10, "tokens_saved": 7}},
+ "truncated": false}
+```
+
+- `--raw` → `raw_bypass:true`, `raw_tokens`;
+- `--gain` → `gain:{raw_tokens,view_tokens,saved,pct,[usd]}`;
+- бюджет (`max_output_tokens`) → вывод через `emit_budget_jsonl` с
+  `truncated/total/omitted` при усечении.
+
+## 4. `_meta` поиска (`search.py`)
+
+Зависит от режима:
+
+- дерево: `{patterns, files, dirs, total, rank, tree, matches_file, hint,
+  [overflow_file], [filter], [scores]}`;
+- flat: `{patterns, files, shown, total, skipped, rank, matches_file, hint,
+  [filter], [filter_truncated], [truncated], [scores]}`;
+- count: `{mode:"count", patterns, files, total, shown, rank:"none", truncated,
+  hint, [results_file], [filter]}`;
+- files-only: `{mode:"files-with-matches", patterns, files, total, shown,
+  truncated, rank:"none", hint, [results_file], [filter]}`;
+- нет совпадений: `{patterns, files:0, shown:0, total:0, rank, hint}`.
+
+`tree.dirs[<dir>] = {count, files_total, files:{<file>:{count,[best_score]}},
+[files_overflow]}`; корень `tree = {total, dirs}` (`_build_tree`, `search.py:625`).
+
+Файлы совпадений (`matches_file`/`overflow_file`/`results_file`) —
+`{path, bytes, lines, sha256}`.
+
+## 5. Errors-sidecar (`_engine._errors_sidecar`, `_engine.py:168`)
+
+- Файл `<id>.errors`: по строке на уникальную критическую строку; повторы —
+  `<line> ×N`.
+- row `errors = {count, file}`; `count` — число уникальных строк.
+- Inline-секция view: `SUMMARY: N error line(s)`, первые `errors.max_inline`
+  (10) строк, «ещё K → file», и hint на `multi-search --results "error"
+  --root <spill> --include "*.errors"`.
+- Для `test/*, lint/*, build/*, pkg/*` sidecar пишется всегда (пустой, если нет
+  ошибок).
+
+## 6. Схема манифеста (`_manifest.py`, `_engine.py`, `_pre.py`, `_lineops.py`)
+
+| Поле | Значение |
+|------|----------|
+| `name` | уникальное имя плагина (str) |
+| `match.argv_prefix` | список токенов-префиксов; `*` — любой токен |
+| `extends` | имя родителя (deep-merge) |
+| `inject` | `{args:[...], skip_if_present:str\|[str]}` |
+| `defaults` | `{args:[...], skip_if_present:[str]}` |
+| `env` | `{KEY: VALUE}` (префикс команды) |
+| `line_ops` | DSL строк (см. §6.1) |
+| `state_machine` | `[{when: regex, ops: {...}}]` |
+| `chain` | `[<plugin>...]` (до 2, visited-set) |
+| `on_empty` | строка при успешной команде без вывода |
+| `always_view` | bool — публиковать view даже без выигрыша |
+| `preview` | bool — разрешать preview (по умолчанию разрешён) |
+| `attributes` | `{key: описание}` — объявленные атрибуты (`--attr`) |
+| `redacts_secrets` | bool — плагин сам редактирует секреты (движок не включает protected) |
+| `handles_failure` | bool — не применять critical recovery |
+| `view.format` | `lines`\|`json` |
+| `hint` | текстовая подсказка |
+| `tests` | `[{name, input, expected, exit?, stderr?, cmd?}]` — golden |
+| `preview_min_lines/preview_head/preview_tail` | переопределяют preview |
+| `min_input_length`, `ratio_gate`, `recover_critical_lines` | переопределяют пороги |
+| `noise_lines`, `json_compact`, `ansi` | переопределяют generic-стадии |
+
+### 6.1 `line_ops` (`_lineops.apply_line_ops`)
+
+`keep_lines`, `remove_lines`, `strip_lines_matching`, `from_marker`,
+`truncate_line_at`, `dedup` (bool, `×N`), `aggregate` (`{name:regex}`),
+`group_by` (regex, группы + счётчик), `regex_extract`, `replace`
+(`[{from,to}]`), `head`, `tail`, `truncate_bytes`.
+
+## 7. Конфиг (`config.DEFAULT_CONFIG`)
+
+См. полную таблицу в [02-cli-config.md](02-cli-config.md#22-default_config-configpy13).
+Ключевые группы: вывод (`tail_*`, `truncate_line`, `max_output`,
+`max_output_tokens`), таймаут/параллельность (`timeout`, `parallel_workers`),
+движок (`ratio_gate`, `preview_*`, `stderr_floor`, `recover_critical_lines`,
+`min_input_length`, `lossless`, `ansi`, `json_compact`, `noise_lines`),
+`plugins`, `economics.tiers`, `errors.max_inline`, `dedup.*`.
+
+## 8. Хуки — сводка PostToolUse (`hooks.post`)
+
+```json
+{"hook":"multi-cli","id":"hook-...","cmd":"...","status":"ok","exit":0,
+ "plugin":"git/status","applied":["..."],"view":"...","errors":{...},"hint":"..."}
+```
+
+## 9. Коды возврата
+
+См. [01-architecture.md](01-architecture.md#6-коды-возврата-общие).
+
+## Как проверить по коду
+
+```bash
+# реальный row и _meta
+bash ./multi-exec.sh --cmd 'id=x :: echo hi' | python3 -c "import sys,json;[print(json.loads(l)) for l in sys.stdin]"
+# _meta поиска
+bash ./multi-search.sh --root multi_cli --include '*.py' --pattern 'def ' | tail -1
+grep -n "row = {" multi_cli/exec.py | head
+grep -n "def _write_view\|def _errors_sidecar" multi_cli/plugins/_engine.py
+grep -n "def apply_line_ops" -A3 multi_cli/plugins/_lineops.py
+```

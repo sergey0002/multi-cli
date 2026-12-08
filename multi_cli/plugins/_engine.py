@@ -168,9 +168,14 @@ def _write_view(row: dict, text: str, plugin: str, fmt: str,
 def _errors_sidecar(row: dict, out_text: str, err_text: str,
                     max_inline: int) -> None:
     """C1.11: critical-строки → <id>.errors + row.errors + секция view."""
+    plugin = (row.get("processing") or {}).get("plugin", "").split("->", 1)[0]
+    # search-плагины: counts-first view не публикует строки совпадений, поэтому
+    # sidecar хранит ВСЕ critical-строки оригинала, даже при успешном прогоне
+    # (иначе строки теряются молча — ни во view, ни в sidecar).
+    preserve_matches = plugin.startswith("search/")
     success = row.get("status") == "ok" and row.get("exit") == 0
-    out_crit = (_critical.find_success_diagnostics(out_text) if success
-                else _critical.find_critical(out_text))
+    out_crit = (_critical.find_critical(out_text) if (preserve_matches or not success)
+                else _critical.find_success_diagnostics(out_text))
     crit = out_crit + _critical.find_critical(err_text)
     # Keep each distinct line and the number of exact repetitions.
     counts: dict[str, int] = {}
@@ -186,6 +191,12 @@ def _errors_sidecar(row: dict, out_text: str, err_text: str,
     sidecar_lines = [f"{ln} ×{counts[ln]}" if counts[ln] > 1 else ln for ln in uniq]
     meta = store.spill(row["id"], "errors", "\n".join(sidecar_lines) + "\n")
     row["errors"] = {"count": len(uniq), "file": meta["path"]}
+    if preserve_matches:
+        # Matches are query results, not errors: never label them as an error
+        # summary inside a counts-first view, just make them addressable.
+        row["hint"] = (row.get("hint", "") +
+                       f" critical match lines: {meta['path']}").strip()
+        return
     inline = uniq[:max_inline]
     more = len(uniq) - len(inline)
     section = ["", f"SUMMARY: {len(uniq)} error line(s)"]
@@ -411,7 +422,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied):
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row
 
-    # per-plugin caps прямо из манифеста (plan/03: cap-классы на плагин)
+    # per-plugin caps прямо из манифеста (doc/plan/01-engine-generic.md: cap-классы на плагин)
     if manifest:
         for k in ("preview_min_lines", "preview_head", "preview_tail",
                   "min_input_length", "ratio_gate", "recover_critical_lines",

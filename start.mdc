@@ -1,0 +1,155 @@
+---
+description: "Пакетные вызовы multi-cli: multi-exec (команды, чтения, expand, symbols), multi-search (паттерны, дерево, BM25), multi-bench и хуки — полный справочник флагов, ключей конфига и форматов."
+alwaysApply: false
+---
+
+# Пакетные вызовы (multi-cli)
+
+Справочник команд, флагов, ключей конфига и форматов вывода. Запускай из рабочего каталога целевого проекта: `multi-exec` / `multi-search` / `multi-bench` из `PATH`; в этом репозитории — `bash ./multi-exec.sh` и `bash ./multi-search.sh` (эквивалент: `PYTHONPATH=. python3 -m multi_cli.exec|search|bench|symbols|hooks`). Нужны `bash`, `python3` (≥3.10), для поиска `rg` (иначе fallback на `grep`), для YAML-манифестов и подсказок — `PyYAML` (без него работает встроенный SHA-снапшот).
+
+Объединяй операции с известными аргументами, когда достаточно статусов, сводки и нескольких логов (обычно от трёх операций или при объёмном выводе). Для одного-двух небольших вызовов и для правок файлов используй штатные инструменты.
+
+## multi-exec
+
+```
+multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+offset] [limit]"]...
+  [--mode sequential|parallel] [--timeout SEC] [--raw] [--lossless]
+  [--detail meta|preview|full] [--gain]
+  [--expand ID [--view] [--bytes|--text]] [--symbols FILE]
+  [--filter "|word|word"] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--attr key=value]...
+```
+
+| Флаг | Тип / дефолт | Семантика |
+|---|---|---|
+| `--cmd` | str, multi | `id=X :: command`; каждый — отдельный `bash -c`; ошибка одной позиции не прерывает пачку |
+| `--read` | str, multi | `id=X :: path [+offset] [limit] [signatures]`; offset с 1, дефолт `+1 100`; в `signatures` offset — номер символа в оглавлении (макс. 5000); бинарный файл → канал `binary` без окон и signatures |
+| `--input FILE` | str | JSON-массив `[{id,cmd}]` или `[{id,file,offset,limit}]` (offset/limit — положит. целые, дефолт 1/100); учитывается только последний `--input` |
+| `--mode` | `sequential` (дефолт) \| `parallel` | parallel — только allowlist read-only: `rg`, `grep`, `git log\|diff\|show\|blame\|status`, `php -l\|-m\|--version`, `ls`, `cat`, `head`, `tail`, `wc`, `file`, `stat`, `python3 .doc/jsondoc_scripts/jsondoc.py get\|batch`; составной shell, env-префиксы, streaming/интерактив, `--output/--ext-diff/--textconv/--pre/--pre-glob` → отказ до запуска. Потоки — `parallel_workers`, порядок результатов сохраняется. Это guard, не песочница |
+| `--timeout SEC` | int (конфиг `timeout`, 60) | на **каждую** команду, включая цепочку `&&`; таймаут → SIGKILL группы, `status=timeout`, `exit=124` |
+| `--raw` | flag | без rewrite и без view — только сырой spill (`processing.state=raw_bypass`) |
+| `--lossless` | flag | без lossy-стадий (явный `--filter` всё равно действует) |
+| `--detail` | `meta` (дефолт) \| `preview` \| `full` | `preview` — inline head+tail (`stderr_floor`); `full` — `stdout_text`/`stderr_text`/`read_text` |
+| `--gain` | flag | `_meta.gain = {raw_tokens, view_tokens, saved, pct, [usd]}` |
+| `--expand ID` | str | standalone: сохранённые байты по id; занятый id → отказ (тот же advisory-лок, что у записи) |
+| `--view` | flag | только с `--expand`: текст view вместо сырого канала |
+| `--bytes` / `--text` | flag | только с `--expand`, взаимно исключаются; `--bytes` — по умолчанию, `--text` — UTF-8 с заменой |
+| `--symbols FILE` | str | standalone: regex-оглавление (`def`, `class`, `fn`, `function`, `const`, `method`), строки `{file, line, kind, name}` + `_meta{total, shown, truncated}` |
+| `--filter "\|a\|b"` | str | строгий OR-фильтр строк view; fail-closed (при аварии — `filter_error`, raw не подставляется) |
+| `--since` / `--until` | `YYYY-MM-DD` | UTC, включительно; `--read` — по mtime (непопадание → `skipped:"mtime"`, файл не читается); команды — только простой `git log`, иначе отказ до выполнения |
+| `--attr key=value` | str, multi | атрибуты плагина (`attributes:` манифеста) → `attrs` в row, `attr:KEY` в `processing.applied` |
+
+Ограничения: `--expand` и `--symbols` несовместимы с `--cmd/--read/--input`; `--view`, `--bytes`, `--text` требуют `--expand`; дубли `id`, пустой батч, битые `--read` (пустой путь, NUL, неположительные offset/limit, лишние аргументы, дубли `signatures`, незакрытые кавычки) и отсутствие `bash` — rc 2 **до** запуска любой позиции. Порядок элементов — как в CLI. Позиционные аргументы `multi-exec` игнорируются. Повторный `id` перезаписывает spill-файлы этого id; небезопасные/длинные id (>64 симв., не `[A-Za-z0-9_-]`) хранятся как `~<sha256>`.
+
+Формат row (JSON Lines, строка на элемент + `_meta`):
+
+```
+{id, cmd, cmd_executed, status: ok|error|timeout, exit (124 при таймауте), ms, timeout,
+ stdout|stderr|read|binary: {path, bytes, lines, sha256, [tail]},
+ processing: {plugin, applied[], defaults_used, ratio, state},
+ [view: {path, bytes, lines, sha256, based_on, plugin, format, applied}],
+ [errors: {count, file}], [output_incomplete], [filter_expr], [attrs], [content_hash],
+ [source_error|filter_error|sidecar_error], [hint]}
+```
+
+`processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
+
+`_meta`: `{total, failed, timeout, ms, hint, plugins, truncated}`; `--raw` → `raw_bypass`, `raw_tokens`; `--gain` → `gain`; при `max_output_tokens` → `truncated/total/omitted`. Ошибки аргументов — `{error, hint}` в stdout.
+
+Чтение результата: проверь `_meta` и `status`; при ошибке начни со `stderr.tail`, затем `stderr.path`; у тестов отчёт об ошибках часто в `stdout.path`; полный текст — `--expand ID [--view|--text]`, `--detail full` или `tail/head/grep/sed` по файлу. `path: null` + `dup_of` — вывод/срез уже был в прогоне (дедуп; не действует при `--raw`, фильтрах, атрибутах, датах и секретах). `_meta.truncated` — сводка неполная. Вывод с NUL без фильтра не обрабатывается построчно — читай `stdout.path` или `--expand --bytes`.
+
+rc: `0` все `ok`; `1` есть не-`ok` (JSON полный); `2` ошибка аргументов/батча; `--help`/`-h` → USAGE, rc 0.
+
+## multi-search
+
+```
+multi-search [--root DIR] --pattern STR [--pattern STR ...] [POSITIONAL ...]
+  [--include GLOB ...] [--exclude GLOB ...] [--results]
+  [--max-per-file N] [--max-total N] [--context N] [--after-context N] [--before-context N]
+  [--truncate N] [--rank bm25|none] [--tokenizer word|code] [--top-score]
+  [--flat] [--strict-limits] [--output FILE]
+  [--filter "|word|word"] [--since YYYY-MM-DD] [--until YYYY-MM-DD]
+  [--count] [--files-with-matches] [--only-matching]
+```
+
+| Флаг | Тип / дефолт | Семантика |
+|---|---|---|
+| `--root DIR` | str | обязателен и должен существовать; `--root .` требует `--include` |
+| `--pattern STR` | str, multi | regex; `a\|b` и повторы — OR |
+| `--include` / `--exclude` | str, multi | glob; `--exclude` приоритетнее `--include` |
+| `--results` | flag | искать по spill прошлых прогонов (дефолт include `*.stdout *.stderr *.view *.errors`); корень — каталог spill |
+| `--max-per-file` / `--max-total` | int (5 / 100) | лимиты flat-режима (неотрицательные) |
+| `--context` / `--after-context` / `--before-context` | int (0) | контекстные строки |
+| `--truncate N` | int (300) | cap длины текста совпадения (символы) |
+| `--rank` | `bm25` (дефолт) \| `none` | при активном `--filter` всегда `none` |
+| `--tokenizer` | `word` (дефолт) \| `code` | `code` режет camelCase/snake_case; токены <2 симв. отбрасываются |
+| `--top-score` | flag | `_meta.scores = {min, mean, max}` |
+| `--flat` | flag | плоский inline-список вместо дерева |
+| `--strict-limits` | flag | при любом усечении inline пуст (`shown=0`, `truncated=true`), полный результат в `matches_file`/`results_file` |
+| `--output FILE` | str | путь файла деталей (перезаписывает путь; атомарно, 0600, symlink не разыменовывается) |
+| `--filter "\|a\|b"` | str | строгий OR-фильтр; контекстные строки удаляются; `_meta.filter={expr,matched,total}` (для `--only-matching` ещё `output_matched/output_total`) |
+| `--since` / `--until` | `YYYY-MM-DD` | фильтр по mtime (UTC, включительно); недоступный mtime → rc 2 |
+| `--count` | flag | `{file, count}` вместо совпадений (`_meta.mode="count"`) |
+| `--files-with-matches` | flag | только список файлов (`_meta.mode="files-with-matches"`) |
+| `--only-matching` | flag | только совпавшие фрагменты (`-v -o` → пусто) |
+| `--json` | flag | зарезервирован |
+
+Grep-совместимость: `-e`, `-i`, `-w`, `-F`, `-x`, `-n`/`-H` (no-op), `-c`, `-l`, `-o`, `-v`, `-r`/`-R`, `-A/-B/-C N`, `--exclude`, `--regexp`, `--ignore-case`, `--word-regexp`, `--fixed-strings`, `--whole-line`, `--count`, `--files-with-matches`, `--only-matching`, `--invert-match`, `--recursive`; кластеры (`-iw`), `-A2`, `-efoo`, `--flag=value`, `--`, `-h`. Неизвестный короткий флаг → rc 2. Это не GNU grep (rg = Rust regex, fallback = `grep -E`, smart-case и скрытые файлы различаются); для точной семантики запускай настоящий grep через `multi-exec` и читай `stdout.path`.
+
+Позиционные: с `-r` и явными `-e/--pattern` — это пути (даже несуществующие); без `--root` при ≥2 аргументах (остальные — существующие пути) первый — паттерн, остальные — пути; явные файлы несовместимы с `--include/--exclude/--results` и должны лежать в одном каталоге; системно исключённые пути и spill как позиционный файл отклоняются.
+
+Режимы: дерево (дефолт) — `_meta.tree = {total, dirs:{<dir>:{count, files_total, files:{<file>:{count,[best_score]}}, [files_overflow]}}}`, полные совпадения в `_meta.matches_file`, остальные файлы каталога — в `_meta.overflow_file` (в каталоге остаются первые `max_files_per_dir` по score, затем count и имени); `--flat` — `_meta {patterns, files, shown, total, skipped, rank, matches_file, hint, [filter], [filter_truncated], [truncated], [scores]}`; файлы результатов — `{path, bytes, lines, sha256}`.
+
+Чтение результата: дерево = карта — пропускай каталоги с малым `count`, уточняй `--root <dir>`/`--include`/`--pattern`; детали — `matches_file.path` (`tail -n 20 F`, `grep KEY F`). Ошибки прошлых прогонов: `multi-search --results 'error' --include '*.errors'`. Всегда исключаются `vendor`, `node_modules`, `bower_components`, `dist`, `build`, `.git`, `.venv*` и собственный spill (кроме `--results`); без `--include` скрытые файлы не ищутся. Повреждённые события rg, невалидный UTF-8/JSON и ошибки backend → rc 2 (частичный результат не публикуется). Поиск не снимок ФС.
+
+rc: `0` совпадения есть (даже если inline скрыт лимитами); `1` совпадений нет; `2` ошибка аргументов/backend или нет `rg`/`grep`.
+
+## Плагины и сжатие вывода
+
+51 YAML-манифест в `multi_cli/plugins/<domain>/manifests/*.yml` (домены `git`, `search`, `read`, `test`, `lint`, `build_ops`, `pkg`, `gh`, `docker`; выбор — самый длинный и точный `argv_prefix`, `extends` = deep-merge). Конвейер: pre-rewrite (`inject`/`defaults`/`env`, отказ при streaming/интерактивных/составных командах) → subprocess → spill → generic (`ansi_strip`, `noise_filter`, `json_compact`) → `state_machine`/`line_ops` → фильтр → `chain` → preview → safe-list → errors-sidecar → critical recovery → ratio-gate → `<id>.view`.
+
+- View публикуется только при экономии ≥10% (`ratio_gate`, 0.9), кроме `always_view`, фильтра, protected, lossless; иначе `skipped_not_smaller`.
+- Критические строки (`error`, `failed`, `fatal`, `panic`, `traceback`, `timeout`, `exception`, errno, сигналы) не теряются: попадают в view или в `<id>.errors` (`errors:{count,file}`, повторы `строка ×N`); для `test/*`, `lint/*`, `build/*`, `pkg/*` sidecar пишется всегда.
+- Секреты: `protected` = отказ от lossy-сжатия, **не** маскирование; raw, `--detail full`, `--expand`, `--raw` не фильтруются. Маркеры агентов (`<system-reminder>`, `<tool_use`, `<antml:`) нейтрализуются только в view.
+- Целостность: sha256 spill сверяется; изменённый источник → `source_error` + fail-open (`failed_fail_open`, запись в `errors.log`).
+- Группировка вывода встроенных `grep`/`rg` включается только для однозначного формата `file:line:match` при явных `-n`/`-H`; иначе строки не группируются (`search_group_ambiguous` в `processing.applied`).
+
+## multi-bench
+
+```
+multi-bench tasks.json [--baseline base.json]
+multi-bench tasks.json --ab [--runs N]     # N = 1..100, только с --ab; --ab несовместим с --baseline
+```
+
+Задачи — JSON-массив `{"id","cmd","must_preserve"?,"expected_exit"?}` (валидация до запуска команд; `must_preserve` — непустые строки). Отчёт: `{tasks, passed, tokens_raw, tokens_used, tokens_saved, cost_per_success, results, [baseline_cost_per_success, delta_pct]}`; `--ab` — гейты `raw_integrity`, `view_integrity`, `exit_parity`, `stdout_parity`, `stderr_parity`, `stderr_visible`, `truncation_marker`, `large_savings`. Не песочница: побочные эффекты и недетерминизм проваливают parity. rc: `0` все прошли, `1` есть провалы, `2` ошибка ввода.
+
+## Хуки агента
+
+Opt-in: `MULTI_CLI_HOOKS=1|on|true` (иначе no-op, rc 0). `python3 -m multi_cli.hooks pre|post` (обёртки `hooks/claude-pre.sh`, `hooks/claude-post.sh`). Allowlist = команда с манифестом плагина, рекурсия `multi-exec`/`multi-search` запрещена. Pre логирует причины отказа rewrite; Post обрабатывает уже полученный `tool_response` (`stdout`/`stderr`/`exitCode`), не перезапуская команду: spill + view + сводка `{hook, id, cmd, status, exit, plugin, applied, view, errors, hint}`. Всегда rc 0.
+
+## Конфиг и окружение
+
+Приоритет: `MULTI_CLI_CONFIG` → `./multi-cli.json` → `$XDG_CONFIG_HOME/multi-cli/config.json` (`~/.config/multi-cli/config.json`) → дефолты. Ключи:
+
+`timeout`, `tail_lines_error`, `tail_lines_ok`, `truncate_line`, `keep_days`, `max_output`, `max_output_tokens` (0 или ≥8; cap = min(`max_output`, токены×4)), `max_files_per_dir`, `parallel_workers`, `ratio_gate`, `preview_min_lines`, `preview_head`, `preview_tail`, `stderr_floor`, `recover_critical_lines`, `min_input_length`, `lossless`, `ansi`, `json_compact`, `noise_lines`, `filter` (строгий OR-фильтр по умолчанию), `plugins` (`plugins.<plugin>.<ключ>` — per-plugin override любого ключа, включая `filter`), `errors.max_inline`, `dedup.{enabled,range_refs,ttl_hours}`, `economics.tiers`.
+
+Env: `MULTI_CLI_RESULTS` (spill, дефолт `./cli-results`), `MULTI_CLI_CONFIG`, `MULTI_CLI_HINTS` (иначе `./hints.yml`, затем встроенный), `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS` (каталоги через `:`), `MULTI_CLI_HOOKS`.
+
+Spill: `cli-results/YYYY-MM-DD/<id>.{stdout,stderr,read,binary,view,errors,ref}` + `.objects/`, `.locks/`, `_dedup.jsonl`, `_metrics.jsonl`; ошибки обёртки (`usage_error`, `timeout`, `read_error`, `no_matches`, `pre_deny`, `fail_open`) — `cli-results/errors.log`. Для тестов всегда задавай `--timeout` с запасом (точечные `120`, полный прогон `300+`); внешний лимит Bash-вызова должен покрывать всю пачку.
+
+## Примеры
+
+```bash
+bash ./multi-search.sh --root multi_cli --include '*.py' \
+  --pattern 'timeout' --pattern 'tail_lines' --output cli-results/search.jsonl
+
+bash ./multi-exec.sh \
+  --cmd 'id=st :: git status --short' \
+  --cmd 'id=df :: git diff --stat' \
+  --cmd 'id=chk :: git diff --check' \
+  --read 'id=pkg :: pyproject.toml +1 18'
+
+bash ./multi-exec.sh --timeout 300 --cmd 'id=tests :: python3 -m pytest tests/'
+
+bash ./multi-exec.sh --expand tests --text        # сохранённые байты по id
+bash ./multi-exec.sh --symbols multi_cli/exec.py  # оглавление символов
+```

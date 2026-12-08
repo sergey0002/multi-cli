@@ -1,4 +1,4 @@
-"""_generic.py — generic-конвейер вывода (stage 2, plan/01 §1.2).
+"""_generic.py — generic-конвейер вывода (stage 2, doc/plan/01-engine-generic.md).
 
 Шаги: ansi_strip → noise_filter → json_compact → preview (head+tail).
 Все — чистые строки/regex; никаких моделей.

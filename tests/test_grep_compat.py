@@ -1,4 +1,4 @@
-"""Grep-совместимость multi-search (plan/09): флаги, паттерны, режимы."""
+"""Grep-совместимость multi-search (benchmark/audits/13-grep-matrix.md): флаги, паттерны, режимы."""
 import json
 import pytest
 from pathlib import Path

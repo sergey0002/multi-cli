@@ -92,8 +92,8 @@ with tempfile.TemporaryDirectory(prefix='multi-bench-ab-') as directory:
     else:
         report = bench_ab.run_ab(tasks, args.runs)
 
-out = ROOT/('plan/15-benchmark-diagnostic-pytest.json' if args.diagnose_pytest_parity
-            else 'plan/15-benchmark-report.json')
+out = ROOT/('benchmark/15-benchmark-diagnostic-pytest.json' if args.diagnose_pytest_parity
+            else 'benchmark/15-benchmark-report.json')
 out.write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
 print(json.dumps({k:v for k,v in report.items() if k != 'results'}, ensure_ascii=False))
 for result in report['results']:

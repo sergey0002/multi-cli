@@ -172,8 +172,8 @@ with tempfile.TemporaryDirectory(prefix='multi-cli-smoke-') as tmp:
         if n=='E9':
             C('E10','head и tail',lambda: [expect(ex(*cmd(f'{tool} -n 20 {q(str(long))}',f'e10{tool}'))) for tool in ('head','tail')] and '2 вызова')
     C('F1','bench help',lambda: expect(run('multi_cli.bench',['--help']),predicate=lambda p:'must_preserve' in p.stdout))
-    C('F2','bench 12 задач',lambda: expect(run('multi_cli.bench',[ROOT/'plan/bench-tasks-sample.json']),predicate=lambda p:json.loads(p.stdout)['passed']==json.loads(p.stdout)['tasks']>=10))
-    C('F3','bench baseline',lambda: expect(run('multi_cli.bench',[ROOT/'plan/bench-tasks-sample.json','--baseline',ROOT/'plan/bench-baseline-sample.json']),predicate=lambda p:'delta_pct' in json.loads(p.stdout)))
+    C('F2','bench 12 задач',lambda: expect(run('multi_cli.bench',[ROOT/'benchmark/bench-tasks-sample.json']),predicate=lambda p:json.loads(p.stdout)['passed']==json.loads(p.stdout)['tasks']>=10))
+    C('F3','bench baseline',lambda: expect(run('multi_cli.bench',[ROOT/'benchmark/bench-tasks-sample.json','--baseline',ROOT/'benchmark/bench-baseline-sample.json']),predicate=lambda p:'delta_pct' in json.loads(p.stdout)))
     C('F4','bench missing',lambda: expect(run('multi_cli.bench',[tmp/'no.json']),2))
     C('F5','hook disabled',lambda: expect(run('multi_cli.hooks',['post'],stdin='{}',env={'MULTI_CLI_HOOKS':'0'}),predicate=lambda p:not p.stdout))
     C('F6','hook enabled',lambda: expect(run('multi_cli.hooks',['post'],stdin=json.dumps({'tool_input':{'command':'git status'},'tool_response':{'stdout':'original tool output','stderr':'','exitCode':0}}),env={'MULTI_CLI_HOOKS':'1'}),predicate=lambda p:json.loads(p.stdout)['hook']=='multi-cli'))
@@ -231,7 +231,7 @@ with tempfile.TemporaryDirectory(prefix='multi-cli-smoke-') as tmp:
                '- F6 передаёт готовый tool_response в post-хук; отсутствие повторного исполнения проверяется отдельно в H01 и регрессионных тестах.',
                '- A13 проверяет исходное требование применения даты к произвольной команде: неподдерживаемая команда сейчас отклоняется до запуска (fail-closed), поэтому пункт остаётся FAIL. A14 и ряд E проверяют только успешный запуск, а не семантику атрибута или качество view; для E22–E24 нет соответствующих утилит в текущем окружении.',
                '- Bench использует синтетические задачи и baseline; он не подтверждает parity, качество реальных сценариев или эффект сжатия.', '']
-    (ROOT/'plan/09-reference-report.md').write_text('\n'.join(report),encoding='utf8')
+    (ROOT/'benchmark/audits/09-reference-report.md').write_text('\n'.join(report),encoding='utf8')
     print(counts)
     for n,title,status,detail in results:
         if status != 'PASS': print(n,status,title,detail)

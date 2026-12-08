@@ -1,0 +1,138 @@
+# 10. Тесты и контроль качества
+
+Домен: каталог `tests/`, настройки в `pyproject.toml`, ratchet-харнесс.
+
+## 1. Конфигурация pytest (`pyproject.toml`)
+
+```toml
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q --cov=multi_cli --cov-report=term-missing --cov-fail-under=100"
+
+[tool.coverage.run]
+branch = true
+source = ["multi_cli"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+```
+
+То есть штатный прогон требует **100% покрытия ветвей** (`--cov-fail-under=100`).
+Быстрый прогон без покрытия: `pytest -q --no-cov`.
+
+## 2. Изоляция (`tests/conftest.py`)
+
+Автофикстура `_isolated_tmp` для каждого теста:
+
+- `MULTI_CLI_RESULTS` → `tmp_path/spill`; `MULTI_CLI_CONFIG` →
+  `tmp_path/no-config.json`; `chdir` в `tmp_path`;
+- сброс кешей `config`, `hints`, `plugins` до и после.
+
+Иные фикстуры: `cfg_factory` (создать конфиг), `sample_tree` (дерево Python-файлов
+для поиска).
+
+## 3. Тестовые файлы (23 модуля)
+
+| Файл | Что покрывает |
+|------|----------------|
+| `test_cli.py` | `parse_argv`, emit, `fail`, truncate/tail |
+| `test_config.py` | приоритет конфигов, `deep_merge`, `load_settings` |
+| `test_hints.py` | источники hints, `hint/error_hint/info_hint` |
+| `test_errlog.py` | журнал ошибок, приватная запись |
+| `test_store.py` | spill, имена id, локи, снапшоты, cleanup |
+| `test_search.py` | backend-ы, дерево, лимиты, фильтры, даты, count/files |
+| `test_rerank.py` | токенизация, BM25, `score_stats` |
+| `test_exec.py` | батч, чтения, expand, detail, таймауты |
+| `test_exec_plugins.py` | интеграция exec↔плагины |
+| `test_plugins.py` | движок: pre/post, line-ops, state-machine, безопасность |
+| `test_git_plugins.py` | git-манифесты и lockfile-сводка |
+| `test_build_ops.py` | build/pkg/gh/docker |
+| `test_lifecycle_plugins.py` | жизненный цикл обработки |
+| `test_grep_compat.py` | grep-совместимость аргументов |
+| `test_strict_filter_matrix.py` | матрица строгого фильтра для встроенных плагинов |
+| `test_error_sidecars_matrix.py` | матрица errors-sidecar для error-плагинов |
+| `test_integrity_regressions.py` | регрессии целостности (крупнейший набор) |
+| `test_security_regressions.py` | безопасность (маркеры, секреты, symlink) |
+| `test_advanced.py` | продвинутые случаи |
+| `test_ratchet.py` | ratchet-сэмплы + golden-тесты манифестов + fact-recall |
+| `test_bench_ab.py` | A/B-бенч, гейты parity |
+| `test_benchmark_diagnostics.py` | классификатор pytest-parity, отдельный отчёт |
+| `test_hooks_bench.py` | хуки и bench, покрытие `main_entry` |
+
+## 4. Ratchet-харнесс (`tests/test_ratchet.py`)
+
+### 4.1 Сэмплы (`tests/samples/<name>/`)
+
+Каждый каталог: `input.txt` и `baseline.json`. Пример `baseline.json`:
+
+```json
+{"cmd": "git status", "max_view_bytes": 4000, "expect_view": true,
+ "must_contain": ["src/module_0.py"], "must_not_contain": [],
+ "must_stderr_contain": [], "check_fact_recall": true}
+```
+
+`run_sample` вызывает `plugins.process` на row, собранном из `input.txt`, и
+проверяет:
+
+- `plugin` (если задан в baseline) совпадает с `processing.plugin`;
+- `expect_view` — view обязателен; `max_view_bytes` — размер view не вырос;
+- `must_contain` — строки/факты есть в view **или** в errors-sidecar;
+- `must_not_contain` — отсутствуют в view;
+- `must_stderr_contain` — присутствуют в исходном stderr;
+- `check_fact_recall` — ни одна критическая строка не потеряна (view или sidecar).
+
+Каталогов сэмплов — 64 (`tests/samples/*`), покрывают все домены плагинов и
+наборы шума/ANSI/critical.
+
+### 4.2 Golden-тесты манифестов
+
+`test_manifest_golden_tests` исполняет `tests:` из каждого манифеста: `input` →
+`expected` присутствует в view; проверяет, что диспетчеризация попала в нужный
+плагин. `ran > 0` защищает от «пустого» прохода.
+
+### 4.3 Fact-recall
+
+- `test_fact_recall_helper` — `_critical.missing_critical`.
+- `test_fact_recall_on_samples` — для сэмплов с `check_fact_recall` проверяет
+  `_critical.missing_critical_with_sidecar`.
+- `tests/fact_recall.py` — CLI-обёртка (`python -m tests.fact_recall ORIGIN [VIEW]
+  --stderr FILE --sidecar FILE --success`), rc 0/1/2.
+
+## 5. Реестр плагинов
+
+`tests/ratchet_known_plugins.json` — список **51** имени плагинов. Используется
+для контроля, что набор встроенных манифестов не «съехал» молча (паритет с
+`load_manifests()`).
+
+## 6. Матричные тесты
+
+- `test_strict_filter_matrix.py` — проверяет строгий фильтр для встроенных
+  вызываемых плагинов при разных источниках фильтра, успехе/ошибке и форсированном
+  fail-open.
+- `test_error_sidecars_matrix.py` — матрица errors-sidecar для встроенных
+  test/lint/build/pkg-плагинов и CLI-dedup (пустой sidecar, режимы, raw bypass,
+  ошибки I/O как исключения).
+
+## 7. Известное расхождение среды
+
+На Python 3.14 тест
+`tests/test_plugins.py::test_json_detection_rejects_excessive_parser_nesting_without_crashing`
+падает: `json.loads` в 3.14 принимает вложенность 3000, тогда как тест ожидает
+`is_json=False` (на целевых версиях `>=3.10` парсер поднимает `RecursionError`,
+который `_generic.is_json` ловит). Это расхождение среды, а не документации.
+
+## Как проверить по коду
+
+```bash
+# полный прогон без покрытия (быстро)
+PYTHONPATH=$PWD python3 -m pytest -q --no-cov
+# один домен
+PYTHONPATH=$PWD python3 -m pytest -q --no-cov tests/test_ratchet.py
+# golden + ratchet
+PYTHONPATH=$PWD python3 -m pytest -q --no-cov tests/test_ratchet.py -k "manifest or ratchet"
+# покрытие (как в CI)
+PYTHONPATH=$PWD python3 -m pytest -q
+PYTHONPATH=$PWD python3 -c "import json;print(len(json.load(open('tests/ratchet_known_plugins.json'))))"
+ls tests/samples | wc -l
+```

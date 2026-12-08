@@ -59,9 +59,13 @@ with tempfile.TemporaryDirectory(prefix='multi-grep-matrix-') as d:
                             if ':' in line and line.split(':',1)[0].isdigit():
                                 number,txt=line.split(':',1); expected.append((int(number),txt))
                             else:
-                                # Some GNU grep versions emit an unnumbered empty
-                                # line for -w -x -o. Preserve it in the comparison.
-                                expected.append((None,line))
+                                # GNU grep 3.12 emits one extra unnumbered empty
+                                # line per match for regex -w -x -o. It carries no
+                                # line number, cannot be represented as a record,
+                                # and rg does not produce it, so it is a backend
+                                # artifact rather than an expected result.
+                                if line:
+                                    expected.append((None,line))
                         got=[(r['line'],r['match']) for r in rr]
                     ok=actual.returncode==ref.returncode and got==expected
                     detail='' if ok else f'grep rc={ref.returncode}, result={expected!r}; multi rc={actual.returncode}, result={got!r}'
@@ -82,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix='multi-grep-matrix-') as d:
         passed=sum(x[3]=='PASS' for x in part)
         lines.append(f'\n**{backend}:** PASS {passed}, FAIL {len(part)-passed}, всего {len(part)}.')
     if not rg: lines.append('\n**rg:** SKIP — программа не найдена.')
-    (ROOT/'plan/13-grep-matrix.md').write_text('\n'.join(lines)+'\n',encoding='utf8')
+    (ROOT/'benchmark/audits/13-grep-matrix.md').write_text('\n'.join(lines)+'\n',encoding='utf8')
     for backend,_ in backends:
         part=[x for x in outcomes if x[0]==backend]; passed=sum(x[3]=='PASS' for x in part)
         print(backend,'PASS',passed,'FAIL',len(part)-passed)

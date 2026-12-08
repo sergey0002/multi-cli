@@ -44,13 +44,13 @@ def test_representative_diagnostic_uses_separate_report_and_strict_gates(tmp_pat
     scripts.mkdir()
     for name in ('bench_representative.py', 'benchmark_diagnostics.py'):
         shutil.copy2(repo / 'scripts' / name, scripts / name)
-    (tmp_path / 'plan').mkdir()
+    (tmp_path / 'benchmark').mkdir()
     env = {**os.environ, 'PYTHONPATH': str(repo)}
     p = subprocess.run([sys.executable, str(scripts / 'bench_representative.py'),
                         '--runs', '1', '--diagnose-pytest-parity'],
                        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=45)
-    report = json.loads((tmp_path / 'plan' / '15-benchmark-diagnostic-pytest.json').read_text())
-    assert not (tmp_path / 'plan' / '15-benchmark-report.json').exists()
+    report = json.loads((tmp_path / 'benchmark' / '15-benchmark-diagnostic-pytest.json').read_text())
+    assert not (tmp_path / 'benchmark' / '15-benchmark-report.json').exists()
     assert report['trials'] == 13 and report['tool_calls'] == 26
     assert p.returncode == (0 if report['passed'] == report['trials'] else 1)
     for item in report['pytest_parity_diagnostics']:

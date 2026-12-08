@@ -301,7 +301,7 @@ with tempfile.TemporaryDirectory(prefix='multi-deep-') as d:
         out.append(f'| {code} | {safe(name)} | {status} | {safe(detail)} |')
     out += ['',f"Итого: {len(cases)}; PASS {stats['PASS']}, FAIL {stats['FAIL']}.",
             '', 'Прежнее ожидание D04 требовало маркер «ещё» во view при фильтре без совпадений, что противоречит строгому фильтру formats §11. Теперь D04 проверяет пустой view и полноту sidecar; D38 проверяет отдельный лимит, а I07 — лимит без фильтра. Это изменение ожидания, а не доказательство общего лимита для всех сочетаний.', '', 'Результаты не означают, что все комбинации флагов, среды и версии внешних инструментов исчерпаны.', '']
-    (ROOT/'plan/12-deep-audit.md').write_text('\n'.join(out),encoding='utf8')
+    (ROOT/'benchmark/audits/12-deep-audit.md').write_text('\n'.join(out),encoding='utf8')
     print(stats)
     for code,name,status,detail in cases:
         if status=='FAIL': print(code,name,detail)

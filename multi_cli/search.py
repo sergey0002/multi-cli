@@ -40,7 +40,7 @@ Grep-совместимость: -e PATTERN, -i, -w, -F, -x, -n(no-op), -c, -l, 
   --whole-line, --count, --files-with-matches, --only-matching,
   --invert-match, --recursive. Частичная совместимость: Rust regex в rg,
   grep -E в fallback; smart-case и лимиты, а -h показывает help.
-  Это не GNU grep: подробности и известные ограничения в plan/09-reference.md.
+  Это не GNU grep: подробности и известные ограничения в doc/state/13-reference-cases.md.
 Exit: 0 есть совпадения, 1 нет совпадений, 2 ошибка аргументов или нет rg/grep.
 """
 
@@ -48,7 +48,7 @@ DEFAULT_MAX_PER_FILE = 5
 DEFAULT_MAX_TOTAL = 100
 DEFAULT_TRUNCATE = 300
 
-# --- grep-совместимость (plan/09) ---
+# --- grep-совместимость ---
 # короткие флаги со значением → длинный флаг спеки
 _SHORT_VALUE = {"e": "--pattern", "A": "--after-context",
                 "B": "--before-context", "C": "--context"}
@@ -736,7 +736,7 @@ def _main(argv: list[str]) -> int:
         "--filter": {"type": "str", "default": ""},
         "--since": {"type": "str", "default": ""},
         "--until": {"type": "str", "default": ""},
-        # grep-совместимость (plan/09)
+        # grep-совместимость
         "--ignore-case": {"type": "flag"},
         "--word-regexp": {"type": "flag"},
         "--fixed-strings": {"type": "flag"},

@@ -15,7 +15,8 @@
 | [`02-competitors/`](02-competitors/) | Детальный файл по каждому конкуренту/подходу (24 карточки, включая новые **agentgrep** и **code-context-engine**): плюсы, минусы, технологии, доказательства + сводная сравнительная таблица; **декабрь 2026 — в карточки вплетён разбор кода** (20 репозиториев, раздел «Кодовый разбор») |
 | [`03-gaps-and-recommendations.md`](03-gaps-and-recommendations.md) | Недоработки multi-cli и рекомендации по внедрению лучших технологий |
 | [`04-plugins-architecture-review.md`](04-plugins-architecture-review.md) | Ревью идеи плагинов (per-command interceptors, parent/child, hint/default): вердикт 8.5/10, 7 корректировок, целевая структура `multi_cli/plugins/` |
-| [`05-rivals-code-study.md`](05-rivals-code-study.md) | **Разбор кода 8 конкурентов** (token-saver, rtk, headroom, agentgrep, paritok, tokenslim, sqz, computalis): установлено в песочнице, разобраны архитектуры; сводная таблица 28 лучших решений → plan/ |
+| [`05-rivals-code-study.md`](05-rivals-code-study.md) | **Разбор кода 8 конкурентов** (token-saver, rtk, headroom, agentgrep, paritok, tokenslim, sqz, computalis): установлено в песочнице, разобраны архитектуры; сводная таблица 28 лучших решений → doc/plan и benchmark/ |
+| [`06-plugin-candidates.md`](06-plugin-candidates.md) | **Кандидаты в плагины:** текущее покрытие (51 манифест) vs частота команд агентов и покрытие конкурентов; Tier A/B/C с функционалом view, список «не добавлять», требования к движку (E1–E6) и правила приёмки |
 
 ## Ключевые выводы (TL;DR)
 

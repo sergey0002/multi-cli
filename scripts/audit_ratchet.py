@@ -73,7 +73,7 @@ def main() -> int:
     qualified=sum(any(sample['qualifies'] for sample in stats[name]['samples']) for name in concrete)
     lines += ['',f'Плагинов: {len(concrete)}; с ratchet sample: {covered}; с golden: {golden}; с проходным sample: {qualified}.',
               'Возврат 0 требует наличия golden и проходного sample у каждого плагина, но и это не доказывает качество на других входах.','']
-    (ROOT/'plan/16-ratchet-inventory.md').write_text('\n'.join(lines))
+    (ROOT/'benchmark/16-ratchet-inventory.md').write_text('\n'.join(lines))
     print(f'plugins={len(concrete)} with_samples={covered} with_golden={golden} qualifying={qualified}')
     return 0 if golden == len(concrete) and qualified == len(concrete) else 1
 
