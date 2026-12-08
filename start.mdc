@@ -1,6 +1,6 @@
 ---
 description: "Пакетные вызовы multi-cli: multi-exec (команды, чтения, expand, symbols), multi-search (паттерны, дерево, BM25), multi-bench и хуки — полный справочник флагов, ключей конфига и форматов."
-alwaysApply: false
+alwaysApply: true
 ---
 
 # Пакетные вызовы (multi-cli)
