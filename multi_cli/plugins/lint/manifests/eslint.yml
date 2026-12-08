@@ -5,6 +5,7 @@ line_ops:
   group_by: "^(\\S+\\.[cm]?[jt]sx?)"
   truncate_line_at: 300
 hint: "фикс: eslint --fix; правило: eslint --rule"
+hint_ok: "lint clean — do NOT read stdout/view."
 
 tests:
   - name: retains important output

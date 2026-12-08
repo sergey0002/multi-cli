@@ -716,7 +716,38 @@ def _write_matches_to_file(shown: list[dict], path: str) -> dict:
     }
 
 
-def _main(argv: list[str]) -> int:
+def _baseline_bytes(matches: list[dict]) -> int:
+    """Размер «голого» вывода grep для всех совпадений (file:line:text)."""
+    total = 0
+    for m in matches:
+        total += len(f"{m.get('file', '')}:{m.get('line', '')}:{m.get('match', '')}") + 1
+        for key in ("ctx_before", "ctx_after"):
+            for line in m.get(key) or []:
+                text = line.get("text") if isinstance(line, dict) else line
+                total += len(str(text)) + 1
+    return total
+
+
+def _publish_note(stats: dict | None, mode: str, matches: list[dict],
+                  meta: dict | None = None) -> None:
+    """Заполнить stats публикации: baseline — реконструированный вывод grep."""
+    if stats is None:
+        return
+    stats["mode"] = mode
+    stats["bytes_baseline"] = _baseline_bytes(matches)
+    stats["matches_total"] = len(matches)
+    stats["baseline_kind"] = "reconstructed_grep"
+    if meta is not None:
+        stats["matches_shown"] = int(meta.get("shown", 0) or 0)
+        stats["files"] = int(meta.get("files", 0) or 0)
+        stats["truncated"] = bool(meta.get("truncated"))
+        for key in ("matches_file", "overflow_file"):
+            entry = meta.get(key)
+            if isinstance(entry, dict):
+                stats[f"{key}_bytes"] = int(entry.get("bytes", 0) or 0)
+
+
+def _main(argv: list[str], stats: dict | None = None) -> int:
     spec = {
         "--root": {"type": "str", "default": ""},
         "--pattern": {"type": "str", "multi": True},
@@ -974,6 +1005,10 @@ def _main(argv: list[str]) -> int:
             # selected lines above and candidate/emitted fragments below.
             filter_info.update({"output_matched": 0, "output_total": 0})
 
+    if stats is not None:
+        stats.update({"root": root, "patterns": len(patterns),
+                      "filter": bool(filter_expr)})
+
     if values["--count"] and not values["--files-with-matches"]:
         try:
             files = _count_files(root, includes, tuple(values["--exclude"]),
@@ -1014,7 +1049,8 @@ def _main(argv: list[str]) -> int:
             meta["hint"] += "; полная сводка в results_file.path"
         if filter_info is not None:
             meta["filter"] = filter_info
-        cli_mod.emit_jsonl(rows, meta, max_output)
+        _publish_note(stats, "count", matches, meta)
+        cli_mod.emit_jsonl(rows, meta, max_output, stats=stats)
         return 0 if total else 1
 
     if not matches:
@@ -1032,6 +1068,9 @@ def _main(argv: list[str]) -> int:
             meta["filter"] = filter_info
         out = json.dumps({"_meta": meta}, ensure_ascii=False)
         sys.stdout.write(out + "\n")
+        _publish_note(stats, "empty", [], meta)
+        if stats is not None:
+            stats["bytes_emitted"] = len(out) + 1
         return 1
 
     # grep -c: счётчики по файлам; grep -l: только имена файлов
@@ -1055,7 +1094,8 @@ def _main(argv: list[str]) -> int:
             meta["hint"] += "; полный список в results_file.path"
         if filter_info is not None:
             meta["filter"] = filter_info
-        cli_mod.emit_jsonl(rows, meta, max_output)
+        _publish_note(stats, "files-with-matches", matches, meta)
+        cli_mod.emit_jsonl(rows, meta, max_output, stats=stats)
         return 0  # matches exist even if the output budget hides every row
 
     if values["--only-matching"]:
@@ -1098,7 +1138,8 @@ def _main(argv: list[str]) -> int:
                     "hint": "selected lines contain no non-empty substrings"}
             if filter_info is not None:
                 meta["filter"] = filter_info
-            cli_mod.emit_jsonl([], meta, max_output)
+            _publish_note(stats, "only-matching", matches, meta)
+            cli_mod.emit_jsonl([], meta, max_output, stats=stats)
             return 0
 
     rank_mode = "none" if filter_expr else values["--rank"]
@@ -1137,7 +1178,8 @@ def _main(argv: list[str]) -> int:
                 meta["filter"] = filter_info
             if limit_stats.get("filter_truncated"):
                 meta["filter_truncated"] = limit_stats["filter_truncated"]
-            cli_mod.emit_jsonl([], meta, max_output)
+            _publish_note(stats, "strict-limits", ranked, meta)
+            cli_mod.emit_jsonl([], meta, max_output, stats=stats)
             return 0
 
     # flat-режим: плоский список inline (старое поведение)
@@ -1175,7 +1217,8 @@ def _main(argv: list[str]) -> int:
             stats = rerank.score_stats(shown)
             if stats:
                 meta["scores"] = stats
-        cli_mod.emit_jsonl(list(shown), meta, max_output)
+        _publish_note(stats, "flat", ranked, meta)
+        cli_mod.emit_jsonl(list(shown), meta, max_output, stats=stats)
         # Matches exist even when display limits or strict filtering suppress
         # every inline row; the complete results are in matches_file.
         return 0
@@ -1224,14 +1267,19 @@ def _main(argv: list[str]) -> int:
         if stats:
             meta["scores"] = stats
 
-    return cli_mod.emit_jsonl([], meta, max_output)
+    _publish_note(stats, "tree", ranked, meta)
+    return cli_mod.emit_jsonl([], meta, max_output, stats=stats)
 
 
 def main(argv: list[str]) -> int:
+    stats: dict = {}
     try:
-        return _main(argv)
+        rc = _main(argv, stats)
     except OSError as exc:
-        return cli_mod.fail(f"search I/O: {exc}", tool="search")
+        rc = cli_mod.fail(f"search I/O: {exc}", tool="search")
+    from .plugins import _metrics
+    _metrics.record_search(stats, rc)
+    return rc
 
 
 def _default_output(requested: str, kind: str) -> str:

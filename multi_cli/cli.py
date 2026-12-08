@@ -82,12 +82,13 @@ def _jsonl_prefix(rows: list[dict], max_output: int) -> tuple[list[str], bool]:
 
 
 def emit_jsonl(rows: list[dict], meta: dict, max_output: int,
-               keep_defaults: bool = True) -> int:
+               keep_defaults: bool = True, stats: dict | None = None) -> int:
     """Печатает строки + _meta как JSON-Lines.
 
     Если суммарный размер > max_output, обрезает с пометкой truncated:true.
     `keep_defaults=False` не публикует пустой hint и `truncated: false`.
     Возвращает exit code: 0 если нет failed, 1 если есть failed, 2 если пусто.
+    `stats` (если передан) заполняется фактическими байтами публикации.
     """
     shown, truncated_all = _jsonl_prefix(rows, max_output)
     meta = dict(meta)
@@ -103,8 +104,13 @@ def emit_jsonl(rows: list[dict], meta: dict, max_output: int,
 
     out_lines = list(shown)
     out_lines.append(json.dumps({"_meta": meta}, ensure_ascii=False))
-    sys.stdout.write("\n".join(out_lines) + "\n")
+    payload = "\n".join(out_lines) + "\n"
+    sys.stdout.write(payload)
     sys.stdout.flush()
+    if stats is not None:
+        stats["bytes_emitted"] = len(payload)
+        stats["rows_published"] = len(shown)
+        stats["truncated"] = bool(meta.get("truncated"))
 
     if not rows and "tree" not in meta and "output" not in meta:
         return EXIT_ARGS
@@ -157,7 +163,8 @@ def tail_lines(text: str, n: int, line_trunc: int) -> str:
 
 
 def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
-                      keep_defaults: bool = True) -> int:
+                      keep_defaults: bool = True,
+                      stats: dict | None = None) -> int:
     """Emit valid ASCII JSONL within a hard byte cap; whole rows remain atomic.
 
     On truncation retain complete head/tail rows when possible and always emit
@@ -177,6 +184,7 @@ def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
             full_meta.pop("hint", None)
     lines = [encode(row) for row in rows]
     footer = encode({"_meta": full_meta})
+    published = len(rows)
     if sum(map(len, lines)) + len(footer) <= max_bytes:
         output = "".join(lines) + footer
     else:
@@ -226,6 +234,11 @@ def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
         if "omitted" in summary:
             summary["omitted"] = len(rows) - len(selected)
         output = "".join(lines[i] for i in sorted(selected)) + compact + encode({"_meta": summary})
+        published = len(selected) + (1 if compact else 0)
     sys.stdout.write(output)
     sys.stdout.flush()
+    if stats is not None:
+        stats["bytes_emitted"] = len(output)
+        stats["rows_published"] = published
+        stats["truncated"] = published < len(rows)
     return EXIT_FAIL if meta.get("failed", 0) else EXIT_OK

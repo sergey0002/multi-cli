@@ -9,6 +9,7 @@ line_ops:
   remove_lines: ["^\\s*$", "^PASS "]
   truncate_line_at: 300
 hint: "паттерн: jest -t <name>; watch: jest --watch"
+hint_ok: "tests passed — do NOT read stdout/view; nothing to inspect."
 
 tests:
   - name: failure retains expectation

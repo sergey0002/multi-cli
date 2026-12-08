@@ -1,4 +1,5 @@
 """C7: хуки (opt-in) + multi-bench."""
+import datetime
 import io
 import json
 from pathlib import Path
@@ -72,7 +73,7 @@ class TestHooksEnabled:
         monkeypatch.setenv("MULTI_CLI_RESULTS", str(tmp_path / "res"))
         _stdin(monkeypatch, {"tool_input": {"command": "tail -f log"}})
         assert hooks.pre() == 0
-        log = tmp_path / "res" / "errors.log"
+        log = tmp_path / "res" / datetime.date.today().isoformat() / "errors.log"
         assert log.exists() and "pre_deny" in log.read_text()
 
     def test_pre_not_enabled_no_log(self, monkeypatch, tmp_path):
@@ -80,7 +81,7 @@ class TestHooksEnabled:
         monkeypatch.setenv("MULTI_CLI_RESULTS", str(tmp_path / "res"))
         _stdin(monkeypatch, {"tool_input": {"command": "tail -f log"}})
         assert hooks.pre() == 0
-        assert not (tmp_path / "res" / "errors.log").exists()
+        assert not (tmp_path / "res" / datetime.date.today().isoformat() / "errors.log").exists()
 
     def test_post_fail_open(self, monkeypatch, capsys):
         monkeypatch.setenv("MULTI_CLI_HOOKS", "1")

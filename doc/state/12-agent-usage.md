@@ -46,7 +46,15 @@
   прогонами, чтобы сохранить предыдущие файлы.
 - Каждый `--cmd` запускается в отдельном Bash-процессе. После ошибки одной позиции
   пачка продолжает выполнение. Если следующей команде нужен успех предыдущей,
-  передай цепочку одним `--cmd`, например `'id=verify :: npm ci && npm test'`.
+  передай цепочку одним `--cmd`, например `'id=verify :: npm ci && npm test'`, либо
+  используй гейты (только `sequential`): `--require 'ID=DEP[,DEP]'` не запускает
+  `ID`, пока `DEP` не `ok` (позиция получает `status=skipped`, `skipped_by`,
+  `skipped_reason`), а `--stop-on-error` прекращает запуск остальных после первой
+  не-`ok`. Критерий по выводу — `--expect 'ID=текст'` / `--expect-re 'ID=regex'`:
+  провал переводит строку в `status=error` с `expect_failed`, `exit` не меняется.
+  Те же правила в `--input` — ключи элемента `require`, `expect`, `expect_re`.
+  Неизвестный id, самозависимость, обратный порядок, пустое значение и битый regex
+  отклоняются до запуска (rc 2).
 - **Для тестов через `multi-exec` всегда явно указывай `--timeout SEC` больше
   стандартных 60 секунд.** Для точечных тестов ориентир `120`, для полного
   прогона `300` и выше; подбирай значение с запасом. Лимит применяется к каждому
@@ -68,11 +76,14 @@
 ## 5. Как читать результаты
 
 `multi-exec` выдаёт JSON Lines по завершении пачки. Проверь `_meta` и `status`
-(`ok`, `error`, `timeout`) каждого шага. Читай нужное по `stdout.path`,
+(`ok`, `error`, `timeout`, `skipped`) каждого шага. Читай нужное по `stdout.path`,
 `stderr.path` или `read.path`; при ошибке начни со `stderr.tail`, если он есть.
 У тестов отчёт об ошибках часто попадает в `stdout.path`. Флаг `_meta.truncated`
 означает, что в сводку вошли не все строки результатов. Повторяй только упавшие
-`id`.
+`id`. При `status=skipped` позиция не запускалась — смотри `skipped_by` и
+`skipped_reason` (`requirement` / `stop_on_error`) и `_meta.skipped`; при
+`expect_failed` вывод не содержал ожидаемого признака, а `exit` остаётся реальным
+кодом процесса.
 
 `multi-search` по умолчанию возвращает дерево в `_meta.tree`. Детали доступны по
 `_meta.matches_file.path`, а если список файлов в папке сокращён — по
@@ -80,12 +91,40 @@
 Для короткого плоского списка используй `--flat` с `--max-per-file` и
 `--max-total`. Код `1` означает отсутствие совпадений.
 
+Вывод `multi-exec` по умолчанию — «signal-only» (compact, `row.schema=3`): служебных
+полей (`sha256`, `based_on`, `ratio`, `applied`, `plugin`, эхо `--filter/--attr/--since`,
+`_meta.plugins`) в нём нет, пути относительные от рабочего каталога, каналы ≤200 B
+приходят как `{"text": ...}` (spill при этом есть, `--expand ID` работает), `ms`
+публикуется только для медленных команд (≥ `row.ms_threshold_ms`, дефолт 500 мс),
+`errors` — только при `count > 0`, `hint` — только при провале или дубле. Строка
+`_meta` — терминатор батча и есть всегда; `truncated`, `failed`, `timeout`,
+`raw_tokens`, `ms` появляются только при ненулевых значениях. Полный формат со
+всеми служебными полями — `--row full` (или `MULTI_CLI_ROW=full`); нужен для
+отладки и сверки целостности, не для повседневного чтения.
+
 Вывод команд и успешные срезы сохраняются в `cli-results/` относительно рабочего
 каталога или в `MULTI_CLI_RESULTS`. Хвосты, обрезку строк, срок хранения и лимит
 JSON настраивай в `multi-cli.json` или через `MULTI_CLI_CONFIG`. `--truncate`
 относится к `multi-search`.
 
-## 6. Примеры
+## 6. Как проверить, что пакетность окупается
+
+Экономия измеряется по метрикам, а не по ощущениям:
+
+- `bash ./multi-metrics.sh --session current` — сводка по текущей сессии агента:
+  `calls_saved` (сколько вызовов инструмента сэкономлено), `net_saved` и
+  `net_saved_pct` (токены контекста: сырые каналы против опубликованного JSON),
+  `tokens_view_saved` (view против raw), `tokens_cached` (spill-дедуп),
+  `rows_negative` (строки, где обёртка дороже сырого вывода).
+- `--session all`, `--day/--since/--until`, `--source exec|search|hook|bench|expand`,
+  `--by plugin|state|batch|session|source` — срезы; `--output FILE` — полный список
+  записей.
+- Смотри на `_meta.completeness`: `partial: true` означает, что часть метрик
+  потеряна (занятый лок журнала, усечение периода), и цифры неполные.
+- `tokens_saved` в метриках строк — это только «view против raw»; общая экономия
+  контекста — `net_saved`.
+
+## 7. Примеры
 
 ```bash
 bash ./multi-search.sh --root multi_cli --include '*.py' \
@@ -100,6 +139,8 @@ bash ./multi-exec.sh \
 
 bash ./multi-exec.sh --timeout 300 \
   --cmd 'id=unit_tests :: python3 -m pytest tests/'
+
+bash ./multi-metrics.sh --session current --by plugin
 ```
 
 ## Как проверить по коду
@@ -107,6 +148,7 @@ bash ./multi-exec.sh --timeout 300 \
 ```bash
 bash ./multi-exec.sh --help
 bash ./multi-search.sh --help
+bash ./multi-metrics.sh --help
 bash ./multi-exec.sh --cmd 'id=a :: ls multi_cli' --cmd 'id=b :: rg -n x multi_cli' --mode parallel | tail -1
 bash ./multi-exec.sh --cmd 'id=c :: sleep 1' --mode parallel; echo "rc=$?"   # parallel denied
 ```

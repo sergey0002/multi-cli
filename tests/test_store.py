@@ -151,3 +151,66 @@ def test_cleanup_does_not_count_or_follow_dated_symlink(tmp_path):
     assert store.cleanup(1, root=root) == 0
     assert link.is_symlink()
     assert (outside / 'retain.stdout').read_text() == 'keep'
+
+
+class TestIdLocks:
+    def test_lock_is_reusable_after_release(self):
+        first = store.acquire_id_lock('reusable')
+        assert store.acquire_id_lock('reusable') is None
+        store.release_id_lock(first)
+        second = store.acquire_id_lock('reusable')
+        assert second is not None
+        store.release_id_lock(second)
+        assert not store._lock_path('reusable').exists()
+
+    def test_release_keeps_lock_file_replaced_by_another_process(self):
+        fd = store.acquire_id_lock('replaced')
+        path = store._lock_path('replaced')
+        path.unlink()
+        path.write_text('new owner')
+        store.release_id_lock(fd)
+        assert path.read_text() == 'new owner'
+        path.unlink()
+
+    def test_acquire_retries_when_lock_file_was_unlinked(self, monkeypatch):
+        real = store._same_inode
+        calls = {'n': 0}
+
+        def flaky(fd, path):
+            calls['n'] += 1
+            return False if calls['n'] == 1 else real(fd, path)
+
+        monkeypatch.setattr(store, '_same_inode', flaky)
+        fd = store.acquire_id_lock('retry')
+        path = store._lock_path('retry')
+        assert fd is not None and calls['n'] == 2
+        assert path.is_file()
+        store.release_id_lock(fd)
+        assert not path.exists()
+
+    def test_cleanup_keeps_held_lock_and_removes_free_one(self):
+        root = store._root()
+        root.mkdir(parents=True, exist_ok=True)
+        held = store.acquire_id_lock('held')
+        try:
+            free = store._lock_path('free')
+            free.parent.mkdir(parents=True, exist_ok=True)
+            free.write_text('')
+            assert store.cleanup(1, root=root) == 0
+            assert store._lock_path('held').is_file()
+            assert not free.exists()
+        finally:
+            store.release_id_lock(held)
+        assert not store._lock_path('held').exists()
+
+    def test_cleanup_does_not_follow_lock_symlink(self, tmp_path):
+        root = store._root()
+        locks = root / '.locks'
+        locks.mkdir(parents=True, exist_ok=True)
+        outside = tmp_path / 'outside.lock'
+        outside.write_text('keep')
+        link = locks / 'link.lock'
+        link.symlink_to(outside)
+        assert store.cleanup(1, root=root) == 0
+        assert link.is_symlink()
+        assert outside.read_text() == 'keep'

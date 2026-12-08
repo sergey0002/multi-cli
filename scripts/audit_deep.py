@@ -127,7 +127,7 @@ with tempfile.TemporaryDirectory(prefix='multi-deep-') as d:
     def d16():
         p=ex(*cmd('rawcheck','echo hello'),config=cfg_default); assert_rc(p)
         r=rows(p)[0]; assert not r.get('view')
-        metric=next((tmp/'spill').glob('*/_metrics.jsonl')).read_text().splitlines()
+        metric=next((tmp/'spill'/'_metrics').glob('*.jsonl')).read_text().splitlines()
         entry=next(json.loads(x) for x in reversed(metric)
                    if json.loads(x).get('id')=='rawcheck' and 'tokens_saved' in json.loads(x))
         assert entry['tokens_saved']==0,f'засчитана экономия при отсутствии view: {entry}'

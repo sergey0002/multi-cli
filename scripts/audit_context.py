@@ -102,6 +102,7 @@ def path_bytes(rows):
 def metrics_summary():
     day = ROOT / "cli-results"
     latest = sorted(p for p in day.glob("*/_metrics.jsonl"))
+    latest += sorted(p for p in (day / "_metrics").glob("*.jsonl"))
     if not latest:
         return None
     records = [json.loads(x) for x in latest[-1].read_text().splitlines() if x.strip()]

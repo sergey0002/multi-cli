@@ -15,7 +15,8 @@ Opt-in интеграция с агентами через PreToolUse/PostToolUs
 - `_extract_cmd(data)` (`hooks.py:26`): `data.tool_input.command` или
   `data.tool_input.cmd` (str), иначе `""`.
 - `pre()` (`hooks.py:37`): читает stdin JSON; при наличии команды логирует
-  deny-причину rewrite (`errlog` kind `pre_deny`). Всегда rc 0; ошибки подавляются.
+  deny-причину rewrite (`errlog` kind `pre_deny`) и пишет метрику `kind=hook`
+  с `event=pre` и `deny_reason`. Всегда rc 0; ошибки подавляются.
 - `post()` (`hooks.py:60`): обрабатывает **уже полученный** `tool_response`, не
   исполняя команду повторно:
   - `response` str → `out=response, err="", exit=None`;
@@ -24,8 +25,11 @@ Opt-in интеграция с агентами через PreToolUse/PostToolUs
     печатает JSON-сводку `{hook,id,cmd,status,exit,plugin,applied,view,errors,groups,hint}`
     (+`filter_error/sidecar_error/source_error` при наличии). В compact-режиме
     (`rowview.compact_enabled`) сводка не публикует `plugin` и `applied`; в
-    `--row full` / `MULTI_CLI_ROW=full` — публикует. Ошибки — fail-open в
-    errlog, всегда rc 0.
+    `--row full` / `MULTI_CLI_ROW=full` — публикует. После публикации пишет
+    метрику `kind=hook` с `event=post` (`bytes_baseline` = stdout+stderr,
+    `bytes_emitted` = байты сводки). Ошибки — fail-open в errlog, всегда rc 0.
+- Идентичность сессии для метрик берётся из payload хука
+  (`session_id`/`sessionId`/`conversation_id`) через `multi_cli.session.detect`.
 - `main(argv)`: `pre`/`post`; иначе Usage и rc 2.
 - Константа `HOOK_TIMEOUT = 5` (`hooks.py:13`) объявлена как заявленный бюджет
   хука (в текущем коде не используется в логике).
@@ -73,6 +77,9 @@ multi-bench tasks.json --ab [--runs N]
 - Baseline: `cost_per_success` должен быть конечным и ≥ 0; в отчёт добавляется
   `baseline_cost_per_success` и `delta_pct`.
 - Валидация задач — до запуска команд.
+- Каждый запуск оставляет метрику `kind=bench` (`mode=tasks|ab`, `tasks`, `runs`,
+  `trials`, `passed`, `tool_calls`, `tokens_raw`, `tokens_used`, `bytes_baseline`,
+  `bytes_emitted`) — пишется после публикации отчёта.
 - rc: `0` — `passed == tasks` (в A/B — `passed == trials`); `1` — есть провалы;
   `2` — ошибка ввода.
 

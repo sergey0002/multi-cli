@@ -47,11 +47,13 @@ def pre(argv: list[str] | None = None) -> int:
         return 0
     try:
         from . import errlog
-        from .plugins import _pre
+        from .plugins import _pre, _metrics
         reason = _pre.deny_reason(cmd)
         if reason:
             errlog.log("hooks", "pre_deny", f"rewrite denied: {reason}",
                        cmd=cmd[:200], reason=reason)
+            _metrics.record_hook("pre", payload=data if isinstance(data, dict) else None,
+                                 deny_reason=reason)
     except Exception:  # хук не должен ломать агента
         pass
     return 0
@@ -112,6 +114,16 @@ def post(argv: list[str] | None = None) -> int:
         except Exception:  # pragma: no cover - хук не должен ломать агента
             pass
         sys.stdout.write(json.dumps(summary, ensure_ascii=False) + "\n")
+        from .plugins import _metrics
+        _metrics.record_hook(
+            "post", cfg=cfg, payload=data if isinstance(data, dict) else None,
+            bytes_baseline=len(out) + len(err),
+            bytes_emitted=len(json.dumps(summary, ensure_ascii=False)) + 1,
+            plugin=(row.get("processing") or {}).get("plugin"),
+            state=(row.get("processing") or {}).get("state"),
+            status=row.get("status"), exit_code=exit_code,
+            view=bool(row.get("view")),
+        )
     except Exception as e:  # fail-open, including invalid/non-object input
         try:
             from . import errlog

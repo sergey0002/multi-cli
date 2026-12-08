@@ -203,7 +203,7 @@ def test_benchmark_rejects_unknown_flags_before_execution(tmp_path,capsys,monkey
 def test_gain_and_metrics_no_view_no_savings(capsys):
     rc,rows=call(capsys,'--gain','--cmd','id=plain :: printf 1234567890123456')
     assert rc==0 and not rows[0].get('view')
-    metrics=[json.loads(x) for x in (store.day_dir()/'_metrics.jsonl').read_text().splitlines()]
+    metrics=[json.loads(x) for x in (store.metrics_path()).read_text().splitlines()]
     engine=[m for m in metrics if 'tokens_saved' in m]
     assert engine[-1]['tokens_saved']==0
     emit=[m for m in metrics if m.get('kind')=='batch']
@@ -1307,7 +1307,7 @@ def test_gain_and_processing_ratio_include_filtered_read(capsys, tmp_path):
     assert _metrics.gain(rows, {})['raw_tokens'] == raw // 4
     assert _metrics.gain(rows, {})['view_tokens'] == view // 4
     assert _metrics.aggregate(rows)['read']['tokens_est'] == raw // 4
-    records = [json.loads(line) for line in (store.day_dir() / '_metrics.jsonl').read_text().splitlines()]
+    records = [json.loads(line) for line in (store.metrics_path()).read_text().splitlines()]
     engine = [r for r in records if 'tokens_saved' in r]
     assert engine[-1]['tokens_saved'] == raw // 4 - view // 4
 

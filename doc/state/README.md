@@ -28,7 +28,7 @@ Python и внешние `rg`/`grep`/`bash`.
 | `multi-search`: backend-ы, grep-совместимость, дерево, BM25 | [04-search.md](04-search.md) | `search.py`, `rerank.py` |
 | Движок плагинов: dispatch, pre, post, страховки | [05-plugin-engine.md](05-plugin-engine.md) | `plugins/_engine.py`, `_dispatch.py`, `_manifest.py`, `_pre.py`, `_generic.py`, `_lineops.py`, `_state.py`, `_critical.py`, `_git.py` |
 | Каталог плагинов (51 манифест) | [06-plugin-catalog.md](06-plugin-catalog.md) | `plugins/*/manifests/*.yml` |
-| Spill-хранилище, дедуп, метрики | [07-storage-dedup-metrics.md](07-storage-dedup-metrics.md) | `store.py`, `plugins/_dedup.py`, `plugins/_metrics.py` |
+| Spill-хранилище, дедуп, метрики, сессия, `multi-metrics` | [07-storage-dedup-metrics.md](07-storage-dedup-metrics.md) | `store.py`, `plugins/_dedup.py`, `plugins/_metrics.py`, `session.py`, `metrics.py` |
 | Символы файла, BM25-реранкер | [08-symbols-rerank.md](08-symbols-rerank.md) | `symbols.py`, `rerank.py` |
 | Хуки агентов, бенчмарк | [09-hooks-bench.md](09-hooks-bench.md) | `hooks.py`, `bench.py`, `bench_ab.py`, `bench_validation.py`, `hooks/*.sh`, `scripts/` |
 | Тесты, ratchet, покрытие | [10-testing-quality.md](10-testing-quality.md) | `tests/`, `pyproject.toml` |
@@ -58,12 +58,14 @@ PYTHONPATH=$PWD python3 -c "from multi_cli.plugins import load_manifests; \
   print(len(load_manifests()))"                         # 51 манифест
 PYTHONPATH=$PWD python3 -m multi_cli.exec --help        # USAGE multi-exec, rc 0
 PYTHONPATH=$PWD python3 -m multi_cli.search --help      # USAGE multi-search, rc 0
+PYTHONPATH=$PWD python3 -m multi_cli.metrics --help     # USAGE multi-metrics, rc 0
 ```
 
-Известное расхождение среды (не дефект документации): тест
+Известное расхождение среды: тест
 `tests/test_plugins.py::test_json_detection_rejects_excessive_parser_nesting_without_crashing`
-падает на Python 3.14, где `json.loads` глубже принимает вложенность, чем ожидает
-тест; на целевой среде проекта (`requires-python >=3.10`) он проходит.
+падал на Python 3.14, где `json.loads` принимал вложенность глубже ожидаемой;
+исправлено явным пределом глубины `_generic.MAX_JSON_DEPTH` (см.
+`tests/test_generic_json.py`).
 
 ## Соглашения обозначений
 

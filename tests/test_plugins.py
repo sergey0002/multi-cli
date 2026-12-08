@@ -664,16 +664,16 @@ class TestMetrics:
 
     def test_append_metric_writes(self):
         _metrics.append_metric({"id": "x", "tokens_est": 5})
-        p = store.day_dir() / "_metrics.jsonl"
+        p = store.metrics_path()
         rec = json.loads(p.read_text().splitlines()[-1])
         assert rec["id"] == "x" and "ts" in rec
 
     def test_append_metric_oserror_silent(self, monkeypatch):
         monkeypatch.setenv("MULTI_CLI_RESULTS", str(
             Path(__file__).parent / "no-such-parent" / "f"))
-        # день-каталог создать нельзя (по пути файл?) — молча пропускаем
-        monkeypatch.setattr(store, "day_dir",
-                            lambda *a, **k: Path("/proc/nonexistent/x"))
+        # каталог метрик создать нельзя — молча пропускаем
+        monkeypatch.setattr(store, "metrics_path",
+                            lambda *a, **k: Path("/proc/nonexistent/x.jsonl"))
         _metrics.append_metric({"id": "y"})   # не должно упасть
 
     def test_aggregate(self):
@@ -755,6 +755,39 @@ class TestEngine:
         assert "noise1" not in text and "real line" in text
         assert out["view"]["format"] == "table"
         assert "demo-cat --help" in out["hint"]
+
+    def test_manifest_hint_ok_wins_on_success(self, manifest_dir):
+        write_manifest(manifest_dir, "a", BASIC.replace(
+            'hint: "try demo-cat --help"',
+            'hint: "try demo-cat --help"\n'
+            'hint_ok: "clean — do NOT read stdout/view"'))
+        reset_cache()
+        out = process(make_row("g3ok", "real line\n", cmd="demo-cat x"), {})
+        assert "do NOT read stdout/view" in out["hint"]
+        assert "demo-cat --help" not in out["hint"]
+
+    def test_manifest_hint_used_on_failure(self, manifest_dir):
+        write_manifest(manifest_dir, "a", BASIC.replace(
+            'hint: "try demo-cat --help"',
+            'hint: "try demo-cat --help"\n'
+            'hint_ok: "clean — do NOT read stdout/view"'))
+        reset_cache()
+        out = process(make_row("g3fail", "boom\n", cmd="demo-cat x", exit_=1), {})
+        assert "demo-cat --help" in out["hint"]
+        assert "do NOT read stdout/view" not in out["hint"]
+
+    def test_manifest_hint_skipped_on_dispatch_error(self, manifest_dir,
+                                                     monkeypatch):
+        from multi_cli.plugins import _engine
+        write_manifest(manifest_dir, "a", BASIC)
+        reset_cache()
+
+        def boom(*args, **kwargs):
+            raise RuntimeError("dispatch down")
+
+        monkeypatch.setattr(_engine._dispatch, "match_manifest", boom)
+        out = process(make_row("g3boom", "real line\n", cmd="demo-cat x"), {})
+        assert "hint" not in out
 
     def test_min_input_length(self):
         row = make_row("g4", "short\n")
@@ -995,7 +1028,7 @@ match: {argv_prefix: [demo-attrs]}
         assert out["processing"]["state"] == "failed_fail_open"
         assert "fail_open" in out["processing"]["applied"]
         assert "view" not in out
-        log = (store._root() / "errors.log").read_text()
+        log = (store.day_dir() / "errors.log").read_text()
         assert "fail_open" in log and "RuntimeError" in log
 
     def test_settings_scalar_override(self):

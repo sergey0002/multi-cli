@@ -12,6 +12,7 @@ line_ops:
                  "^(platform|rootdir|collected|plugins|configfile|metadata):"]
   truncate_line_at: 300
 hint: "re-run: pytest -k <name>; full: stdout.path; короткий трейс: pytest --tb=short"
+hint_ok: "tests passed — do NOT read stdout/view; nothing to inspect. Re-run only after code changes."
 tests:
   - name: keeps failures section
     input: "....F..\n\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n\n= 1 failed in 0.1s =\n"

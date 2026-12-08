@@ -43,7 +43,7 @@ skip_covered = false
 | `test_store.py` | spill, имена id, локи, снапшоты, cleanup |
 | `test_search.py` | backend-ы, дерево, лимиты, фильтры, даты, count/files |
 | `test_rerank.py` | токенизация, BM25, `score_stats` |
-| `test_exec.py` | батч, чтения, expand, detail, таймауты |
+| `test_exec.py` | батч, чтения, expand, detail, таймауты, гейты (`TestGateHelpers`, `TestRowText`, `TestApplyExpect`, `TestGatesMain`) |
 | `test_exec_plugins.py` | интеграция exec↔плагины |
 | `test_plugins.py` | движок: pre/post, line-ops, state-machine, безопасность |
 | `test_git_plugins.py` | git-манифесты и lockfile-сводка |
@@ -60,9 +60,14 @@ skip_covered = false
 | `test_benchmark_diagnostics.py` | классификатор pytest-parity, отдельный отчёт |
 | `test_hooks_bench.py` | хуки и bench, покрытие `main_entry` |
 | `test_rowview.py` | проекция вывода: путевые дропы, структурные правила, `keep`, inline, relative paths, emit-метрики, compact vs full на CLI |
+| `test_session.py` | детекция агента/сессии: env-матрица, payload хука, pid-fallback, `unknown` |
+| `test_metrics_record.py` | запись метрик всех источников (exec cmd/read/dedup/raw/expand/symbols, search, hooks, bench), отключение метрик, `batch_id` |
+| `test_metrics_report.py` | чтение метрик (новый и легаси-путь, битые строки), `summarize`, `group_by`, полнота, CLI `multi-metrics` |
+| `test_store_locks.py` | стабилизация inode лока, `release_id_lock`, `_sweep_locks` |
+| `test_generic_json.py` | границы `is_json`: предел вложенности, строки, фрагменты, константы |
 
 Дополнительно: `scripts/audit_context.py [--full]` — воспроизводимый замер
-объёма вывода (байты/токены, разбивка по полям, сводка `_metrics.jsonl`);
+объёма вывода (байты/токены, разбивка по полям, сводка метрик);
 `scripts/audit_deep.py`, `scripts/smoke_reference.py`, `scripts/audit_commands.py`,
 `scripts/audit_integrations.py` работают в полном режиме (`MULTI_CLI_ROW=full`),
 так как проверяют служебные поля row.

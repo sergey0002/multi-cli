@@ -100,12 +100,13 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `economics` | `{"tiers": {}}` | ставки $ для `--gain` |
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
 | `dedup` | `{"enabled": True, "range_refs": True, "ttl_hours": 0.5}` | дедуп |
+| `metrics` | `{"enabled": True, "keep_days": 30}` | запись метрик в `<root>/_metrics/` и их удержание (не зависит от `keep_days` spill) |
 | `max_output_tokens` | 0 | 0 — выключено; иначе cap = tokens*4 байт |
 | `treegroup` | `{max_levels:4,max_nodes:20,max_lines:3,max_pattern_len:512}` | параметры механизма `treegroup` (`multi_cli/plugins/_treegroup.py`); уровни задаются манифестом (`treegroup.levels`) или `--attr treegroup.N` |
 | `row` | `{compact: True, drop: [...], keep: []}` | проекция row/_meta на выходе (`multi_cli/rowview.py`): служебные поля скрываются; `compact: False` — полный row |
 
 Поставляемый `multi-cli.json` содержит подмножество (8 ключей), остальные берутся
-из дефолтов. Всего `DEFAULT_CONFIG` — 26 ключей.
+из дефолтов. Всего `DEFAULT_CONFIG` — 27 ключей.
 
 ### 2.2.1 `row` — проекция вывода «signal-only» (`rowview.py`)
 
@@ -134,9 +135,11 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
   `keep_line_counts` (int-счётчики `lines`; range-списки дублей сохраняются),
   `dup_channels_minimal` (у дубля только `dup_of` + range-`lines`),
   `errors_only_when_found` (`errors` только при `count > 0`),
-  `row_hint_only_on_failure` (`hint` строки только при `status != ok`; у дублей
-  сохраняется), `bytes_with_text` (`bytes` рядом с inline-`text`),
-  `success_hint` (`_meta.hint` только при провалах),
+  `row_hint_only_on_failure` (дефолт `false` — `hint` строки публикуется и при
+  `status=ok`; при `true` остаётся только при `status != ok`, у дублей сохраняется),
+  `bytes_with_text` (`bytes` рядом с inline-`text`),
+  `success_hint` (дефолт `true` — `_meta.hint` публикуется и при успехе; при
+  `false` — только при провалах),
   `meta_only_nonzero` (`_meta.failed/timeout` только при >0),
   `truncated_only_when_true`, `raw_tokens_only_when_nonzero`.
   Дополнительно всегда: пустой `processing` и пустые `*_text`/`preview` не
@@ -159,11 +162,16 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 - Некорректный `row` (не объект, не-bool флаги, `drop`/`keep` не массив непустых
   строк, `inline_max_bytes`/`ms_threshold_ms` не неотрицательный int, `schema` не
   int) → rc 2 до запуска позиций.
-- Emit-метрики (`_metrics.append_emit_metrics(rows, published, meta_bytes)`)
-  пишут в `_metrics.jsonl` записи `kind=emit` (по строке) и `kind=batch`:
-  `tokens_baseline` (сырые каналы), `tokens_emitted` (опубликованный JSON, в
-  батче — включая `_meta`), `net_saved` (может быть отрицательным).
-  `tokens_saved` в записях движка остаётся метрикой «view против raw».
+- Emit-метрики (`_metrics.append_emit_metrics(rows, published, meta_bytes, cfg,
+  emitted_bytes, output_truncated)`) пишут в `<root>/_metrics/YYYY-MM-DD.jsonl`
+  записи `kind=emit` (по строке) и `kind=batch`: `tokens_baseline` (сырые каналы),
+  `tokens_emitted` (опубликованный JSON, в батче — включая `_meta`; при
+  `emitted_bytes` — фактически записанные байты), `net_saved` (может быть
+  отрицательным), `output_truncated`. Вызываются **после** публикации вывода.
+  `tokens_saved` в row-записи остаётся метрикой «view против raw».
+- Полный набор записей (row/expand/symbols/search/hook/bench) и чтение —
+  [07-storage-dedup-metrics.md](07-storage-dedup-metrics.md);
+  отчёт — `multi-metrics`.
 - Замер: `python3 scripts/audit_context.py [--full]`.
 
 ### 2.3 `load_config(force)` и `load_settings(force)`
@@ -195,12 +203,13 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 ## 4. `errlog.py` — журнал ошибок обёртки
 
 - Путь (`_log_path`, `errlog.py:15`): `MULTI_CLI_ERROR_LOG` → иначе
-  `<MULTI_CLI_RESULTS|./cli-results>/errors.log`.
+  `<MULTI_CLI_RESULTS|./cli-results>/YYYY-MM-DD/errors.log`.
 - `log(tool, kind, message, **fields)` пишет JSON-Lines через
   `store.append_private` (0600, без следования symlink, ограниченный flock).
 - Запись: `{ts (UTC ISO), tool, kind, message, ...fields}`.
 - Ошибки записи молча игнорируются (`except OSError: pass`).
-- Журнал переживает `cleanup` датированных каталогов (лежит в корне `cli-results/`).
+- Журнал лежит в датированном каталоге и удаляется вместе с ним по `keep_days`
+  (`cleanup`); явный `MULTI_CLI_ERROR_LOG` не ротируется.
 
 ## Как проверить по коду
 

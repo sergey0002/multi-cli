@@ -19,7 +19,9 @@
   3. never-worse/ratio-gate — view публикуется только при экономии ≥
      `ratio_gate` (0.9), кроме явных исключений;
   4. golden-ratchet — `tests/test_ratchet.py` + сэмплы;
-  5. метрики — `_meta.plugins`, `_meta.gain`, `_metrics.jsonl`.
+  5. метрики — `_meta.plugins`, `_meta.gain`, файлы
+     `cli-results/_metrics/YYYY-MM-DD.jsonl` и отчёт `multi-metrics`
+     ([07-storage-dedup-metrics.md](07-storage-dedup-metrics.md)).
 - **Справочная информация для агента** — `hints.yml` + политика пакетных
   вызовов [12-agent-usage.md](12-agent-usage.md).
 - **Полный вывод всегда достижим:** spill-пути, `--expand`, `--raw`,

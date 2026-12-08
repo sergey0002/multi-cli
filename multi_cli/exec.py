@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 from . import cli as cli_mod
@@ -21,6 +22,7 @@ from . import config
 from . import errlog
 from . import hints
 from . import rowview
+from . import session as session_mod
 from . import store
 
 
@@ -32,7 +34,13 @@ PARALLEL_ALLOW = re.compile(
 
 # Ключи cfg, не влияющие на содержимое view: исключаются из контекста дедупа,
 # чтобы смена проекции вывода не инвалидировала найденные дубли.
-_DEDUP_CFG_EXCLUDE = ("_validated_reads", "row", "_row", "_detail")
+_DEDUP_CFG_EXCLUDE = ("_validated_reads", "row", "_row", "_detail",
+                      "_batch_id", "_session")
+
+
+def _identity_cfg() -> dict:
+    """Идентичность прогона для метрик (standalone-режимы без общего cfg)."""
+    return {"_batch_id": uuid.uuid4().hex, "_session": session_mod.detect()}
 
 USAGE = """\
 Usage: multi-exec [--input FILE] [--cmd "id=X :: command"]...
@@ -286,8 +294,24 @@ def _with_id_lock(id_: str, spec: str, cfg: dict, run) -> dict:
         store.release_id_lock(fd)
 
 
+def _line_count(text: str) -> int:
+    """Число строк канала (пустой канал — 0)."""
+    if not text:
+        return 0
+    return text.count("\n") + (0 if text.endswith("\n") else 1)
+
+
+def _raw_plugins_enabled(cfg: dict) -> bool:
+    """raw.plugins=true: --raw обходит rewrite/дедуп, но оставляет пост-обработку."""
+    raw = cfg.get("raw")
+    return bool(isinstance(raw, dict) and raw.get("plugins"))
+
+
 def _run_cmd(id_: str, cmd: str, cfg: dict) -> dict:
-    return _with_id_lock(id_, cmd, cfg, _run_cmd_locked)
+    row = _with_id_lock(id_, cmd, cfg, _run_cmd_locked)
+    from .plugins import _metrics
+    _metrics.record_row(row, cfg, source="cmd")
+    return row
 
 
 def _snapshot_duplicate(dup: dict | None, body: bytes, channel: str) -> dict | None:
@@ -337,6 +361,7 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
     truncate_line = cfg.get("truncate_line", 300)
     tail_err = cfg.get("tail_lines_error", 5)
     tail_ok = cfg.get("tail_lines_ok", 0)
+    tail_threshold = cfg.get("tail_lines_threshold", 3)
     timed_out = False
     output_incomplete = False
 
@@ -477,7 +502,7 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
         if cfg.get("_until"):
             row["attrs"]["until"] = cfg["_until"]
 
-    if not cfg.get("_raw"):
+    if not cfg.get("_raw") or _raw_plugins_enabled(cfg):
         row = plugins.process(row, cfg)
         row.pop("_mc_processed", None)
     else:
@@ -500,8 +525,13 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
         row["hint"] = (row.get("hint", "") + " " + diagnostic_hint).strip()
     if status in ("error", "timeout") and err.strip():
         stderr_meta["tail"] = cli_mod.tail_lines(err, tail_err, truncate_line)
-    if status == "ok" and tail_ok > 0 and out.strip():
-        stdout_meta["tail"] = cli_mod.tail_lines(out, tail_ok, truncate_line)
+    if status == "ok" and tail_ok > 0:
+        # tail_lines_threshold: хвост публикуется только для каналов длиннее
+        # порога (короткий вывод и так виден целиком).
+        if out.strip() and _line_count(out) > tail_threshold:
+            stdout_meta["tail"] = cli_mod.tail_lines(out, tail_ok, truncate_line)
+        if err.strip() and _line_count(err) > tail_threshold:
+            stderr_meta["tail"] = cli_mod.tail_lines(err, tail_ok, truncate_line)
 
     return row
 
@@ -513,7 +543,10 @@ def _dedup_lookup_secret(text: str) -> bool:
 
 
 def _run_read(id_: str, spec: str, cfg: dict) -> dict:
-    return _with_id_lock(id_, spec, cfg, _run_read_locked)
+    row = _with_id_lock(id_, spec, cfg, _run_read_locked)
+    from .plugins import _metrics
+    _metrics.record_row(row, cfg, source="read")
+    return row
 
 
 def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
@@ -605,7 +638,7 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
             "symbols": symbol_meta,
         }
         from . import plugins
-        if cfg.get("_raw"):
+        if cfg.get("_raw") and not _raw_plugins_enabled(cfg):
             row["processing"] = {"plugin": "read", "applied": ["raw_bypass"],
                                  "defaults_used": False, "ratio": 1.0, "state": "raw_bypass"}
         else:
@@ -696,7 +729,7 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
         row["content_hash"] = "sha256:" + hashlib.sha256(raw).hexdigest()
 
     from . import plugins
-    if cfg.get("_raw"):
+    if cfg.get("_raw") and not _raw_plugins_enabled(cfg):
         row["processing"] = {"plugin": "read", "applied": ["raw_bypass"],
                              "defaults_used": False, "ratio": 1.0, "state": "raw_bypass"}
     else:
@@ -834,7 +867,7 @@ def _run_parallel(items: list[tuple[str, str, str]],
         return list(pool.map(_one, items))
 
 
-def _symbols_cmd(path: str) -> int:
+def _symbols_cmd(path: str, stats: dict | None = None) -> int:
     """--symbols FILE: оглавление символов (C6.4, детерминированные regex)."""
     from . import symbols as sym
     rows, meta = sym.scan(path)
@@ -844,12 +877,12 @@ def _symbols_cmd(path: str) -> int:
             hint="file missing or not readable",
             tool="exec",
         )
-    rc = cli_mod.emit_jsonl(rows, meta, 500000)
+    rc = cli_mod.emit_jsonl(rows, meta, 500000, stats=stats)
     return 0 if not rows else rc
 
 
 def _expand_id(id_: str, view: bool = False, raw_bytes: bool = False,
-               group: int | None = None) -> int:
+               group: int | None = None, stats: dict | None = None) -> int:
     """Read one ID under the same advisory lock as its cooperating writers."""
     if raw_bytes and not hasattr(sys.stdout, "buffer"):
         return cli_mod.fail("binary stdout is unavailable", tool="exec")
@@ -861,13 +894,14 @@ def _expand_id(id_: str, view: bool = False, raw_bytes: bool = False,
         return cli_mod.fail(f"id is already in use: {id_}", tool="exec")
     try:
         if group is not None:
-            return _expand_group_locked(id_, group)
-        return _expand_id_locked(id_, view, raw_bytes)
+            return _expand_group_locked(id_, group, stats)
+        return _expand_id_locked(id_, view, raw_bytes, stats)
     finally:
         store.release_id_lock(fd)
 
 
-def _expand_group_locked(id_: str, group: int) -> int:
+def _expand_group_locked(id_: str, group: int,
+                         stats: dict | None = None) -> int:
     """Развернуть узел treegroup: байтовый диапазон проверенного источника."""
     d = store.day_dir()
     safe = store.storage_id(id_)
@@ -910,18 +944,25 @@ def _expand_group_locked(id_: str, group: int) -> int:
     sys.stdout.flush()
     sys.stdout.buffer.write(raw[start:end])
     sys.stdout.buffer.flush()
+    if stats is not None:
+        stats["bytes_emitted"] = end - start
+        stats["channel"] = "groups"
     return 0
 
 
-def _expand_id_locked(id_: str, view: bool, raw_bytes: bool) -> int:
+def _expand_id_locked(id_: str, view: bool, raw_bytes: bool,
+                      stats: dict | None = None) -> int:
     """Развернуть полный канал, либо view; проверять hash dedup-ссылки."""
-    def emit(raw: bytes) -> None:
+    def emit(raw: bytes, channel: str) -> None:
         if raw_bytes:
             sys.stdout.flush()
             sys.stdout.buffer.write(raw)
             sys.stdout.buffer.flush()
         else:
             sys.stdout.write(raw.decode("utf-8", errors="replace"))
+        if stats is not None:
+            stats["bytes_emitted"] = len(raw)
+            stats["channel"] = channel
 
     d = store.day_dir()
     safe = store.storage_id(id_)
@@ -944,7 +985,7 @@ def _expand_id_locked(id_: str, view: bool, raw_bytes: bool) -> int:
                     raw = store.object_path(view_sha).read_bytes()
                     if hashlib.sha256(raw).hexdigest() != view_sha:
                         raise ValueError("corrupt view snapshot")
-                emit(raw)
+                emit(raw, "view" if view else channel)
                 return 0
             # Legacy refs fingerprint only the body, not the view. A matching
             # body cannot authenticate a view that may have been overwritten.
@@ -958,7 +999,7 @@ def _expand_id_locked(id_: str, view: bool, raw_bytes: bool) -> int:
                 raw = original.read_bytes()
                 if hashlib.sha256(raw).hexdigest() != ref["sha256"]:
                     raise ValueError("stale reference")
-                emit(raw)
+                emit(raw, channel)
                 return 0
             finally:
                 store.release_id_lock(source_fd)
@@ -968,7 +1009,7 @@ def _expand_id_locked(id_: str, view: bool, raw_bytes: bool) -> int:
         for suffix in (("view",) if view else ("stdout", "read", "binary", "errors")):
             p = d / f"{safe}.{suffix}"
             if p.is_file():
-                emit(p.read_bytes())
+                emit(p.read_bytes(), suffix)
                 return 0
     return cli_mod.fail(
         f"no spill for id={id_}",
@@ -1140,7 +1181,13 @@ def main(argv: list[str]) -> int:
                 hint="multi-exec --symbols FILE",
                 tool="exec",
             )
-        return _symbols_cmd(values["--symbols"])
+        from .plugins import _metrics as _mt
+        _stats: dict = {}
+        _rc = _symbols_cmd(values["--symbols"], stats=_stats)
+        _mt.record_expand(values["--symbols"], "symbols",
+                          int(_stats.get("bytes_emitted", 0) or 0),
+                          cfg=_identity_cfg(), kind="symbols")
+        return _rc
 
     if values["--expand"]:
         if values["--cmd"] or values["--read"] or values["--input"]:
@@ -1149,10 +1196,18 @@ def main(argv: list[str]) -> int:
                 hint="run batch first, then --expand ID",
                 tool="exec",
             )
+        from .plugins import _metrics as _mt
+        _stats = {}
         # Expansion returns the exact saved bytes by default. --text is an
         # explicit opt-in to replacement decoding for text-only consumers.
-        return _expand_id(values["--expand"], view=values["--view"],
-                          raw_bytes=not values["--text"], group=group)
+        _rc = _expand_id(values["--expand"], view=values["--view"],
+                         raw_bytes=not values["--text"], group=group,
+                         stats=_stats)
+        _mt.record_expand(values["--expand"],
+                          str(_stats.get("channel", "unknown")),
+                          int(_stats.get("bytes_emitted", 0) or 0),
+                          view=values["--view"], cfg=_identity_cfg())
+        return _rc
 
     if values["--view"]:
         return cli_mod.fail("--view requires --expand", hint="multi-exec --expand ID --view", tool="exec")
@@ -1165,6 +1220,18 @@ def main(argv: list[str]) -> int:
         return cli_mod.fail("plugins must be an object", tool="exec")
     if cfg.get("filter") is not None and not isinstance(cfg["filter"], str):
         return cli_mod.fail("filter must be a string", tool="exec")
+    raw_settings = cfg.get("raw")
+    if raw_settings is not None and (
+            not isinstance(raw_settings, dict)
+            or not isinstance(raw_settings.get("plugins", False), bool)):
+        return cli_mod.fail("raw must be an object with a boolean plugins key",
+                            tool="exec")
+    if "info_messages" in cfg and not isinstance(cfg["info_messages"], bool):
+        return cli_mod.fail("info_messages must be a boolean", tool="exec")
+    tail_threshold = cfg.get("tail_lines_threshold", 3)
+    if type(tail_threshold) is not int or tail_threshold < 0:
+        return cli_mod.fail("tail_lines_threshold must be a nonnegative integer",
+                            tool="exec")
     row_error = rowview.validate(cfg)
     if row_error:
         return cli_mod.fail(row_error, tool="exec")
@@ -1337,6 +1404,12 @@ def main(argv: list[str]) -> int:
         store.cleanup(cfg.get("keep_days", 1))
     except Exception:
         pass
+    try:
+        store.cleanup_metrics(int((cfg.get("metrics") or {}).get("keep_days", 30)))
+    except Exception:
+        pass
+    cfg["_batch_id"] = uuid.uuid4().hex
+    cfg["_session"] = session_mod.detect()
 
     results: list[dict] = []
     if mode == "parallel" and len(items) > 1:
@@ -1398,9 +1471,6 @@ def main(argv: list[str]) -> int:
     if failed == 0:
         hint = hints.hint("exec", "hint_success",
                           ok=ok_count, total=len(results))
-        tip = hints.info_hint("view_file")
-        if tip:
-            hint = f"{hint} {tip}"
     elif timo == failed:
         # все падения — таймауты → совет удвоить таймаут
         first = next((r for r in results if r.get("timeout")), results[0])
@@ -1413,6 +1483,11 @@ def main(argv: list[str]) -> int:
     else:
         hint = hints.hint("exec", "hint_partial",
                           ok=ok_count, failed=failed, total=len(results))
+    if failed:
+        # Подсказка про чтение файлов нужна только когда есть что читать.
+        tip = hints.info_hint("view_file")
+        if tip:
+            hint = f"{hint} {tip}"
 
     from .plugins import _metrics as _mt
 
@@ -1445,15 +1520,25 @@ def main(argv: list[str]) -> int:
         meta["gain"].update(_mt.emitted_gain(results, published))
     meta = rowview.project_meta(meta, cfg)
     meta_bytes = len(json.dumps(meta, ensure_ascii=False))
-    _mt.append_emit_metrics(results, published, meta_bytes)
     keep_defaults = not rowview.compact_enabled(cfg)
+    publish_stats: dict = {}
     if mot:
-        return cli_mod.emit_budget_jsonl(published, meta, cfg["max_output"],
-                                         keep_defaults=keep_defaults)
-    return cli_mod.emit_jsonl(
-        published, meta, cfg.get("max_output", 500000),
-        keep_defaults=keep_defaults,
+        rc = cli_mod.emit_budget_jsonl(published, meta, cfg["max_output"],
+                                       keep_defaults=keep_defaults,
+                                       stats=publish_stats)
+    else:
+        rc = cli_mod.emit_jsonl(
+            published, meta, cfg.get("max_output", 500000),
+            keep_defaults=keep_defaults, stats=publish_stats,
+        )
+    # Метрики пишутся после публикации: emitted — это фактически записанные
+    # байты, а не размер строк до обрезки по max_output/max_output_tokens.
+    _mt.append_emit_metrics(
+        results, published, meta_bytes, cfg=cfg,
+        emitted_bytes=int(publish_stats.get("bytes_emitted", 0) or 0),
+        output_truncated=bool(publish_stats.get("truncated")),
     )
+    return rc
 
 
 def main_entry():

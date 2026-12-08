@@ -129,7 +129,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--stop-on-error` | flag | fail-fast: после первой не-`ok` позиции остальные получают `status=skipped` |
 | `--expect "ID=text"` | str, повторяемый | вывод позиции обязан содержать подстроку, иначе `status=error` + `expect_failed` |
 | `--expect-re "ID=regex"` | str, повторяемый | вывод позиции обязан совпасть с regex (`re.search`), иначе `status=error` + `expect_failed` |
-| `--raw` | flag | обход движка: без rewrite и без view, только сырой spill |
+| `--raw` | flag | обход движка: без rewrite и без view, только сырой spill; при `raw.plugins: true` пост-обработка плагинов остаётся включённой |
 | `--lossless` | flag | отключить lossy-стадии (явный `--filter` всё равно действует) |
 | `--detail` | `meta` \| `preview` \| `full` | объём inline-вывода |
 | `--gain` | flag | добавить `_meta.gain` (сэкономленные токены/деньги) |
@@ -198,7 +198,7 @@ multi-exec \
 |------|-------|
 | `status` | `ok` (exit 0), `error` (exit ≠ 0 или провал `--expect`), `timeout` (убита по таймауту, exit 124), `skipped` (не запускалась: `--require`/`--stop-on-error`) |
 | `cmd` / `cmd_executed` | исходная команда и фактически исполненная (после rewrite плагина) |
-| `stdout` / `stderr` / `read` | `{path, bytes, lines, sha256}`; `tail` — при ошибке/таймауте (stderr) или при `tail_lines_ok > 0` (stdout); `path` может быть `null` при дедупе |
+| `stdout` / `stderr` / `read` | `{path, bytes, lines, sha256}`; `tail` — при ошибке/таймауте (stderr) или при `tail_lines_ok > 0` и числе строк канала больше `tail_lines_threshold` (stdout и stderr при успехе); `path` может быть `null` при дедупе |
 | `processing` | `plugin`, `applied[]`, `defaults_used`, `ratio` (view/raw), `state` |
 | `view` | сжатый текст: `{path, bytes, lines, sha256, based_on, plugin, format, applied}` |
 | `errors` | `{count, file}` — sidecar критических строк (повторы как `строка ×N`) |
@@ -206,7 +206,7 @@ multi-exec \
 | `expect_failed` | при провале `--expect`/`--expect-re`: `[{kind: text|regex, expr}]` |
 | `output_incomplete` | неполный захват вывода при таймауте |
 | `filter_expr`, `attrs`, `content_hash`, `source_error`, `filter_error`, `sidecar_error` | диагностика фильтра, атрибутов и целостности |
-| `hint` | подсказка по конкретной строке (например, следующее окно чтения) |
+| `hint` | подсказка по конкретной строке (например, следующее окно чтения); при `status=ok` — `hint_ok` плагина («зелёный прогон, читать вывод не нужно») |
 
 Состояния `processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
 
@@ -374,7 +374,7 @@ generic → манифест/фильтр → preview → safe-list → recovery
 
 Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `python -m pytest` → `test/pytest-module` (wildcard `*`). `extends` выполняет deep-merge дочернего манифеста поверх родителя.
 
-Схема манифеста: `name`, `match.argv_prefix`, `extends`, `inject`, `defaults`, `env`, `line_ops`, `state_machine`, `chain`, `on_empty`, `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `view.format`, `hint`, `tests` (golden), а также переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`.
+Схема манифеста: `name`, `match.argv_prefix`, `extends`, `inject`, `defaults`, `env`, `line_ops`, `state_machine`, `chain`, `on_empty`, `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `view.format`, `hint` (любой исход), `hint_ok` (только зелёный прогон: `status=ok`, `exit=0`, без таймаута и без critical-строк в errors-sidecar; при наличии заменяет `hint` на успехе), `tests` (golden), а также переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`.
 
 ---
 
@@ -383,10 +383,10 @@ generic → манифест/фильтр → preview → safe-list → recovery
 - Корень spill: `MULTI_CLI_RESULTS` или `./cli-results/`; структура `<root>/YYYY-MM-DD/<id>.<channel>`.
 - Каналы: `stdout`, `stderr`, `read`, `binary`, `view`, `errors`, `ref`.
 - Запись атомарна (mkstemp + `os.replace`), без следования symlink; возвращается `{path, bytes, lines, sha256}` (терминальный LF не считается отдельной строкой).
-- Локи: `<root>/.locks/<sha256(id)>.lock`, `flock(LOCK_EX|LOCK_NB)`; занятый id → отказ (в том числе для `--expand`). Локи не защищают от посторонних процессов и зависят от поддержки ФС.
+- Локи: `<root>/.locks/<sha256(id)>.lock`, `flock(LOCK_EX|LOCK_NB)`; занятый id → отказ (в том числе для `--expand`). Локи не защищают от посторонних процессов и зависят от поддержки ФС. Файл удаляется при освобождении под удерживаемым flock, а после `flock` сверяется inode (файл, удалённый конкурентом, не считается захваченным); `cleanup` подчищает свободные локи.
 - Снапшоты дедупа: content-addressed `<day>/.objects/<sha256>`.
-- Приватные журналы (`errors.log`, `_dedup.jsonl`, `_metrics.jsonl`) создаются с правами 0600, не следуют symlink, отклоняют hardlink/FIFO; advisory-блокировка ждёт до 0,25 с, после чего запись пропускается.
-- `cleanup(keep_days)` в начале `multi-exec` удаляет датированные каталоги старше `keep_days` (best-effort, symlink пропускаются).
+- Приватные журналы (`<day>/errors.log`, `<day>/_dedup.jsonl`, `_metrics/YYYY-MM-DD.jsonl`) создаются с правами 0600, не следуют symlink, отклоняют hardlink/FIFO; advisory-блокировка ждёт до 0,25 с, после чего запись пропускается.
+- `cleanup(keep_days)` в начале `multi-exec` удаляет датированные каталоги старше `keep_days` и свободные лок-файлы (best-effort, symlink пропускаются).
 
 **Дедуп.** Идентичный stdout дня при совпадении команды и настроек и пустом stderr → `{dup_of, sha256, bytes, path: null}`, `state="skipped_duplicate"`, подсказка «same output as id=…». Повторный срез `--read` → `{dup_of, lines:[from,to], path: null}`. Индекс — `<day>/_dedup.jsonl`, TTL `dedup.ttl_hours` (0.5 ч; 0 — бессрочно). Не индексируются и не переиспользуются: секреты, `--raw`, активные фильтры/атрибуты/даты. Целостность снапшотов проверяется при раскрытии; внешнее изменение/удаление объектов и повторное использование id дубля не защищены.
 
@@ -404,6 +404,7 @@ generic → манифест/фильтр → preview → safe-list → recovery
 |------|-------------|-----------|
 | `tail_lines_error` | 5 | строк stderr в `tail` при ошибке |
 | `tail_lines_ok` | 0 | строк stdout в `tail` при успехе (0 — не показывать) |
+| `tail_lines_threshold` | 3 | при успехе хвост публикуется только если строк в канале больше порога (для stdout и stderr) |
 | `keep_days` | 1 | сколько дней хранить spill |
 | `truncate_line` | 300 | обрезка строки в хвосте (маркер `...[cut]`) |
 | `timeout` | 60 | таймаут на команду, сек |
@@ -422,6 +423,8 @@ generic → манифест/фильтр → preview → safe-list → recovery
 | `json_compact` | true | компактизация JSON |
 | `noise_lines` | 3 regex | строки-шум (`npm WARN`, `added N packages`, пустая) |
 | `plugins` | `{}` | per-plugin overrides |
+| `raw.plugins` | `false` | `true` — `--raw` не отключает пост-обработку плагинов (rewrite и дедуп по-прежнему обходятся) |
+| `info_messages` | `false` | `true` — не прятать success-диагностику в errors-sidecar (`_meta.hint`/`row.hint` при успехе публикуются и без этой опции) |
 | `economics` | `{"tiers": {}}` | ставки для `--gain` |
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
 | `dedup` | `{"enabled": true, "range_refs": true, "ttl_hours": 0.5}` | дедуп |
@@ -431,8 +434,9 @@ generic → манифест/фильтр → preview → safe-list → recovery
 
 ## Подсказки и журнал ошибок
 
-- Каждый вывод содержит `_meta.hint` — сжатую agent-facing подсказку: на успехе — как смотреть файлы, при ошибке — `stderr.tail`/`stderr.path` и повтор только упавших id, при таймауте — удвоить `--timeout`, при пустом поиске — что попробовать. Ошибки аргументов возвращают `{error, hint}` с перечнем допустимых флагов. Тексты — `multi_cli/hints.yml` (override: `MULTI_CLI_HINTS` → `./hints.yml`).
-- Ошибки уровня обёртки пишутся в `cli-results/errors.log` (JSON-Lines, переживает cleanup): `usage_error`, `timeout`, `read_error`, `no_matches`, `pre_deny`, `fail_open`. Журнал может содержать команды и секреты — записи не редактируются.
+- Каждый вывод содержит `_meta.hint` — сжатую agent-facing подсказку: на успехе — «не читать `stdout/stderr/view`, если подсказка строки не просит», при ошибке — `stderr.tail`/`stderr.path`, повтор только упавших id и как смотреть файлы, при таймауте — удвоить `--timeout`, при пустом поиске — что попробовать. Ошибки аргументов возвращают `{error, hint}` с перечнем допустимых флагов. Тексты — `multi_cli/hints.yml` (override: `MULTI_CLI_HINTS` → `./hints.yml`).
+- Подсказки трёхуровневые: обёртка (`multi_cli/hints.yml`), плагин (`hint`/`hint_ok` в `multi_cli/plugins/*/manifests/*.yml`, публикуются на всех путях обработки) и контекстные строки в коде (дубль, следующее окно чтения, `not run`, stderr-диагностика). На успешных строках подсказки публикуются по умолчанию (`row.row_hint_only_on_failure=false`, `row.success_hint=true`).
+- Ошибки уровня обёртки пишутся в `cli-results/YYYY-MM-DD/errors.log` (JSON-Lines, удаляется вместе с каталогом дня по `keep_days`; `MULTI_CLI_ERROR_LOG` задаёт явный путь без ротации): `usage_error`, `timeout`, `read_error`, `no_matches`, `pre_deny`, `fail_open`. Журнал может содержать команды и секреты — записи не редактируются.
 
 ---
 

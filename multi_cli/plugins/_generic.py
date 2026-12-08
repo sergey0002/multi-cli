@@ -72,10 +72,45 @@ def json_compact(text: str, enabled: bool = True) -> str:
 
 
 
+MAX_JSON_DEPTH = 200
+
+
+def _nesting_depth(value: str) -> int:
+    """Максимальная глубина вложенности [] и {} вне строковых литералов."""
+    depth = 0
+    deepest = 0
+    in_string = False
+    escaped = False
+    for ch in value:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch in "[{":
+            depth += 1
+            deepest = max(deepest, depth)
+        elif ch in "]}":
+            depth = max(0, depth - 1)
+    return deepest
+
+
 def is_json(text: str) -> bool:
-    """Recognize a complete JSON value, including scalars, but not fragments."""
+    """Recognize a complete JSON value, including scalars, but not fragments.
+
+    Чрезмерная вложенность отклоняется явно: на актуальных версиях Python
+    json.loads не поднимает RecursionError, и такой вход проходил бы как
+    валидный JSON, раздувая дальнейшую обработку.
+    """
     value = text.strip()
     if not value:
+        return False
+    if _nesting_depth(value) > MAX_JSON_DEPTH:
         return False
     def reject_constant(_value):
         raise ValueError("non-standard JSON constant")

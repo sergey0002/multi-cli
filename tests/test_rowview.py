@@ -137,13 +137,13 @@ def test_errors_only_when_found(tmp_path):
 
 def test_row_hint_only_on_failure(tmp_path):
     ok = rowview.project_row(_row(tmp_path, hint="tip"), {})
-    assert "hint" not in ok
+    assert ok["hint"] == "tip"
     failed = rowview.project_row(
         _row(tmp_path, hint="tip", status="error", exit=2), {})
     assert failed["hint"] == "tip"
-    kept = rowview.project_row(
-        _row(tmp_path, hint="tip"), {"row": {"row_hint_only_on_failure": False}})
-    assert kept["hint"] == "tip"
+    hidden = rowview.project_row(
+        _row(tmp_path, hint="tip"), {"row": {"row_hint_only_on_failure": True}})
+    assert "hint" not in hidden
 
 
 def test_dedup_hint_survives_on_ok_row(tmp_path):
@@ -320,9 +320,10 @@ def test_empty_text_blocks_are_dropped(tmp_path):
 
 def test_meta_drops_zero_and_default_fields():
     out = rowview.project_meta(META, {})
-    assert out == {"total": 1}
+    assert out == {"total": 1, "hint": "ok 1/1"}
     assert rowview.project_meta(META, {"row": {"keep": ["_meta.plugins"]}}) == {
         "total": 1,
+        "hint": "ok 1/1",
         "plugins": {"generic": {"count": 1, "tokens_est": 10, "tokens_saved": 3}},
     }
 
@@ -338,14 +339,18 @@ def test_meta_keeps_failures_and_relativizes_hint(monkeypatch, tmp_path):
 
 
 def test_meta_defaults_can_be_kept():
-    cfg = {"row": {"success_hint": True, "ms_threshold_ms": 0,
+    cfg = {"row": {"success_hint": False, "ms_threshold_ms": 0,
                    "meta_only_nonzero": False,
                    "truncated_only_when_true": False,
                    "raw_tokens_only_when_nonzero": False}}
     out = rowview.project_meta(META, cfg)
-    assert out["hint"] == "ok 1/1" and out["ms"] == 12
+    assert "hint" not in out and out["ms"] == 12
     assert out["failed"] == 0 and out["timeout"] == 0
     assert out["truncated"] is False and out["raw_tokens"] == 0
+
+
+def test_meta_hint_published_on_success():
+    assert rowview.project_meta(dict(META, failed=0), {})["hint"] == "ok 1/1"
 
 
 def test_meta_hint_non_string_is_untouched():
@@ -437,7 +442,7 @@ def test_cli_compact_by_default(capsys):
     rows, meta = _parse_stdout(capsys)
     assert rows[0]["stdout"] == {"text": "hi\n"}
     assert set(rows[0]) == {"id", "cmd", "status", "stdout"}
-    assert meta == {"total": 1}
+    assert set(meta) == {"total", "hint"}
 
 
 def test_cli_row_full_keeps_everything(capsys):
@@ -523,7 +528,7 @@ def test_append_emit_metrics_writes_records(tmp_path, monkeypatch):
     _metrics.append_emit_metrics(
         [{"id": "a", "stdout": {"bytes": 40}}], [{"id": "a"}], 40)
     records = [json.loads(x) for x in
-               (store.day_dir() / "_metrics.jsonl").read_text().splitlines()]
+               (store.metrics_path()).read_text().splitlines()]
     assert [r["kind"] for r in records] == ["emit", "batch"]
     assert records[0]["id"] == "a" and records[1]["rows"] == 1
     assert records[1]["tokens_emitted"] == records[0]["tokens_emitted"] + 10
@@ -535,7 +540,7 @@ def test_append_emit_metrics_ignores_length_mismatch(tmp_path, monkeypatch):
     from multi_cli import store
     monkeypatch.setenv("MULTI_CLI_RESULTS", str(tmp_path / "spill"))
     _metrics.append_emit_metrics([{"id": "a"}], [])
-    assert not (store.day_dir() / "_metrics.jsonl").exists()
+    assert not (store.metrics_path()).exists()
 
 
 def test_emit_keeps_defaults_when_requested(capsys):

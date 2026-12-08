@@ -5,6 +5,7 @@
 - структура: YYYY-MM-DD/<id>.<channel>
 - ВСЕ выводы пишутся в файлы, inline в JSON только метаданные
 - cleanup удаляет каталоги дней старше max_age_days (по имени YYYY-MM-DD)
+  и лок-файлы, которые никто не держит
 """
 import datetime
 import errno
@@ -20,6 +21,9 @@ from pathlib import Path
 
 
 _ID_RE = re.compile(r"[^A-Za-z0-9_\-]")
+
+_LOCK_ATTEMPTS = 5
+_HELD_LOCKS: dict[int, str] = {}
 
 
 def _root() -> Path:
@@ -48,29 +52,96 @@ def storage_id(id_: str) -> str:
     return "~" + hashlib.sha256(id_.encode("utf-8")).hexdigest()
 
 
+def _lock_path(id_: str) -> Path:
+    """Путь лок-файла id: <root>/.locks/<sha256(id)>.lock."""
+    name = hashlib.sha256(id_.encode("utf-8")).hexdigest() + ".lock"
+    return _root() / ".locks" / name
+
+
+def _same_inode(fd: int, path: Path) -> bool:
+    """True, если path всё ещё ссылается на inode открытого fd."""
+    try:
+        return os.fstat(fd).st_ino == os.lstat(path).st_ino
+    except OSError:
+        return False
+
+
 def acquire_id_lock(id_: str) -> int | None:
-    """Nonblocking cross-process lock for one ID. Never unlink lock files.
+    """Nonblocking cross-process lock for one ID.
 
     Kept outside the dated spill directory so a run spanning midnight cannot
     race a second run. All cooperating processes must share the same root.
+
+    The lock file is unlinked by release_id_lock while the flock is still held,
+    so the directory holds only locks of live runs. A process that opened the
+    file before another process unlinked it detects the inode mismatch after
+    flock and retries on the current path, so an orphan fd never counts as a
+    held lock.
     """
-    lock_dir = _root() / ".locks"
-    lock_dir.mkdir(parents=True, exist_ok=True)
-    name = hashlib.sha256(id_.encode("utf-8")).hexdigest() + ".lock"
-    fd = os.open(lock_dir / name, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError as exc:
+    path = _lock_path(id_)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for _ in range(_LOCK_ATTEMPTS):
+        fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            os.close(fd)
+            if exc.errno in (errno.EACCES, errno.EAGAIN):
+                return None
+            raise
+        if _same_inode(fd, path):
+            _HELD_LOCKS[fd] = str(path)
+            return fd
+        # Файл успели удалить, пока мы его открывали: наш fd — сирота.
         os.close(fd)
-        if exc.errno in (errno.EACCES, errno.EAGAIN):
-            return None
-        raise
-    return fd
+    raise OSError(errno.EAGAIN, "cannot stabilize id lock", str(path))
 
 
 def release_id_lock(fd: int) -> None:
-    """Close releases flock even on an exceptional execution path."""
+    """Unlink the lock file while the flock is held, then close the fd.
+
+    Unlinking under the lock keeps mutual exclusion intact: any concurrent
+    opener either still sees this inode or detects that it was replaced.
+    """
+    path = _HELD_LOCKS.pop(fd, None)
+    if path is not None:
+        try:
+            if _same_inode(fd, Path(path)):
+                os.unlink(path)
+        except OSError:
+            pass
     os.close(fd)
+
+
+def _sweep_locks(root: Path) -> None:
+    """Удалить лок-файлы, которые никто не держит.
+
+    flock снимается ядром при гибели процесса, поэтому возраст не нужен:
+    занятый лок пропускается, свободный удаляется под удерживаемым flock.
+    """
+    try:
+        entries = list((root / ".locks").iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        if entry.suffix != ".lock" or entry.is_symlink():
+            continue
+        try:
+            fd = os.open(entry, os.O_RDWR | os.O_NOFOLLOW)
+        except OSError:
+            continue
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            os.close(fd)
+            continue
+        try:
+            if _same_inode(fd, entry):
+                os.unlink(entry)
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
 
 
 def clear_spills(id_: str) -> None:
@@ -93,6 +164,45 @@ def _day_dir(root: Path | None = None) -> Path:
 def day_dir(root: Path | None = None) -> Path:
     """Публичный доступ к каталогу текущего дня (для метрик и т.п.)."""
     return _day_dir(root)
+
+
+def metrics_dir(root: Path | None = None) -> Path:
+    """Каталог метрик: переживает очистку spill-каталогов дней."""
+    d = (root or _root()) / "_metrics"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def metrics_path(day: str | None = None, root: Path | None = None) -> Path:
+    """Файл метрик за день: <root>/_metrics/YYYY-MM-DD.jsonl."""
+    name = day or datetime.date.today().isoformat()
+    return metrics_dir(root) / f"{name}.jsonl"
+
+
+def cleanup_metrics(keep_days: int = 30, root: Path | None = None) -> int:
+    """Удалить файлы метрик старше keep_days. Возвращает число удалённых."""
+    base = (root or _root()) / "_metrics"
+    if not base.is_dir():
+        return 0
+    today = datetime.date.today()
+    removed = 0
+    for entry in base.iterdir():
+        if entry.is_symlink() or not entry.is_file():
+            continue
+        stem = entry.name[:-6] if entry.name.endswith(".jsonl") else ""
+        try:
+            day = datetime.date.fromisoformat(stem)
+        except ValueError:
+            continue
+        if (today - day).days <= keep_days:
+            continue
+        try:
+            entry.unlink()
+        except OSError:
+            # Best-effort: a failed deletion must not be counted as removed.
+            continue
+        removed += 1
+    return removed
 
 
 def _atomic_write(path: Path, raw: bytes) -> None:
@@ -189,6 +299,8 @@ def cleanup(max_age_days: int = 1, root: Path | None = None) -> int:
     """Удалить подкаталоги YYYY-MM-DD старше max_age_days.
 
     Вызывается в начале каждого запуска. Возвращает кол-во удалённых каталогов.
+    Дополнительно удаляет лок-файлы, которые никто не держит (счётчик каталогов
+    от этого не меняется).
     """
     root = root or _root()
     if not root.exists():
@@ -214,6 +326,7 @@ def cleanup(max_age_days: int = 1, root: Path | None = None) -> int:
                 # must not be reported as a successfully removed directory.
                 continue
             removed += 1
+    _sweep_locks(root)
     return removed
 
 

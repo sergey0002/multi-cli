@@ -2,6 +2,9 @@
 
 Пункты ниже проверяются **реальным subprocess-вызовом** раннером
 `scripts/smoke_reference.py` (см. отчёт `../../benchmark/audits/09-reference-report.md`).
+Раннер работает в полном режиме (`MULTI_CLI_ROW=full`), поэтому ожидания ниже
+описывают полный row; compact-вывод по умолчанию — см.
+[11-data-formats.md](11-data-formats.md) §1.0.
 Легенда ожидания: `rc` — код возврата процесса, `JSON` — stdout разбирается
 как JSON-Lines (строки + `_meta`). Это не исчерпывающая проверка всех комбинаций. Для некоторых пунктов проверяется только код/структура, не качество плагина; отсутствующие внешние утилиты отмечаются SKIP.
 
@@ -34,6 +37,12 @@
 | A18 | без аргументов | `multi-exec` | rc=2 |
 | A19 | неизвестный флаг | `--bogus` | rc=2, `unknown flag` |
 | A20 | пустая команда | `--cmd "id=a20 :: "` | rc=0, пустая команда считается успешно выполненной (открытый вопрос валидации) |
+| A21 | `--require` (зависимость выполнена) | `--cmd "id=a211 :: echo ok" --cmd "id=a212 :: echo y" --require "a212=a211"` | rc=0, обе строки `ok` |
+| A22 | `--require` (зависимость упала) | `--cmd "id=a221 :: exit 3" --cmd "id=a222 :: echo y" --require "a222=a221"` | rc=1, вторая строка `status=skipped`, `skipped_by=["a221"]`, `_meta.skipped=1` |
+| A23 | `--stop-on-error` | `--cmd "id=a231 :: exit 1" --cmd "id=a232 :: echo y" --stop-on-error` | rc=1, вторая строка `skipped_reason=stop_on_error` |
+| A24 | `--expect` / `--expect-re` | `--cmd "id=a241 :: echo BUILD_OK" --expect "a241=BUILD_OK"`; `--expect-re "a241=^BUILD"` | rc=0, `status=ok` |
+| A25 | `--expect` провал | `--cmd "id=a251 :: echo hello" --expect "a251=nope"` | rc=1, `status=error`, `expect_failed=[{kind:text,expr:nope}]` |
+| A26 | гейты: ошибки до запуска | `--require "a26=zzz"`; `--require "a26=a26"`; `--expect-re "a26=("`; `--mode parallel --require …` | rc=2 |
 
 ## B. multi-exec — чтение (read)
 

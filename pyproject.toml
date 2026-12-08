@@ -14,6 +14,7 @@ authors = [{name = "CopyTrust"}]
 multi-exec = "multi_cli.exec:main_entry"
 multi-search = "multi_cli.search:main_entry"
 multi-bench = "multi_cli.bench:main_entry"
+multi-metrics = "multi_cli.metrics:main_entry"
 
 [tool.setuptools.packages.find]
 include = ["multi_cli*"]

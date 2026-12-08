@@ -264,12 +264,18 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 - При `--gain` — `_meta.gain` (`_metrics.gain`, опционально `usd` по
   `economics.tiers.default`).
 
-## 12. Spill и очистка
+## 12. Spill, метрики и очистка
 
-- Перед батчем вызывается `store.cleanup(keep_days)` (best-effort; ошибки
-  игнорируются).
+- Перед батчем вызываются `store.cleanup(keep_days)` и
+  `store.cleanup_metrics(metrics.keep_days)` (best-effort; ошибки игнорируются).
 - Вывод пишется в `cli-results/YYYY-MM-DD/<id>.<channel>` (или
   `MULTI_CLI_RESULTS`). Каналы: `stdout, stderr, read, binary, view, errors, ref`.
+- Каждая позиция оставляет метрику `kind=row` — запись делают обёртки
+  `_run_cmd`/`_run_read`, поэтому cmd, read, dedup-ref, `--raw` и строки-ошибки
+  блокировки учитываются одинаково. `--expand`/`--symbols` пишут
+  `kind=expand|symbols`; после публикации пишутся `kind=emit` и `kind=batch` с
+  фактически записанными байтами. Метрики — `cli-results/_metrics/YYYY-MM-DD.jsonl`,
+  отчёт — `multi-metrics` (см. [07-storage-dedup-metrics.md](07-storage-dedup-metrics.md)).
 
 ## Как проверить по коду
 

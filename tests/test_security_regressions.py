@@ -153,7 +153,7 @@ def test_private_logs_and_dedup_index_permissions(tmp_path, monkeypatch):
     errlog.log('exec','test','secret command')
     _metrics.append_metric({'id':'test'})
     _dedup.record('x','stdout','sha')
-    paths = [store._root()/'errors.log', store.day_dir()/'_metrics.jsonl', store.day_dir()/'_dedup.jsonl']
+    paths = [store.day_dir()/'errors.log', store.metrics_path(), store.day_dir()/'_dedup.jsonl']
     for path in paths:
         assert path.is_file() and path.stat().st_mode & 0o777 == 0o600
         path.chmod(0o644)
@@ -168,8 +168,8 @@ def test_append_logs_refuse_symlinks_and_hardlinks(tmp_path, monkeypatch):
     from multi_cli import errlog, store
     from multi_cli.plugins import _dedup, _metrics
     victim = tmp_path/'victim'; victim.write_text('unchanged'); victim.chmod(0o644)
-    log = store._root()/'errors.log'; log.parent.mkdir(parents=True, exist_ok=True)
-    metric = store.day_dir()/'_metrics.jsonl'
+    log = store.day_dir()/'errors.log'
+    metric = store.metrics_path()
     index = store.day_dir()/'_dedup.jsonl'
     for path in (log, metric, index): path.symlink_to(victim)
     errlog.log('exec','test','private'); _metrics.append_metric({'id':'x'}); _dedup.record('x','stdout','sha')

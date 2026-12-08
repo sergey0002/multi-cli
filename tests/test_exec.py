@@ -105,10 +105,10 @@ class TestRunCmd:
 
     def test_tail_lines_ok_config(self):
         row = exec_mod._run_cmd(
-            "t4", "echo O1; echo O2",
+            "t4", "echo O1; echo O2; echo O3; echo O4",
             {"timeout": 10, "tail_lines_ok": 1, "truncate_line": 300},
         )
-        assert "O2" in row["stdout"]["tail"]
+        assert "O4" in row["stdout"]["tail"]
 
     def test_timeout(self):
         row = exec_mod._run_cmd(
@@ -447,7 +447,8 @@ class TestMain:
         assert "timeout" in meta["hint"].lower() or "2" in meta["hint"]
 
     def test_success_hint_has_tip(self, capsys):
-        code = exec_mod.main(["--row", "full", "--cmd", "id=a :: echo hi"])
+        code = exec_mod.main(["--row", "full", "--cmd",
+                              "id=a :: echo hi; exit 1"])
         rows, meta = _parse_stdout(capsys)
         assert "tail" in meta["hint"]
 
@@ -470,17 +471,31 @@ class TestMain:
         rows, meta = _parse_stdout(capsys)
         assert meta["hint"] == "OK 1/1"
 
+    def test_failure_without_info_tip(self, capsys, tmp_path, monkeypatch):
+        import yaml
+        from multi_cli import hints
+        h = tmp_path / "hints.yml"
+        h.write_text(yaml.safe_dump({
+            "exec": {"hint_all_failed": "ALL {failed}/{total} FAILED", "args": {}},
+        }), encoding="utf-8")
+        monkeypatch.setenv("MULTI_CLI_HINTS", str(h))
+        hints.reset_cache()
+        code = exec_mod.main(["--row", "full", "--cmd", "id=a :: exit 1"])
+        rows, meta = _parse_stdout(capsys)
+        assert code == EXIT_FAIL
+        assert meta["hint"] == "ALL 1/1 FAILED"
+
     def test_success_hint(self, capsys):
         code = exec_mod.main(["--row", "full", "--cmd", "id=a :: echo hi"])
         rows, meta = _parse_stdout(capsys)
         assert code == EXIT_OK
         assert meta["hint"]
 
-    def test_compact_drops_success_hint_and_zero_counters(self, capsys):
+    def test_compact_drops_zero_counters_but_keeps_success_hint(self, capsys):
         code = exec_mod.main(["--cmd", "id=a :: echo hi"])
         rows, meta = _parse_stdout(capsys)
         assert code == EXIT_OK
-        assert "hint" not in meta and "failed" not in meta
+        assert meta["hint"] and "failed" not in meta
         assert "timeout" not in meta and "ms" not in meta
 
     def test_flag_error_hint_unknown(self):

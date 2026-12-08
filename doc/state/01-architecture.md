@@ -13,9 +13,10 @@
 
 | Скрипт | Цель | Модуль |
 |--------|------|--------|
-| `multi-exec` | `multi_cli.exec:main_entry` | `multi_cli/exec.py:1153` |
-| `multi-search` | `multi_cli.search:main_entry` | `multi_cli/search.py:1260` |
+| `multi-exec` | `multi_cli.exec:main_entry` | `multi_cli/exec.py` |
+| `multi-search` | `multi_cli.search:main_entry` | `multi_cli/search.py` |
 | `multi-bench` | `multi_cli.bench:main_entry` | `multi_cli/bench.py` |
+| `multi-metrics` | `multi_cli.metrics:main_entry` | `multi_cli/metrics.py` |
 
 `main_entry()` каждой точки — `sys.exit(main(sys.argv[1:]))`. Дополнительно модули
 запускаются как `python3 -m multi_cli.exec` и т.п. (блок `if __name__ == "__main__"`).
@@ -26,8 +27,9 @@
 
 - `multi-exec.sh` — `export PYTHONPATH="$SCRIPT_DIR"` и `exec python3 -m multi_cli.exec "$@"`.
 - `multi-search.sh` — то же для `python3 -m multi_cli.search`.
+- `multi-metrics.sh` — то же для `python3 -m multi_cli.metrics`.
 
-Обе используют `set -euo pipefail`.
+Все используют `set -euo pipefail`.
 
 ## 4. Структура пакета
 
@@ -47,6 +49,8 @@ multi_cli/
 ├── builtin_snapshot.py  # fallback встроенных YAML без PyYAML
 ├── builtin_data.json    # SHA-снапшот YAML (генерируется скриптом)
 ├── hooks.py             # opt-in хуки Pre/PostToolUse
+├── session.py           # идентификация агента и сессии по окружению
+├── metrics.py           # multi-metrics: отчёт по метрикам
 ├── rowview.py           # проекция row/_meta на emit-слое (signal-only)
 └── plugins/
     ├── __init__.py      # публичный API
@@ -60,7 +64,7 @@ multi_cli/
     ├── _critical.py     # критические строки, recovery, fact-recall
     ├── _git.py          # сводка lockfile-блоков git diff
     ├── _dedup.py        # дедуп и range-refs
-    ├── _metrics.py      # append_metric, aggregate, gain
+    ├── _metrics.py      # запись, чтение и сводка метрик
     └── <domain>/manifests/*.yml   # git, search, read, test, lint, build_ops, pkg, gh, docker
 ```
 
@@ -81,22 +85,31 @@ main()                                  exec.py:838
  ├─ _load_items() + _item_order()       порядок --input/--cmd/--read как в CLI
  ├─ предвалидация всех --read           _parse_read(strict=True)
  ├─ проверка parallel-allowlist         _parallel_safe()
- ├─ store.cleanup(keep_days)            удаление старых дней
- ├─ for item: _run_cmd() / _run_read()
- │    _run_cmd → lock id → clear_spills → pre_rewrite
- │             → subprocess(bash -c) → spill stdout/stderr
- │             → [dedup lookup] → plugins.process(row) → [dedup record]
- │    _run_read → lock id → read slice → [mtime filter] → spill read
- │             → [signatures | binary | window] → [range-ref] → plugins.process(row)
- ├─ --detail preview|full               инлайн-превью/полный текст
- ├─ метрики (aggregate/gain/emit)       по полным rows
- ├─ rowview.project_row/project_meta    проекция «signal-only» (--row compact)
- └─ emit_jsonl / emit_budget_jsonl      JSONL + _meta, exit code
+  ├─ store.cleanup(keep_days)            удаление старых дней
+  ├─ store.cleanup_metrics(metrics.keep_days)  удержание метрик
+  ├─ cfg["_batch_id"] / cfg["_session"]  идентичность прогона для метрик
+  ├─ for item: _run_cmd() / _run_read()
+  │    _run_cmd → lock id → clear_spills → pre_rewrite
+  │             → subprocess(bash -c) → spill stdout/stderr
+  │             → [dedup lookup] → plugins.process(row) → [dedup record]
+  │             → _metrics.record_row(row)   (все пути: cmd/read/dedup/raw)
+  │    _run_read → lock id → read slice → [mtime filter] → spill read
+  │             → [signatures | binary | window] → [range-ref] → plugins.process(row)
+  │             → _metrics.record_row(row)
+  ├─ --detail preview|full               инлайн-превью/полный текст
+  ├─ метрики (aggregate/gain)            по полным rows
+  ├─ rowview.project_row/project_meta    проекция «signal-only» (--row compact)
+  ├─ emit_jsonl / emit_budget_jsonl      JSONL + _meta, exit code
+  └─ append_emit_metrics(...)            после публикации: фактические байты
 ```
 
 `multi-search` (`search.py:_main`) парсит grep-совместимые флаги, выбирает rg или
 grep-fallback, собирает совпадения, применяет даты/фильтр/лимиты/ранжирование и
-печатает дерево / flat / count / files-only.
+печатает дерево / flat / count / files-only; `main()` пишет одну метрику
+`kind=search` из аккумулятора публикации.
+
+`multi-metrics` (`metrics.py`) читает метрики из `<root>/_metrics/*.jsonl`
+(и легаси `<day>/_metrics.jsonl`) и печатает сводку; ничего не запускает.
 
 Подробности — в [03-exec.md](03-exec.md), [04-search.md](04-search.md),
 [05-plugin-engine.md](05-plugin-engine.md).
@@ -121,16 +134,18 @@ grep-fallback, собирает совпадения, применяет дат�
   (`search.py:44`, `search.py:1018`, `search.py:1035`).
 - `multi-bench`: `0` — все задачи прошли; `1` — есть провалы; `2` — ошибка ввода
   (`bench.py:12`).
-- Обе CLI при `--help`/`-h` печатают USAGE и возвращают `0`
-  (`exec.py:866`, `search.py:762`).
+- `multi-metrics`: `0` — записи есть; `1` — записей нет; `2` — ошибка
+  аргументов/записи файла.
+- Все CLI при `--help`/`-h` печатают USAGE и возвращают `0`.
 
 ## 7. Установка
 
 ```bash
-pip install .                     # ставит пакет и скрипты multi-exec/multi-search/multi-bench
+pip install .                     # ставит пакет и скрипты multi-exec/multi-search/multi-bench/multi-metrics
 # либо без установки, из папки проекта:
 ./multi-exec.sh --help
 ./multi-search.sh --help
+./multi-metrics.sh --help
 ```
 
 Требуется `bash` (для `--cmd`), `python3`, `PyYAML` (для внешних YAML), а для
@@ -141,9 +156,9 @@ pip install .                     # ставит пакет и скрипты mu
 ```bash
 grep -n "__version__\|EXIT_OK\|EXIT_FAIL\|EXIT_ARGS\|CUT_MARKER" multi_cli/__init__.py
 grep -n "project.scripts" -A6 pyproject.toml
-sed -n '1153,1156p' multi_cli/exec.py; sed -n '1260,1263p' multi_cli/search.py
 bash ./multi-exec.sh --help ; echo "rc=$?"
 bash ./multi-search.sh --help ; echo "rc=$?"
+bash ./multi-metrics.sh --help ; echo "rc=$?"
 ```
 
 ## 8. Реализация и отклонения от исходного WBS

@@ -6,6 +6,7 @@ line_ops:
   remove_lines: ["^Checking formatting", "^\\s*$"]
   truncate_line_at: 300
 hint: "формат: prettier --write ."
+hint_ok: "format check clean — do NOT read stdout/view."
 
 tests:
   - name: retains important output

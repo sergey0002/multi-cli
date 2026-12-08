@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 
 from .. import errlog, store
-from . import (_critical, _dispatch, _generic, _lineops, _manifest, _metrics,
+from . import (_critical, _dispatch, _generic, _lineops, _manifest,
                _pre, _state, _treegroup)
 
 SAFE_PATTERNS = ("<system-reminder>", "<tool_use", "<antml:")
@@ -167,7 +167,8 @@ def _write_view(row: dict, text: str, plugin: str, fmt: str,
 
 
 def _errors_sidecar(row: dict, out_text: str, err_text: str,
-                    max_inline: int, force_all_critical: bool = False) -> None:
+                    max_inline: int, force_all_critical: bool = False,
+                    show_info: bool = False) -> None:
     """C1.11: critical-строки → <id>.errors + row.errors + секция view."""
     plugin = (row.get("processing") or {}).get("plugin", "").split("->", 1)[0]
     # search-плагины: counts-first view не публикует строки совпадений, поэтому
@@ -176,7 +177,10 @@ def _errors_sidecar(row: dict, out_text: str, err_text: str,
     # treegroup (doc/plan/18-treegroup.md) схлопывает строки в счётчики по той же причине.
     preserve_matches = force_all_critical or plugin.startswith("search/")
     success = row.get("status") == "ok" and row.get("exit") == 0
-    out_crit = (_critical.find_critical(out_text) if (preserve_matches or not success)
+    # show_info (info_messages): успешный прогон не должен прятать диагностику
+    # за узким префиксным regex — собираем critical-строки как при ошибке.
+    out_crit = (_critical.find_critical(out_text)
+                if (preserve_matches or show_info or not success)
                 else _critical.find_success_diagnostics(out_text))
     crit = out_crit + _critical.find_critical(err_text)
     # Keep each distinct line and the number of exact repetitions.
@@ -295,6 +299,43 @@ def _process_read(row: dict, cfg: dict) -> dict:
 
 
 def process(row: dict, cfg: dict) -> dict:
+    """Пост-обработка строки + публикация подсказок плагина (все пути)."""
+    result = _process_impl(row, cfg)
+    _attach_manifest_hint(result)
+    return result
+
+
+def _attach_manifest_hint(row: dict) -> dict:
+    """Подсказка плагина публикуется для КАЖДОГО исхода (ok тоже).
+
+    Для успешных строк предпочтительнее `hint_ok` манифеста: он говорит
+    агенту, что читать вывод не нужно. Без него остаётся общий `hint`.
+    """
+    if row.get("_mc_hint_attached"):
+        return row
+    row["_mc_hint_attached"] = True
+    cmd = row.get("cmd") or row.get("cmd_executed") or ""
+    if not cmd:
+        return row
+    try:
+        manifest, _ = _dispatch.match_manifest(cmd, _manifest.load_manifests())
+    except Exception:
+        return row
+    if not manifest:
+        return row
+    ok = (row.get("status") == "ok" and row.get("exit", 0) == 0
+          and not row.get("timeout")
+          # A piped command can exit 0 while the output still reports failures:
+          # never claim "nothing to read" when the sidecar found critical lines.
+          and not int((row.get("errors") or {}).get("count") or 0))
+    key = "hint_ok" if ok and manifest.get("hint_ok") else "hint"
+    text = manifest.get(key) or ""
+    if isinstance(text, str) and text.strip():
+        row["hint"] = (row.get("hint", "") + " " + text.strip()).strip()
+    return row
+
+
+def _process_impl(row: dict, cfg: dict) -> dict:
     """Пост-обработка строки: generic + манифест + view + метрики."""
     if row.get(PROCESSED_KEY):
         return row  # идемпотентность (opencode)
@@ -374,7 +415,8 @@ def _fail_open(row, cfg, proc, exc, source_path, based_on):
         try:
             out_text = _verified_spill_text(row.get("stdout") or {})
             err_text = _verified_spill_text(row.get("stderr") or {})
-            _errors_sidecar(row, out_text, err_text, 0)
+            _errors_sidecar(row, out_text, err_text, 0,
+                            show_info=cfg.get("info_messages") is True)
             row.pop("_errors_section", None)
         except Exception:
             row.pop("errors", None)
@@ -428,7 +470,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     if "\x00" in orig and not filt:
         applied.append("nul_stdout_passthrough")
         proc["state"] = "skipped_nul_stdout"
-        _errors_sidecar(row, "", err_text, 0)
+        _errors_sidecar(row, "", err_text, 0,
+                        show_info=cfg.get("info_messages") is True)
         row.pop("_errors_section", None)
         row["hint"] = (row.get("hint", "") +
                        " NUL-delimited stdout: use stdout.path or --expand --bytes").strip()
@@ -519,7 +562,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             and not filt and not unsafe_source and not excess_errors):
         applied.append("min_input_length")
         _errors_sidecar(row, orig, err_text,
-                        int((pcfg.get("errors") or {}).get("max_inline", 10)))
+                        int((pcfg.get("errors") or {}).get("max_inline", 10)),
+                        show_info=cfg.get("info_messages") is True)
         row.pop("_errors_section", None)
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row
@@ -688,7 +732,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
 
     # Write the complete sidecar before deciding what to display inline.
     _errors_sidecar(row, orig, err_text, inline_cap,
-                    force_all_critical=tg_nodes is not None)
+                    force_all_critical=tg_nodes is not None,
+                    show_info=cfg.get("info_messages") is True)
     # Remove recognizable critical lines from the transformed view, not just
     # byte-identical source lines: ANSI removal, truncation and dedup may have
     # changed them. The complete original diagnostics remain in the sidecar.
@@ -770,10 +815,6 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             _treegroup.serialize(tg_nodes, source_bytes, based_on))
         row["groups"] = {key: groups_meta[key]
                          for key in ("path", "bytes", "lines", "sha256")}
-    hint = ((manifest or {}).get("hint") or "")
-    if hint:
-        base = row.get("hint", "")
-        row["hint"] = (base + " " + hint).strip()
     _finish(row, proc, applied, ratio=ratio, view=view_meta)
     return row
 
@@ -786,18 +827,8 @@ def _finish(row, proc, applied, ratio, view) -> None:
         ratio = int(view.get("bytes", 0)) / raw_b
     proc["ratio"] = round(ratio, 3)
     proc.setdefault("state", "applied")
-    _metrics.append_metric({
-        "id": row.get("id"),
-        "plugin": proc.get("plugin"),
-        "state": proc.get("state"),
-        "tokens_est": _metrics.tokens_est(raw_b),
-        "tokens_saved": max(
-            0, _metrics.tokens_est(raw_b)
-            - _metrics.tokens_est(int(view.get("bytes", 0))),
-        ) if view else 0,
-        "ms": row.get("ms", 0),
-        "exit": row.get("exit"),
-    })
+    # Метрики строки пишет multi_cli.exec (единая точка для всех путей:
+    # cmd/read/dedup-ref/--raw), а не движок: иначе дубли и --raw молчат.
 
 
 def pre_rewrite(cmd: str, cfg: dict) -> dict:

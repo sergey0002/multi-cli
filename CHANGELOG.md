@@ -1,5 +1,26 @@
 # Changelog
 
+## Не выпущено — подсказки при успешном прогоне
+- Исправлено: подсказки больше не теряются на успешных строках. Дефолты проекции `row.row_hint_only_on_failure` → `false` и `row.success_hint` → `true` (`multi_cli/rowview.py`, `multi_cli/config.py`); раньше при `status=ok` из вывода вырезались и `row.hint` плагина, и `_meta.hint` обёртки, поэтому агент видел только пути к spill-файлам. Флаги сохранены и работают в обе стороны (`row_hint_only_on_failure: true` снова прячет `row.hint` на успехе; `success_hint: false` прячет `_meta.hint`).
+- Подсказка плагина публикуется на всех путях обработки, а не только в конце конвейера: `_engine.process()` обёрнут в `_attach_manifest_hint()` (идемпотентно, флаг `_mc_hint_attached`; служебные `_mc_processed`/`_mc_hint_attached` добавлены в `row.drop`).
+- Новый ключ манифеста `hint_ok` — подсказка только для зелёного прогона (`status=ok`, `exit=0`, без таймаута и без critical-строк в errors-sidecar, чтобы пайп вида `pytest … | tail` с `exit=0` не объявлялся чистым). При наличии `hint_ok` на успехе публикуется он, на провале — обычный `hint`. Добавлен в `test/{pytest,jest,go-test,cargo-test}` и `lint/{ruff,mypy,eslint,tsc,prettier,clippy}`; `multi_cli/builtin_data.json` перегенерирован.
+- `_meta.hint` на успехе больше не зовёт читать файлы: `exec.hint_success` в `multi_cli/hints.yml` прямо говорит не читать `stdout/stderr/view` без указания подсказки строки; подсказка `info.view_file` («как смотреть файлы») добавляется только при провалах.
+- Обновлены `README.md`, `start.mdc`, `doc/state/02-cli-config.md`; тесты: `tests/test_rowview.py`, `tests/test_raw_info_options.py`, `tests/test_exec.py`, `tests/test_plugins.py`, `tests/test_lifecycle_plugins.py`. Покрытие `multi_cli` — 100%.
+
+## Не выпущено — порог строк для хвоста при успехе
+- Новый ключ `tail_lines_threshold` (int ≥0, дефолт `3`): при `status=ok` хвост из `tail_lines_ok` строк публикуется только если в канале строк больше порога; короткий вывод хвост не получает. Порог применяется к `stdout` и `stderr` (stderr при успехе раньше хвоста не имел).
+- Валидация до запуска (rc 2): `tail_lines_threshold` должен быть неотрицательным целым. Покрыто `tests/test_raw_info_options.py` (`TestTailLinesThreshold`); обновлены `README.md` и `start.mdc`.
+
+## Не выпущено — опции конфига `raw.plugins` и `info_messages`
+- `raw.plugins` (bool, дефолт `false`): при `true` `--raw` перестаёт отключать пост-обработку плагинов — работают view, critical/success-строки и errors-sidecar, при этом команда по-прежнему исполняется дословно (без rewrite) и дедуп не индексирует вывод. Дефолтное поведение `--raw` не изменилось.
+- `info_messages` (bool, дефолт `false`): при `true` всегда публикуются `_meta.hint` и `row.hint` (в том числе при `status=ok`), а успешные прогоны не прячут диагностику — sidecar собирает critical-строки как при ошибке.
+- Валидация до запуска (rc 2): `raw` должен быть объектом с булевым `plugins`, `info_messages` — булевым. Покрыто `tests/test_raw_info_options.py`; обновлены `README.md` и `start.mdc`.
+
+## Не выпущено — журнал ошибок по дням и локи без накопления
+- `cli-results/errors.log` переехал в датированный каталог: `cli-results/YYYY-MM-DD/errors.log`. Журнал больше не «переживает cleanup» — он удаляется вместе с каталогом дня по `keep_days`; `MULTI_CLI_ERROR_LOG` по-прежнему задаёт явный путь без ротации. Приватность не изменилась (0600, без следования symlink, отказ от hardlink/FIFO, ограниченный flock).
+- Лок-файлы id больше не копятся: `release_id_lock` удаляет `<root>/.locks/<sha256(id)>.lock` под удерживаемым flock, `acquire_id_lock` сверяет inode после `flock` и повторяет захват, если файл успели удалить (иначе `OSError(EAGAIN, "cannot stabilize id lock")`), а `cleanup` подчищает свободные локи (занятые пропускает, symlink не трогает). Расположение локов в корне сохранено — запуск через полночь по-прежнему не гоняется с другим процессом.
+- Обновлены `README.md`, `start.mdc`, `batch-calls.mdc`, `doc/state/02-cli-config.md`, `doc/state/07-storage-dedup-metrics.md`, `doc/constitution.md` и тесты путей (`tests/test_errlog.py`, `tests/test_security_regressions.py`, `tests/test_plugins.py`, `tests/test_hooks_bench.py`); поведение локов покрыто в `tests/test_store.py` и `tests/test_store_locks.py`.
+
 ## Не выпущено — условное выполнение и критерии успеха в multi-exec
 - Новые флаги `multi-exec`: `--require "ID=DEP[,DEP]"` (позиция выполняется только если все `DEP` имеют `status=ok`, иначе не запускается: `status=skipped`, `exit=null`, `skipped_by`, `skipped_reason=requirement`, `processing.state=skipped_requirement`), `--stop-on-error` (fail-fast: остальные позиции после первой не-`ok` получают `skipped_reason=stop_on_error`), `--expect "ID=text"` и `--expect-re "ID=regex"` (проверка по выводу: для команды `stdout`+`stderr`, для чтения `read`, при дедупе — снапшот; проверяется только при `status=ok`; провал → `status=error`, `expect_failed=[{kind,expr}]`, подсказка в `hint`, `exit` не меняется). Те же правила доступны в `--input` через ключи элемента `require` (str или list), `expect`, `expect_re`.
 - По умолчанию поведение не изменилось: пачка по-прежнему выполняет все позиции независимо от результата предыдущих; `skipped` считается не-`ok` (rc 1, `_meta.skipped`).

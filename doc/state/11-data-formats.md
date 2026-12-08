@@ -145,9 +145,30 @@ sha256}}`; `range` — байтовые смещения в исходном spi
 - при compact-проекции `plugins` и `schema` скрыты, `failed/timeout/ms/raw_tokens`
   — только при ненулевых значениях, `truncated` — только при `true`, `hint` —
   только при провалах; полный режим публикует `schema` (версия контракта);
-- `_metrics.jsonl`: записи движка (`plugin`, `state`, `tokens_est`,
-  `tokens_saved`) плюс emit-записи `kind=emit|batch` с `tokens_baseline`,
-  `tokens_emitted`, `net_saved`;
+- метрики: `cli-results/_metrics/YYYY-MM-DD.jsonl` (append-only, 0600, без
+  содержимого вывода; удержание `metrics.keep_days`, отдельно от spill).
+  Схема v2, общие поля всех записей: `kind`, `v`, `ts`, `batch_id`, `session`,
+  `session_key`, `agent`, `agent_pid`, `machine_prefix`.
+  - `kind=row` — позиция exec (cmd/read/dedup-ref/--raw): `source`, `plugin`,
+    `state`, `status`, `exit`, `ms`, `bytes{stdout,stderr,read,binary,view,errors_lines}`,
+    `dup_of`, `view_based_on`, legacy `tokens_est`/`tokens_saved`;
+  - `kind=expand|symbols` — `id`, `channel`, `view`, `bytes_emitted` (фактически
+    записанные байты);
+  - `kind=emit` — `id`, `tokens_baseline`, `tokens_emitted`, `net_saved`;
+  - `kind=batch` — `rows`, `rows_by_source`, `rows_by_state`, `bytes_baseline`,
+    `bytes_emitted_rows`, `bytes_emitted` (фактическая публикация),
+    `meta_bytes`, `output_truncated`, `tokens_*`, `net_saved`;
+  - `kind=search` — `mode`, `root`, `patterns`, `files`, `matches_total`,
+    `matches_shown`, `truncated`, `filter`, `baseline_kind`
+    (`reconstructed_grep`), `bytes_baseline`, `bytes_emitted`,
+    `matches_file_bytes`, `overflow_file_bytes`, `rc`;
+  - `kind=hook` — `event` (pre|post), `plugin`, `state`, `status`, `exit`,
+    `view`, `deny_reason`, `bytes_baseline`, `bytes_emitted`;
+  - `kind=bench` — `mode` (tasks|ab), `tasks`, `runs`, `trials`, `passed`,
+    `tool_calls`, `tokens_raw`, `tokens_used`, `bytes_baseline`, `bytes_emitted`.
+  Записи пишутся после публикации вывода; `tokens_cached` в отчёте — это
+  spill-дедуп (`dup_of`), а не кэш промптов модели. Легаси-путь
+  `<day>/_metrics.jsonl` читается, но больше не пишется;
 - бюджет (`max_output_tokens`) → вывод через `emit_budget_jsonl` с
   `truncated/total/omitted` при усечении.
 

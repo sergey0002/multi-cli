@@ -1,6 +1,7 @@
 """errlog.py — журнал ошибок оболочки для доработки хелперов/подсказок.
 
-Пишет JSON-Lines в cli-results/errors.log (переживает cleanup дней).
+Пишет JSON-Lines в cli-results/YYYY-MM-DD/errors.log — журнал лежит в
+датированном каталоге и удаляется вместе с ним по keep_days.
 Фиксирует проблемы уровня обёртки: неверные атрибуты, таймауты, битые
 read-спеки и т.п. — чтобы по логу улучшать hints.yml и поведение.
 """
@@ -13,14 +14,11 @@ from . import store
 
 
 def _log_path() -> Path:
-    """Путь журнала: MULTI_CLI_ERROR_LOG env или cli-results/errors.log."""
+    """Путь журнала: MULTI_CLI_ERROR_LOG env или <spill>/YYYY-MM-DD/errors.log."""
     env = os.environ.get("MULTI_CLI_ERROR_LOG")
     if env:
         return Path(env)
-    results = os.environ.get("MULTI_CLI_RESULTS")
-    root = Path(results) if results else (Path.cwd() / "cli-results")
-    root.mkdir(parents=True, exist_ok=True)
-    return root / "errors.log"
+    return store.day_dir() / "errors.log"
 
 
 def log(tool: str, kind: str, message: str, **fields) -> None:

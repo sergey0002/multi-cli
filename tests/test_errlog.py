@@ -1,4 +1,5 @@
 """test_errlog.py — тесты журнала ошибок оболочки."""
+import datetime
 import json
 from pathlib import Path
 
@@ -15,14 +16,16 @@ class TestLogPath:
         monkeypatch.delenv("MULTI_CLI_ERROR_LOG", raising=False)
         monkeypatch.setenv("MULTI_CLI_RESULTS", str(tmp_path / "spill"))
         p = errlog._log_path()
-        assert p == tmp_path / "spill" / "errors.log"
+        today = datetime.date.today().isoformat()
+        assert p == tmp_path / "spill" / today / "errors.log"
 
     def test_default_cwd(self, tmp_path, monkeypatch):
         monkeypatch.delenv("MULTI_CLI_ERROR_LOG", raising=False)
         monkeypatch.delenv("MULTI_CLI_RESULTS", raising=False)
         monkeypatch.chdir(tmp_path)
         p = errlog._log_path()
-        assert p == tmp_path / "cli-results" / "errors.log"
+        today = datetime.date.today().isoformat()
+        assert p == tmp_path / "cli-results" / today / "errors.log"
 
 
 class TestLog:
@@ -48,3 +51,24 @@ class TestLog:
     def test_write_failure_silent(self, monkeypatch):
         monkeypatch.setenv("MULTI_CLI_ERROR_LOG", "/nonexistent_dir/x/y.log")
         errlog.log("exec", "k", "m")
+
+
+class TestDatedLog:
+    def test_log_lives_in_day_dir_and_expires_with_it(self, tmp_path, monkeypatch):
+        from multi_cli import store
+
+        monkeypatch.delenv("MULTI_CLI_ERROR_LOG", raising=False)
+        root = tmp_path / "spill"
+        monkeypatch.setenv("MULTI_CLI_RESULTS", str(root))
+        errlog.log("exec", "usage_error", "boom")
+        today = datetime.date.today().isoformat()
+        assert (root / today / "errors.log").is_file()
+        assert not (root / "errors.log").exists()
+
+        old = (datetime.date.today() - datetime.timedelta(days=5)).isoformat()
+        old_dir = root / old
+        old_dir.mkdir(parents=True)
+        (old_dir / "errors.log").write_text("{}\n")
+        assert store.cleanup(1, root=root) == 1
+        assert not old_dir.exists()
+        assert (root / today / "errors.log").is_file()

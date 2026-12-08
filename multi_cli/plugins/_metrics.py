@@ -1,13 +1,27 @@
-"""_metrics.py — агрегаты плагинов и метрики экономии.
+"""_metrics.py — агрегаты плагинов, запись и чтение метрик.
 
-- append_metric: JSON-Lines в <day>/_metrics.jsonl (без содержимого вывода)
-- aggregate: _meta.plugins из rows
-- gain: tokens_est (bytes/4) по каналам, экономия vs view, опц. $ по tiers
+Запись (append-only, без содержимого вывода) в <root>/_metrics/YYYY-MM-DD.jsonl:
+- record_row        — одна строка на позицию exec (cmd/read/dedup-ref/--raw);
+- record_expand     — --expand / --symbols;
+- append_emit_metrics — emit/batch для опубликованного вывода;
+- record_search     — один запуск multi-search;
+- record_hook       — pre/post хук агента;
+- record_bench      — multi-bench.
+
+Чтение:
+- read_records — все файлы метрик (новый путь + легаси <day>/_metrics.jsonl);
+- normalize    — приводит легаси-записи к схеме v2;
+- summarize    — байты → токены (деление на 4 один раз), вызовы, полнота.
+
+Токены: tokens_est(n) = n // 4. «Кэшированные токены» — это spill-дедуп
+(dup_of), а не кэш промптов модели.
 """
 import datetime
 import json
+import uuid
 from pathlib import Path
 
+from .. import session as _session
 from .. import store
 
 
@@ -15,18 +29,105 @@ def tokens_est(n_bytes: int) -> int:
     return max(0, int(n_bytes) // 4)
 
 
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def _enabled(cfg: dict | None) -> bool:
+    if not isinstance(cfg, dict):
+        return True
+    metrics = cfg.get("metrics")
+    if not isinstance(metrics, dict):
+        return True
+    return metrics.get("enabled", True) is not False
+
+
+def _identity(cfg: dict | None, payload=None) -> dict:
+    cfg = cfg if isinstance(cfg, dict) else {}
+    ident = cfg.get("_session")
+    if not isinstance(ident, dict):
+        ident = _session.detect(payload=payload)
+    batch_id = cfg.get("_batch_id")
+    if not isinstance(batch_id, str) or not batch_id:
+        batch_id = "adhoc-" + uuid.uuid4().hex
+    return {"batch_id": batch_id, **ident}
+
+
 def append_metric(record: dict) -> None:
-    """Дописать запись в _metrics.jsonl (молча при ошибке записи)."""
+    """Дописать запись в файл метрик дня (молча при ошибке записи)."""
     try:
-        path = store.day_dir() / "_metrics.jsonl"
+        path = store.metrics_path()
         rec = dict(record)
-        rec.setdefault(
-            "ts",
-            datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        )
+        rec.setdefault("ts", _now())
         store.append_private(path, json.dumps(rec, ensure_ascii=False) + "\n")
     except OSError:
         pass
+
+
+def _channel_bytes(row: dict, channel: str) -> int:
+    meta = row.get(channel)
+    if not isinstance(meta, dict):
+        return 0
+    try:
+        return int(meta.get("bytes", 0) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def record_row(row: dict, cfg: dict | None = None, source: str = "cmd") -> None:
+    """Записать метрику одной позиции (любой путь: cmd/read/dedup/--raw)."""
+    if not _enabled(cfg):
+        return
+    proc = row.get("processing") or {}
+    view = row.get("view") if isinstance(row.get("view"), dict) else {}
+    errors = row.get("errors") if isinstance(row.get("errors"), dict) else {}
+    channels = {name: _channel_bytes(row, name)
+                for name in ("stdout", "stderr", "read", "binary")}
+    raw_primary = channels["stdout"] or channels["read"]
+    view_bytes = int(view.get("bytes", 0) or 0)
+    dup_of = None
+    for name in ("stdout", "read"):
+        meta = row.get(name)
+        if isinstance(meta, dict) and meta.get("dup_of"):
+            dup_of = meta["dup_of"]
+            break
+    append_metric({
+        "kind": "row",
+        "v": 2,
+        "id": row.get("id"),
+        **_identity(cfg),
+        "source": source,
+        "plugin": proc.get("plugin"),
+        "state": proc.get("state"),
+        "status": row.get("status"),
+        "exit": row.get("exit"),
+        "ms": row.get("ms", 0),
+        "bytes": {**channels, "view": view_bytes,
+                  "errors_lines": int(errors.get("count", 0) or 0)},
+        "dup_of": dup_of,
+        "view_based_on": view.get("based_on"),
+        # legacy-поля: на них завязаны существующие тесты и аудиты
+        "tokens_est": tokens_est(raw_primary),
+        "tokens_saved": (max(0, tokens_est(raw_primary) - tokens_est(view_bytes))
+                         if view else 0),
+    })
+
+
+def record_expand(id_: str, channel: str, bytes_emitted: int,
+                  view: bool = False, cfg: dict | None = None,
+                  kind: str = "expand") -> None:
+    """Записать метрику --expand / --symbols (реально записанные байты)."""
+    if not _enabled(cfg):
+        return
+    append_metric({
+        "kind": kind,
+        "v": 2,
+        "id": id_,
+        **_identity(cfg),
+        "channel": channel,
+        "view": bool(view),
+        "bytes_emitted": int(bytes_emitted or 0),
+    })
 
 
 def aggregate(rows: list[dict]) -> dict:
@@ -104,10 +205,15 @@ def emitted_gain(rows: list[dict], published: list[dict]) -> dict:
 
 
 def append_emit_metrics(rows: list[dict], published: list[dict],
-                        meta_bytes: int = 0) -> None:
-    """Записать emit-метрики (kind=emit/batch) в _metrics.jsonl."""
+                        meta_bytes: int = 0, cfg: dict | None = None,
+                        emitted_bytes: int | None = None,
+                        output_truncated: bool = False) -> None:
+    """Записать emit-метрики (kind=emit/batch) в файл метрик дня."""
     if len(rows) != len(published):
         return
+    if not _enabled(cfg):
+        return
+    ident = _identity(cfg)
     total_baseline = 0
     total_emitted = 0
     for full, pub in zip(rows, published):
@@ -117,16 +223,318 @@ def append_emit_metrics(rows: list[dict], published: list[dict],
         total_emitted += emitted
         append_metric({
             "kind": "emit",
+            "v": 2,
+            **ident,
             "id": full.get("id"),
             "tokens_baseline": baseline,
             "tokens_emitted": emitted,
             "net_saved": baseline - emitted,
         })
-    batch_emitted = total_emitted + tokens_est(int(meta_bytes or 0))
+    batch_emitted = (total_emitted + tokens_est(int(meta_bytes or 0))
+                     if emitted_bytes is None
+                     else tokens_est(int(emitted_bytes)))
     append_metric({
         "kind": "batch",
+        "v": 2,
+        **ident,
         "rows": len(rows),
+        "rows_by_source": _rows_by_source(rows),
+        "rows_by_state": _rows_by_state(rows),
+        "bytes_baseline": total_baseline * 4,
+        "bytes_emitted_rows": total_emitted * 4,
+        "bytes_emitted": (batch_emitted * 4 if emitted_bytes is None
+                          else int(emitted_bytes)),
+        "meta_bytes": int(meta_bytes or 0),
+        "output_truncated": bool(output_truncated),
         "tokens_baseline": total_baseline,
         "tokens_emitted": batch_emitted,
         "net_saved": total_baseline - batch_emitted,
     })
+
+
+def _rows_by_source(rows: list[dict]) -> dict:
+    out = {"cmd": 0, "read": 0}
+    for row in rows:
+        key = "read" if "read" in row and "stdout" not in row else "cmd"
+        out[key] += 1
+    return out
+
+
+def _rows_by_state(rows: list[dict]) -> dict:
+    out = {"ok": 0, "error": 0, "timeout": 0, "skipped": 0,
+           "duplicate": 0, "raw": 0}
+    for row in rows:
+        status = row.get("status")
+        proc = row.get("processing") or {}
+        state = proc.get("state")
+        if status == "ok":
+            out["ok"] += 1
+        elif status == "timeout":
+            out["timeout"] += 1
+        elif status == "skipped":
+            out["skipped"] += 1
+        else:
+            out["error"] += 1
+        if state == "skipped_duplicate":
+            out["duplicate"] += 1
+        elif state == "raw_bypass":
+            out["raw"] += 1
+    return out
+
+
+def record_search(stats: dict, rc: int, cfg: dict | None = None) -> None:
+    """Записать метрику одного запуска multi-search (stats заполняет search)."""
+    if not stats or not _enabled(cfg):
+        return
+    baseline = int(stats.get("bytes_baseline", 0) or 0)
+    emitted = int(stats.get("bytes_emitted", 0) or 0)
+    append_metric({
+        "kind": "search",
+        "v": 2,
+        **_identity(cfg),
+        "mode": stats.get("mode"),
+        "root": stats.get("root"),
+        "patterns": int(stats.get("patterns", 0) or 0),
+        "files": int(stats.get("files", 0) or 0),
+        "matches_total": int(stats.get("matches_total", 0) or 0),
+        "matches_shown": int(stats.get("matches_shown", 0) or 0),
+        "truncated": bool(stats.get("truncated")),
+        "filter": bool(stats.get("filter")),
+        "baseline_kind": stats.get("baseline_kind", "reconstructed_grep"),
+        "bytes_baseline": baseline,
+        "bytes_emitted": emitted,
+        "matches_file_bytes": int(stats.get("matches_file_bytes", 0) or 0),
+        "overflow_file_bytes": int(stats.get("overflow_file_bytes", 0) or 0),
+        "rc": int(rc),
+        "tokens_baseline": tokens_est(baseline),
+        "tokens_emitted": tokens_est(emitted),
+        "net_saved": tokens_est(baseline) - tokens_est(emitted),
+    })
+
+
+def record_hook(event: str, cfg: dict | None = None, payload=None,
+                bytes_baseline: int = 0, bytes_emitted: int = 0,
+                plugin: str | None = None, state: str | None = None,
+                status: str | None = None, exit_code=None,
+                view: bool = False, deny_reason: str | None = None) -> None:
+    """Записать метрику хука агента (pre: причина отказа; post: вывод)."""
+    if not _enabled(cfg):
+        return
+    baseline = int(bytes_baseline or 0)
+    emitted = int(bytes_emitted or 0)
+    append_metric({
+        "kind": "hook",
+        "v": 2,
+        **_identity(cfg, payload),
+        "event": event,
+        "plugin": plugin,
+        "state": state,
+        "status": status,
+        "exit": exit_code,
+        "view": bool(view),
+        "deny_reason": deny_reason,
+        "bytes_baseline": baseline,
+        "bytes_emitted": emitted,
+        "tokens_baseline": tokens_est(baseline),
+        "tokens_emitted": tokens_est(emitted),
+        "net_saved": tokens_est(baseline) - tokens_est(emitted),
+    })
+
+
+def record_bench(mode: str, report: dict, emitted_bytes: int,
+                 cfg: dict | None = None) -> None:
+    """Записать метрику запуска multi-bench (tasks или --ab)."""
+    if not _enabled(cfg) or not isinstance(report, dict):
+        return
+    baseline = int(report.get("tokens_raw", 0) or 0) * 4
+    emitted = int(emitted_bytes or 0)
+    append_metric({
+        "kind": "bench",
+        "v": 2,
+        **_identity(cfg),
+        "mode": mode,
+        "tasks": int(report.get("tasks", 0) or 0),
+        "runs": int(report.get("runs", 1) or 1),
+        "trials": int(report.get("trials", report.get("tasks", 0)) or 0),
+        "passed": int(report.get("passed", 0) or 0),
+        "tool_calls": int(report.get("tool_calls", 0) or 0),
+        "tokens_raw": int(report.get("tokens_raw", 0) or 0),
+        "tokens_used": int(report.get("tokens_used", 0) or 0),
+        "bytes_baseline": baseline,
+        "bytes_emitted": emitted,
+        "net_saved": tokens_est(baseline) - tokens_est(emitted),
+    })
+
+
+# ---------- чтение ----------
+
+def _iter_metric_files(root: Path | None = None):
+    base = root or store._root()
+    new = base / "_metrics"
+    if new.is_dir():
+        for path in sorted(new.glob("*.jsonl")):
+            yield path, path.stem
+    for path in sorted(base.glob("*/_metrics.jsonl")):
+        yield path, path.parent.name
+
+
+def read_records(days: list[str] | None = None,
+                 root: Path | None = None) -> tuple[list[dict], dict]:
+    """Прочитать записи метрик. Возвращает (records, stats)."""
+    records: list[dict] = []
+    unparsable = 0
+    files = 0
+    for path, day in _iter_metric_files(root):
+        if days is not None and day not in days:
+            continue
+        files += 1
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            unparsable += 1
+            continue
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                value = json.loads(line)
+            except json.JSONDecodeError:
+                unparsable += 1
+                continue
+            if not isinstance(value, dict):
+                unparsable += 1
+                continue
+            value.setdefault("day", day)
+            records.append(value)
+    return records, {"files": files, "unparsable_lines": unparsable}
+
+
+def normalize(record: dict) -> dict:
+    """Привести запись (в т.ч. легаси без kind/bytes) к схеме v2."""
+    out = dict(record)
+    out.setdefault("kind", "row")
+    out.setdefault("batch_id", None)
+    if out["kind"] == "row" and not isinstance(out.get("bytes"), dict):
+        raw = int(out.get("tokens_est", 0) or 0) * 4
+        saved = int(out.get("tokens_saved", 0) or 0) * 4
+        out["bytes"] = {"stdout": raw, "stderr": 0, "read": 0, "binary": 0,
+                        "view": max(0, raw - saved) if saved else 0}
+    for key, legacy in (("bytes_baseline", "tokens_baseline"),
+                        ("bytes_emitted", "tokens_emitted")):
+        if not isinstance(out.get(key), int) and isinstance(out.get(legacy), int):
+            out[key] = out[legacy] * 4
+    return out
+
+
+def _b(record: dict, key: str) -> int:
+    value = record.get(key)
+    return int(value) if isinstance(value, int) else 0
+
+
+def summarize(records: list[dict], stats: dict | None = None) -> dict:
+    """Сводка: токены (из байт), вызовы, разбивка по источникам, полнота."""
+    norm = [normalize(r) for r in records]
+    by_kind: dict[str, list[dict]] = {}
+    for rec in norm:
+        by_kind.setdefault(rec["kind"], []).append(rec)
+
+    baseline_bytes = 0
+    emitted_bytes = 0
+    for kind in ("batch", "search", "hook", "bench"):
+        for rec in by_kind.get(kind, []):
+            baseline_bytes += _b(rec, "bytes_baseline")
+            emitted_bytes += _b(rec, "bytes_emitted")
+
+    rows = by_kind.get("row", [])
+    view_saved_bytes = 0
+    cached_bytes = 0
+    for rec in rows:
+        channels = rec.get("bytes") or {}
+        raw = int(channels.get("stdout", 0) or 0) + int(channels.get("read", 0) or 0)
+        view = int(channels.get("view", 0) or 0)
+        if view:
+            view_saved_bytes += max(0, raw - view)
+        if rec.get("dup_of"):
+            cached_bytes += raw
+
+    negative_bytes = 0
+    rows_negative = 0
+    for rec in by_kind.get("emit", []):
+        net = _b(rec, "bytes_baseline") - _b(rec, "bytes_emitted")
+        if net < 0:
+            rows_negative += 1
+            negative_bytes += -net
+
+    calls_baseline = sum(_b(rec, "rows") for rec in by_kind.get("batch", []))
+    for kind in ("search", "hook", "bench"):
+        calls_baseline += len(by_kind.get(kind, []))
+    calls_actual = (len(by_kind.get("batch", []))
+                    + len(by_kind.get("expand", []))
+                    + len(by_kind.get("symbols", []))
+                    + len(by_kind.get("search", []))
+                    + len(by_kind.get("hook", []))
+                    + len(by_kind.get("bench", [])))
+
+    expected: dict[str, int] = {}
+    for rec in by_kind.get("batch", []):
+        bid = rec.get("batch_id")
+        if isinstance(bid, str) and bid:
+            expected[bid] = expected.get(bid, 0) + _b(rec, "rows")
+    actual: dict[str, int] = {}
+    for rec in rows:
+        bid = rec.get("batch_id")
+        if isinstance(bid, str) and bid:
+            actual[bid] = actual.get(bid, 0) + 1
+    missing_rows = sum(max(0, count - actual.get(bid, 0))
+                       for bid, count in expected.items())
+
+    stats = stats or {}
+    completeness = {
+        "missing_rows": missing_rows,
+        "unparsable_lines": int(stats.get("unparsable_lines", 0) or 0),
+        "legacy_records": sum(1 for r in records if "v" not in r),
+        "files": int(stats.get("files", 0) or 0),
+    }
+    completeness["partial"] = bool(
+        completeness["missing_rows"] or completeness["unparsable_lines"])
+
+    net_bytes = baseline_bytes - emitted_bytes
+    return {
+        "sources": sorted(by_kind),
+        "records": len(norm),
+        "batches": len(by_kind.get("batch", [])),
+        "rows": len(rows),
+        "expands": len(by_kind.get("expand", [])) + len(by_kind.get("symbols", [])),
+        "searches": len(by_kind.get("search", [])),
+        "hooks": len(by_kind.get("hook", [])),
+        "bench_runs": len(by_kind.get("bench", [])),
+        "calls_baseline": calls_baseline,
+        "calls_actual": calls_actual,
+        "calls_saved": calls_baseline - calls_actual,
+        "bytes_baseline": baseline_bytes,
+        "bytes_emitted": emitted_bytes,
+        "tokens_baseline": tokens_est(baseline_bytes),
+        "tokens_emitted": tokens_est(emitted_bytes),
+        "net_saved": tokens_est(baseline_bytes) - tokens_est(emitted_bytes),
+        "net_saved_pct": (round(100.0 * net_bytes / baseline_bytes, 1)
+                          if baseline_bytes else 0.0),
+        "tokens_view_saved": tokens_est(view_saved_bytes),
+        "tokens_cached": tokens_est(cached_bytes),
+        "tokens_wasted": tokens_est(negative_bytes),
+        "rows_negative": rows_negative,
+        "completeness": completeness,
+    }
+
+
+def group_by(records: list[dict], key: str) -> dict:
+    """Сгруппировать сводки по полю записи (plugin/state/batch/session/…)."""
+    buckets: dict[str, list[dict]] = {}
+    for rec in records:
+        norm = normalize(rec)
+        if key == "source":
+            value = norm.get("source") or norm.get("kind")
+        else:
+            value = norm.get(key)
+        buckets.setdefault(str(value), []).append(norm)
+    return {name: summarize(items) for name, items in sorted(buckets.items())}

@@ -18,9 +18,10 @@ from pathlib import Path
 DEFAULT_DROP = [
     "stdout.sha256", "stderr.sha256", "read.sha256", "binary.sha256",
     "view.sha256", "view.based_on", "view.plugin", "view.format",
-    "view.applied", "content_hash", "_explicit_view",
+    "view.applied",     "content_hash", "_explicit_view",
     "processing.plugin", "processing.applied", "processing.ratio",
     "processing.defaults_used",
+    "_mc_processed", "_mc_hint_attached",
     "processing.state@applied", "processing.state@skipped_not_smaller",
     "filter_expr", "attrs", "filter.expr",
     "file", "offset", "limit", "symbols.offset", "symbols.limit",
@@ -44,9 +45,9 @@ DEFAULT_ROW = {
     "keep_line_counts": False,
     "dup_channels_minimal": True,
     "errors_only_when_found": True,
-    "row_hint_only_on_failure": True,
+    "row_hint_only_on_failure": False,
     "bytes_with_text": False,
-    "success_hint": False,
+    "success_hint": True,
     "meta_only_nonzero": True,
     "truncated_only_when_true": True,
     "raw_tokens_only_when_nonzero": True,
@@ -110,6 +111,10 @@ def resolve(cfg: dict) -> dict:
     elif mode == "compact":
         settings["compact"] = True
     settings["compact"] = bool(settings["compact"])
+    if cfg.get("info_messages") is True:
+        # Информационные сообщения публикуются всегда, включая успешные прогоны.
+        settings["success_hint"] = True
+        settings["row_hint_only_on_failure"] = False
     settings["detail"] = cfg.get("_detail", "meta")
     settings["drop"] = tuple(
         _parse_path(p) for p in settings["drop"] if isinstance(p, str) and p)

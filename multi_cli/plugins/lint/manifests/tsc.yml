@@ -5,6 +5,7 @@ line_ops:
   group_by: "^([^:(]+)\\("
   truncate_line_at: 300
 hint: "-watch: tsc --noEmit -w; один файл: tsc --noEmit file.ts"
+hint_ok: "type check clean — do NOT read stdout/view."
 
 tests:
   - name: retains important output

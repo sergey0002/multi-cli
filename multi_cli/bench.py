@@ -121,7 +121,9 @@ def main(argv: list[str]) -> int:
     if ab:
         from .bench_ab import run_ab
         report = run_ab(tasks, runs)
-        sys.stdout.write(json.dumps(report, ensure_ascii=False) + "\n")
+        payload = json.dumps(report, ensure_ascii=False) + "\n"
+        sys.stdout.write(payload)
+        _metrics.record_bench("ab", report, len(payload))
         return 0 if report["passed"] == report["trials"] else 1
     report = run_tasks(tasks)
     if b_cost > 0 and report["cost_per_success"] is not None:
@@ -129,7 +131,9 @@ def main(argv: list[str]) -> int:
         report["delta_pct"] = round(
             100.0 * (report["cost_per_success"] - b_cost) / b_cost, 1)
 
-    sys.stdout.write(json.dumps(report, ensure_ascii=False) + "\n")
+    payload = json.dumps(report, ensure_ascii=False) + "\n"
+    sys.stdout.write(payload)
+    _metrics.record_bench("tasks", report, len(payload))
     return 0 if report["passed"] == report["tasks"] else 1
 
 

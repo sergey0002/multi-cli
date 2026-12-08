@@ -13,6 +13,7 @@ from pathlib import Path
 DEFAULT_CONFIG = {
     "tail_lines_error": 5,
     "tail_lines_ok": 0,
+    "tail_lines_threshold": 3,   # хвост при успехе — только если строк больше порога
     "keep_days": 1,
     "truncate_line": 300,
     "timeout": 60,
@@ -39,6 +40,14 @@ DEFAULT_CONFIG = {
     "economics": {"tiers": {}},
     "errors": {"max_inline": 10},
     "dedup": {"enabled": True, "range_refs": True, "ttl_hours": 0.5},
+    # --- raw: --raw всегда обходит rewrite и дедуп; plugins=true возвращает
+    # пост-обработку (view, critical/success-строки, errors-sidecar) ---
+    "raw": {"plugins": False},
+    # --- info_messages: всегда показывать информационные сообщения
+    # (хинты обёртки при успехе + success-диагностика в sidecar) ---
+    "info_messages": False,
+    # --- метрики: отдельное хранение и удержание (переживает keep_days spill) ---
+    "metrics": {"enabled": True, "keep_days": 30},
     "max_output_tokens": 0,   # 0 = выключен; иначе cap = tokens*4 байт
     # --- treegroup (doc/plan/18-treegroup.md): иерархическая группировка строк ---
     "treegroup": {"max_levels": 4, "max_nodes": 20, "max_lines": 3,
@@ -57,6 +66,7 @@ DEFAULT_CONFIG = {
             "filter_expr", "attrs", "filter.expr",
             "file", "offset", "limit", "symbols.offset", "symbols.limit",
             "_meta.plugins", "_meta.schema",
+            "_mc_processed", "_mc_hint_attached",
         ],
         "keep": [],
         "omit_empty_channels": True,
@@ -70,9 +80,9 @@ DEFAULT_CONFIG = {
         "keep_line_counts": False,
         "dup_channels_minimal": True,
         "errors_only_when_found": True,
-        "row_hint_only_on_failure": True,
+        "row_hint_only_on_failure": False,
         "bytes_with_text": False,
-        "success_hint": False,
+        "success_hint": True,
         "meta_only_nonzero": True,
         "truncated_only_when_true": True,
         "raw_tokens_only_when_nonzero": True,

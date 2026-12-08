@@ -10,6 +10,7 @@ line_ops:
                  "^\\s+Running "]
   truncate_line_at: 300
 hint: "один тест: cargo test <name>; nocapture: cargo test -- --nocapture"
+hint_ok: "tests passed — do NOT read stdout/view; nothing to inspect."
 
 tests:
   - name: failure retains panic location
