@@ -16,7 +16,8 @@ import re
 from pathlib import Path
 
 from .. import errlog, store
-from . import _critical, _dispatch, _generic, _lineops, _manifest, _metrics, _pre, _state
+from . import (_critical, _dispatch, _generic, _lineops, _manifest, _metrics,
+               _pre, _state, _treegroup)
 
 SAFE_PATTERNS = ("<system-reminder>", "<tool_use", "<antml:")
 
@@ -166,13 +167,14 @@ def _write_view(row: dict, text: str, plugin: str, fmt: str,
 
 
 def _errors_sidecar(row: dict, out_text: str, err_text: str,
-                    max_inline: int) -> None:
+                    max_inline: int, force_all_critical: bool = False) -> None:
     """C1.11: critical-строки → <id>.errors + row.errors + секция view."""
     plugin = (row.get("processing") or {}).get("plugin", "").split("->", 1)[0]
     # search-плагины: counts-first view не публикует строки совпадений, поэтому
     # sidecar хранит ВСЕ critical-строки оригинала, даже при успешном прогоне
     # (иначе строки теряются молча — ни во view, ни в sidecar).
-    preserve_matches = plugin.startswith("search/")
+    # treegroup (plan/18) схлопывает строки в счётчики по той же причине.
+    preserve_matches = force_all_critical or plugin.startswith("search/")
     success = row.get("status") == "ok" and row.get("exit") == 0
     out_crit = (_critical.find_critical(out_text) if (preserve_matches or not success)
                 else _critical.find_success_diagnostics(out_text))
@@ -323,8 +325,12 @@ def process(row: dict, cfg: dict) -> dict:
     try:
         # A hashed spill must not be treated as empty or trusted after it was
         # deleted or overwritten. Legacy metadata without hashes remains
-        # best-effort for compatibility.
-        orig = _verified_spill_text(stdout_meta) if based_on else _read(stdout_path)
+        # best-effort for compatibility. Source bytes are read once so the
+        # treegroup index can address byte ranges of the same snapshot.
+        if based_on:
+            orig, source_bytes = _verified_spill(stdout_meta)
+        else:
+            orig, source_bytes = _read(stdout_path), None
         err_text = (_verified_spill_text(stderr_meta) if stderr_meta.get("sha256")
                     else _read(stderr_meta.get("path", "")))
     except (OSError, ValueError, TypeError, KeyError) as e:
@@ -332,17 +338,23 @@ def process(row: dict, cfg: dict) -> dict:
         return _fail_open(row, cfg, proc, e, stdout_path, based_on)
 
     try:
-        return _process_inner(row, cfg, orig, err_text, based_on, proc, applied)
+        return _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
+                              source_bytes)
     except Exception as e:  # fail-open: НИКОГДА не ронять агента
         return _fail_open(row, cfg, proc, e, stdout_path, based_on)
 
 
-def _verified_spill_text(meta: dict) -> str:
-    """Read a spill for fallback diagnostics, rejecting changed bytes when hashed."""
+def _verified_spill(meta: dict) -> tuple[str, bytes]:
+    """Verified spill bytes plus the universally normalized text of the same read."""
     raw = Path(meta["path"]).read_bytes()
     if meta.get("sha256") and hashlib.sha256(raw).hexdigest() != meta["sha256"]:
         raise ValueError("source changed")
-    return io.StringIO(raw.decode("utf-8", errors="replace"), newline=None).read()
+    return io.StringIO(raw.decode("utf-8", errors="replace"), newline=None).read(), raw
+
+
+def _verified_spill_text(meta: dict) -> str:
+    """Read a spill for fallback diagnostics, rejecting changed bytes when hashed."""
+    return _verified_spill(meta)[0]
 
 
 def _fail_open(row, cfg, proc, exc, source_path, based_on):
@@ -394,7 +406,8 @@ def _fail_open(row, cfg, proc, exc, source_path, based_on):
     return row
 
 
-def _process_inner(row, cfg, orig, err_text, based_on, proc, applied):
+def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
+                   source_bytes=None):
     manifests = _manifest.load_manifests()
     cmd = row.get("cmd") or row.get("cmd_executed") or ""
     stdout_path = (row.get("stdout") or {}).get("path", "")
@@ -515,11 +528,58 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied):
         text = summarized_diff
         applied.append("lockfile_summary")
 
+    # --- treegroup (plan/18): иерархическая группировка строк источника ---
+    tg_spec, tg_reason = _treegroup.resolve(manifest, row.get("attrs") or {}, pcfg)
+    tg_nodes = None
+    if tg_spec is None:
+        if tg_reason != "not_requested":
+            applied.append(f"treegroup_disabled:{tg_reason}")
+    else:
+        blockers = []
+        if filt:
+            blockers.append("filter")
+        elif protected:
+            blockers.append("protected")
+        elif pcfg.get("lossless"):
+            blockers.append("lossless")
+        elif json_passthrough:
+            blockers.append("json")
+        elif preserve_list_rows:
+            blockers.append("preserve_rows")
+        elif summarized_diff is not None:
+            blockers.append("lockfile_summary")
+        elif unsafe_source:
+            blockers.append("unsafe_source")
+        elif source_bytes is None:
+            blockers.append("no_source")
+        elif not orig.strip():
+            blockers.append("empty")
+        if blockers:
+            applied.append(f"treegroup_disabled:{blockers[0]}")
+        else:
+            try:
+                tree_text, tg_nodes, tg_used, tg_capped = _treegroup.build(
+                    source_bytes, tg_spec,
+                    pointer=f"{store.storage_id(row['id'])}.groups",
+                    truncate=int(pcfg.get("truncate_line", 300) or 0),
+                    clean=_generic.ansi_strip if pcfg.get("ansi", True) else None)
+            except Exception:
+                tg_nodes = None
+                applied.append("treegroup_disabled:error")
+            else:
+                text = tree_text
+                applied.append("treegroup")
+                applied.extend(f"treegroup:level{n}" for n in sorted(tg_used))
+                if tg_capped:
+                    applied.append("treegroup_capped")
+                row["_explicit_view"] = True
+
     # --- манифест: state_machine → line_ops → on_empty ---
     # Сработавшее правило state_machine ЗАМЕНЯЕТ base line_ops (семантика
     # «этот вывод уже разобран»); без срабатывания — обычная конвейерная обработка.
     if (manifest and not pcfg.get("lossless") and not protected and not strict_source_filter
-            and not json_passthrough and not preserve_list_rows and summarized_diff is None):
+            and not json_passthrough and not preserve_list_rows and summarized_diff is None
+            and tg_nodes is None):
         text, sm_fired = _state.run_state_machine(
             text, manifest.get("state_machine"))
         ops = manifest.get("line_ops")
@@ -555,7 +615,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied):
 
     # --- chain (max depth 2, visited-set) ---
     if (manifest and manifest.get("chain") and not pcfg.get("lossless")
-            and not protected and not json_passthrough and not strict_source_filter):
+            and not protected and not json_passthrough and not strict_source_filter
+            and tg_nodes is None):
         visited = {plugin}
         for nxt in list(manifest["chain"])[:2]:
             if nxt in visited:
@@ -576,7 +637,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied):
     # --- preview (до ratio-gate: именно он уменьшает) ---
     preview_ok = not (manifest and manifest.get("preview") is False)
     if (preview_ok and summarized_diff is None and not filt and not protected and not json_passthrough and not preserve_list_rows
-            and "… [" not in text and not pcfg.get("lossless")):
+            and "… [" not in text and not pcfg.get("lossless") and tg_nodes is None):
         pv = _generic.preview(text, pcfg, path=stdout_path)
         if pv is not None:
             text = pv
@@ -626,7 +687,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied):
         applied.append("stderr_diagnostics")
 
     # Write the complete sidecar before deciding what to display inline.
-    _errors_sidecar(row, orig, err_text, inline_cap)
+    _errors_sidecar(row, orig, err_text, inline_cap,
+                    force_all_critical=tg_nodes is not None)
     # Remove recognizable critical lines from the transformed view, not just
     # byte-identical source lines: ANSI removal, truncation and dedup may have
     # changed them. The complete original diagnostics remain in the sidecar.
@@ -695,9 +757,19 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied):
     # advertised as a complete JSON document by a manifest.
     if filt or (fmt == "json" and not _generic.is_json(text)):
         fmt = "lines"
+    if tg_nodes is not None:
+        fmt = "tree"
     view_meta = _write_view(row, text, proc["plugin"], fmt,
                             based_on, list(applied))
     row["view"] = view_meta
+    if tg_nodes is not None and source_bytes is not None:
+        # Byte ranges of the same verified snapshot; expansion re-verifies the
+        # source hash before slicing (plan/18 §18.3).
+        groups_meta = store.spill(
+            row["id"], "groups",
+            _treegroup.serialize(tg_nodes, source_bytes, based_on))
+        row["groups"] = {key: groups_meta[key]
+                         for key in ("path", "bytes", "lines", "sha256")}
     hint = ((manifest or {}).get("hint") or "")
     if hint:
         base = row.get("hint", "")

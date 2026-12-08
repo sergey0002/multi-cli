@@ -48,10 +48,9 @@
 **Приёмка:** `bat file` даёт окно с omitted-метками.
 
 ## 6. Ratchet-пороги чтения/поиска
-**Сейчас:** не проверяются; `search/rg` 0%, `search/grep` FAIL (367 critical),
-`read/head|nl|sed|tail` window-samples 0% (см.
-[../../benchmark/16-ratchet-inventory.md](../../benchmark/16-ratchet-inventory.md)).
+**Сейчас:** не проверяются; `search/rg` 0%, `read/head|nl|sed|tail` window-samples
+0% (см. [../../benchmark/16-ratchet-inventory.md](../../benchmark/16-ratchet-inventory.md)).
+`search/grep` теперь PASS: sidecar для `search/*` хранит все критические строки.
 **Как сделать:** подобрать фикстуры/пороги; для window-сэмплов — `SKIP`, если
-view намеренно не строится; для `search/grep` решить fact-recall (sidecar или
-ослабить критерий — см. [../../doc/bugreports/BUG-RATCHET-search-critical.md](../bugreports/BUG-RATCHET-search-critical.md)).
+view намеренно не строится; `search/grep` fact-recall уже закрыт (sidecar+hint).
 **Приёмка:** нет `FAIL` по росту; факты сохранены.

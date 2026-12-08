@@ -96,6 +96,14 @@ skip_covered = false
 - `test_fact_recall_helper` — `_critical.missing_critical`.
 - `test_fact_recall_on_samples` — для сэмплов с `check_fact_recall` проверяет
   `_critical.missing_critical_with_sidecar`.
+- `test_search_plugin_keeps_every_critical_line_in_sidecar` — counts-first view
+  search-плагина не теряет critical-строки молча: все они в sidecar, а view не
+  получает секцию `SUMMARY` (совпадения не выдаются за ошибки).
+- `missing_critical_with_sidecar` кредитует любую critical-строку оригинала,
+  присутствующую в sidecar с точным кодированием `×N` (политика записи решается
+  движком: для `search/*` — все строки, для успешных прогонов остальных
+  плагинов — только success-диагностики); параметр `success` сохранён для
+  совместимости API и кредит не сужает.
 - `tests/fact_recall.py` — CLI-обёртка (`python -m tests.fact_recall ORIGIN [VIEW]
   --stderr FILE --sidecar FILE --success`), rc 0/1/2.
 

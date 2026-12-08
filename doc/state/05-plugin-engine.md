@@ -118,6 +118,10 @@ generic → манифест/фильтр → preview → safe-list → recovery
 17. **errors-sidecar** (`_errors_sidecar`): критические строки → `<id>.errors`;
     row `errors:{count,file}`; inline-секция `SUMMARY` + первые `errors.max_inline`
     (10) + «ещё K → file» + hint на `multi-search --results`.
+    Для `search/*` включён `preserve_matches`: sidecar хранит **все**
+    критические строки оригинала (даже при успехе), а в view вместо секции
+    SUMMARY добавляется hint на файл — совпадения не выдаются за ошибки.
+    `force_all_critical` делает то же для treegroup-строк.
 18. `errors_inline_cap` — при превышении cap критических строк (для failed-команд)
     строки-критические удаляются из view.
 19. **critical recovery** (`_critical.recovery_append`): если плагин не

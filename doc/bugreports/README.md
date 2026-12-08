@@ -5,13 +5,13 @@
 с кодом/прогонами показывает: большинство «открытых» уже закрыты или являются
 ограничениями/нереализованными требованиями плана. Здесь — только реальные
 дефекты; требования плана — в [../plan/](../plan/README.md).
+Закрытые после сверки: `-w -x -o` (эталон grep-аудита исправлен, 64/64 PASS)
+и потеря critical-строк `search/*` (sidecar+hint, ratchet 32/50).
 
 | Файл | Приоритет | Суть |
 |------|-----------|------|
 | [BUG-06-secrets-not-masked.md](BUG-06-secrets-not-masked.md) | P1 | секреты остаются в view и raw |
 | [BUG-54-token-cap-symbols.md](BUG-54-token-cap-symbols.md) | P2 | `--symbols` игнорирует `max_output`/`max_output_tokens` |
-| [BUG-GREP-wxo.md](BUG-GREP-wxo.md) | P2 | ЗАКРЫТ: `-w -x -o` — артефакт GNU grep; эталон аудита исправлен |
-| [BUG-RATCHET-search-critical.md](BUG-RATCHET-search-critical.md) | P2 | lose critical-строки в view `search/grep` без sidecar |
 | [ENV-python314-json-nesting.md](ENV-python314-json-nesting.md) | P2 | тест `is_json` падает на Python 3.14 |
 
 ## Почему остальные 11 из 13 «открытых» не включены

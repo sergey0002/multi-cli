@@ -120,6 +120,11 @@
   --root <spill> --include "*.errors"`.
 - Для `test/*, lint/*, build/*, pkg/*` sidecar пишется всегда (пустой, если нет
   ошибок).
+- Для `search/*` (и treegroup-строк через `force_all_critical`) действует
+  `preserve_matches`: sidecar хранит **все** critical-строки оригинала, даже при
+  успешном прогоне, потому что counts-first view их не публикует. Inline-секция
+  `SUMMARY` в view не добавляется (совпадения — не ошибки); вместо неё в `hint`
+  пишется `critical match lines: <path>`.
 
 ## 6. Схема манифеста (`_manifest.py`, `_engine.py`, `_pre.py`, `_lineops.py`)
 

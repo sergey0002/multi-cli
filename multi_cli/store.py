@@ -76,7 +76,8 @@ def release_id_lock(fd: int) -> None:
 def clear_spills(id_: str) -> None:
     """Удалить устаревшие каналы при повторном использовании id текущего дня."""
     d = day_dir()
-    for channel in ("stdout", "stderr", "read", "binary", "view", "errors", "ref"):
+    for channel in ("stdout", "stderr", "read", "binary", "view", "errors",
+                    "groups", "ref"):
         (d / f"{storage_id(id_)}.{channel}").unlink(missing_ok=True)
 
 

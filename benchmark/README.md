@@ -13,10 +13,10 @@
 | [15-benchmark-report.md](15-benchmark-report.md) | отчёт A/B-бенчмарка (13 задач, parity-гейты, `cost_per_success`) |
 | [15-benchmark-report.json](15-benchmark-report.json) | сырые структурированные результаты последнего прогона |
 | [15-benchmark-diagnostic-pytest.json](15-benchmark-diagnostic-pytest.json) | диагностика различий stdout pytest (только классификация, без текста) |
-| [16-ratchet-inventory.md](16-ratchet-inventory.md) | инвентаризация ratchet-фикстур: 50 плагинов, 31 проходной sample |
+| [16-ratchet-inventory.md](16-ratchet-inventory.md) | инвентаризация ratchet-фикстур: 50 плагинов, 32 проходных sample |
 | [bench-tasks-sample.json](bench-tasks-sample.json) | фиксированные задачи для `multi-bench` |
 | [bench-baseline-sample.json](bench-baseline-sample.json) | baseline `cost_per_success` для сравнения |
-| [audits/](audits/README.md) | отчёты аудитов: справочник, команды, границы, grep-матрица, интеграции, сводка багов |
+| [audits/](audits/README.md) | отчёты аудитов: справочник, команды, границы, grep-матрица (64/64 PASS), интеграции, сводка багов |
 
 ## Методология
 
@@ -48,7 +48,7 @@ python3 scripts/bench_representative.py --runs 5
 
 ```bash
 python3 scripts/audit_ratchet.py
-# plugins=50 with_samples=50 with_golden=50 qualifying=31
+# plugins=50 with_samples=50 with_golden=50 qualifying=32
 ```
 
 ### 3. Аудиты (`audits/`)

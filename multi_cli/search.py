@@ -853,7 +853,7 @@ def _main(argv: list[str]) -> int:
             from . import store as _st
             root = str(_st._root())
         if not includes:
-            includes = ["*.stdout", "*.stderr", "*.view", "*.errors"]
+            includes = ["*.stdout", "*.stderr", "*.view", "*.errors", "*.groups"]
 
     cfg = config.load_config()
     # Reject malformed safety budgets before invoking the backend or writing

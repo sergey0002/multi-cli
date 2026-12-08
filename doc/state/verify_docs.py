@@ -59,7 +59,8 @@ keys = set(config.DEFAULT_CONFIG)
 cfg_doc = text("02-cli-config.md") + text("11-data-formats.md")
 for key in sorted(keys):
     check(f"`{key}`" in cfg_doc, f"config key undocumented: {key}")
-check(len(keys) == 24, f"DEFAULT_CONFIG has {len(keys)} keys, doc says table of 24")
+check(len(keys) == 25, f"DEFAULT_CONFIG has {len(keys)} keys, doc says table of 25")
+check("treegroup" in keys, "treegroup config key missing")
 
 # 4. constants / counts
 check((EXIT_OK, EXIT_FAIL, EXIT_ARGS) == (0, 1, 2), "exit-code constants changed")

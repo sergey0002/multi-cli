@@ -98,6 +98,7 @@ def post(argv: list[str] | None = None) -> int:
             "plugin": (row.get("processing") or {}).get("plugin"),
             "applied": (row.get("processing") or {}).get("applied"),
             "view": (row.get("view") or {}).get("path"),
+            "groups": (row.get("groups") or {}).get("path"),
             "errors": row.get("errors"), "hint": row.get("hint", ""),
         }
         for key in ("filter_error", "sidecar_error", "source_error"):

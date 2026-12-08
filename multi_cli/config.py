@@ -40,6 +40,9 @@ DEFAULT_CONFIG = {
     "errors": {"max_inline": 10},
     "dedup": {"enabled": True, "range_refs": True, "ttl_hours": 0.5},
     "max_output_tokens": 0,   # 0 = выключен; иначе cap = tokens*4 байт
+    # --- treegroup (plan/18): иерархическая группировка строк ---
+    "treegroup": {"max_levels": 4, "max_nodes": 20, "max_lines": 3,
+                  "max_pattern_len": 512},
 }
 
 _CONFIG_CACHE: dict | None = None

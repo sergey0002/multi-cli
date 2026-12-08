@@ -33,7 +33,8 @@ USAGE = """\
 Usage: multi-exec [--input FILE] [--cmd "id=X :: command"]...
   [--read "id=X :: path [+offset] [limit]"]...
   [--mode sequential|parallel] [--timeout SEC]
-  [--raw] [--lossless] [--detail meta|preview|full] [--gain] [--expand ID [--view] [--bytes|--text]]
+  [--raw] [--lossless] [--detail meta|preview|full] [--gain]
+  [--expand ID [--view] [--bytes|--text] [--group N]]
   [--filter "|word|word"] [--since DATE] [--until DATE] [--attr key=value]...
   [--symbols FILE]
 Exit: 0 все ok, 1 хотя бы одна упала (JSON полный), 2 ошибка батча.
@@ -683,7 +684,8 @@ def _symbols_cmd(path: str) -> int:
     return 0 if not rows else rc
 
 
-def _expand_id(id_: str, view: bool = False, raw_bytes: bool = False) -> int:
+def _expand_id(id_: str, view: bool = False, raw_bytes: bool = False,
+               group: int | None = None) -> int:
     """Read one ID under the same advisory lock as its cooperating writers."""
     if raw_bytes and not hasattr(sys.stdout, "buffer"):
         return cli_mod.fail("binary stdout is unavailable", tool="exec")
@@ -694,9 +696,58 @@ def _expand_id(id_: str, view: bool = False, raw_bytes: bool = False) -> int:
     if fd is None:
         return cli_mod.fail(f"id is already in use: {id_}", tool="exec")
     try:
+        if group is not None:
+            return _expand_group_locked(id_, group)
         return _expand_id_locked(id_, view, raw_bytes)
     finally:
         store.release_id_lock(fd)
+
+
+def _expand_group_locked(id_: str, group: int) -> int:
+    """Развернуть узел treegroup: байтовый диапазон проверенного источника."""
+    d = store.day_dir()
+    safe = store.storage_id(id_)
+    index_path = d / f"{safe}.groups"
+    if not index_path.is_file():
+        return cli_mod.fail(
+            f"no node index for id={id_}",
+            hint="treegroup rows publish <id>.groups; duplicates have none",
+            tool="exec",
+        )
+    try:
+        node = None
+        for line in index_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            candidate = json.loads(line)
+            if candidate.get("i") == group:
+                node = candidate
+                break
+        if node is None:
+            raise ValueError("node not found")
+        source = node["source"]
+        if source.get("channel") != "stdout":
+            raise ValueError("unsupported channel")
+        raw = (d / f"{safe}.{source['channel']}").read_bytes()
+        if hashlib.sha256(raw).hexdigest() != source.get("sha256"):
+            raise ValueError("source changed")
+        start, end = node["range"]
+        if (not isinstance(start, int) or not isinstance(end, int)
+                or isinstance(start, bool) or isinstance(end, bool)
+                or start < 0 or end < start or end > len(raw)):
+            raise ValueError("bad range")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return cli_mod.fail(
+            f"cannot expand group {group} for id={id_}: {exc}",
+            hint="re-run the batch; the node index or its source changed",
+            tool="exec",
+        )
+    if not hasattr(sys.stdout, "buffer"):
+        return cli_mod.fail("binary stdout is unavailable", tool="exec")
+    sys.stdout.flush()
+    sys.stdout.buffer.write(raw[start:end])
+    sys.stdout.buffer.flush()
+    return 0
 
 
 def _expand_id_locked(id_: str, view: bool, raw_bytes: bool) -> int:
@@ -847,6 +898,7 @@ def main(argv: list[str]) -> int:
         "--gain": {"type": "flag"},
         "--lossless": {"type": "flag"},
         "--expand": {"type": "str", "default": ""},
+        "--group": {"type": "str", "default": ""},
         "--view": {"type": "flag"},
         "--bytes": {"type": "flag"},
         "--text": {"type": "flag"},
@@ -883,6 +935,28 @@ def main(argv: list[str]) -> int:
     if values["--bytes"] and values["--text"]:
         return cli_mod.fail("cannot combine --bytes and --text", tool="exec")
 
+    group_raw = values["--group"]
+    group = None
+    if group_raw:
+        if not values["--expand"]:
+            return cli_mod.fail("--group requires --expand", tool="exec")
+        if values["--view"] or values["--bytes"] or values["--text"]:
+            return cli_mod.fail(
+                "--group cannot combine with --view/--bytes/--text",
+                hint="multi-exec --expand ID --group N",
+                tool="exec",
+            )
+        try:
+            group = int(group_raw)
+        except ValueError:
+            return cli_mod.fail(f"bad --group: {group_raw}",
+                                hint="use a node index from <id>.groups",
+                                tool="exec")
+        if group < 0:
+            return cli_mod.fail(f"bad --group: {group_raw}",
+                                hint="use a node index from <id>.groups",
+                                tool="exec")
+
     if values["--symbols"]:
         if values["--cmd"] or values["--read"] or values["--input"] or values["--expand"]:
             return cli_mod.fail(
@@ -901,7 +975,8 @@ def main(argv: list[str]) -> int:
             )
         # Expansion returns the exact saved bytes by default. --text is an
         # explicit opt-in to replacement decoding for text-only consumers.
-        return _expand_id(values["--expand"], view=values["--view"], raw_bytes=not values["--text"])
+        return _expand_id(values["--expand"], view=values["--view"],
+                          raw_bytes=not values["--text"], group=group)
 
     if values["--view"]:
         return cli_mod.fail("--view requires --expand", hint="multi-exec --expand ID --view", tool="exec")
@@ -947,7 +1022,10 @@ def main(argv: list[str]) -> int:
         if "=" not in a or not a.split("=", 1)[0].strip():
             return cli_mod.fail("--attr needs key=value", tool="exec")
         k, v = a.split("=", 1)
-        attrs[k.strip()] = v
+        k = k.strip()
+        if k.startswith("treegroup.") and k in attrs:
+            return cli_mod.fail(f"duplicate --attr {k}", tool="exec")
+        attrs[k] = v
     cfg["_attrs"] = attrs
     date_values = {}
     for name in ("since", "until"):
