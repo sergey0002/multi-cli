@@ -1,4 +1,4 @@
-# grep — counts-first: группировка по файлам + счётчики, cap окно (plan/03).
+# grep — counts-first: группировка по файлам + счётчики, cap окно (doc/plan/03-search-read.md).
 name: search/grep
 match: {argv_prefix: [grep]}
 always_view: true   # counts-first: агент всегда ждёт файл-группы

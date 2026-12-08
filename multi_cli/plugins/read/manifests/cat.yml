@@ -1,4 +1,4 @@
-# cat — окно 100 + omitted + next-window хинт (SWE-agent viewer, plan/03).
+# cat — окно 100 + omitted + next-window хинт (SWE-agent viewer, doc/plan/03-search-read.md).
 name: read/cat
 match: {argv_prefix: [cat]}
 preview_min_lines: 100

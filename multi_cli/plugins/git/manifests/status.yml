@@ -1,4 +1,4 @@
-# git status — группировка по XY-кодам, компактный путь (plan/02).
+# git status — группировка по XY-кодам, компактный путь (doc/plan/02-git.md).
 name: git/status
 extends: git/_parent
 match: {argv_prefix: [git, status]}

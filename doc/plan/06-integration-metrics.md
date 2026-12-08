@@ -58,7 +58,7 @@ kind name`.
 
 ## 6. `multi-bench`: интерфейс и отчёт
 **Сейчас:** `multi-bench tasks.json [--baseline FILE] [--ab --runs N]`; отчёт
-пишется в `plan/`.
+пишется в `benchmark/`.
 **Как сделать:**
 1. Поддержать `--tasks FILE`, `--baseline raw|FILE`, `--with plugins`,
    `--runs N` (алиасы текущих флагов).

@@ -1,0 +1,16 @@
+{
+  "cmd": "make build",
+  "attrs": {
+    "treegroup.01": "^== (.+) ==",
+    "treegroup.02": "^  step (\\w+)"
+  },
+  "expect_view": true,
+  "max_view_bytes": 2000,
+  "must_contain": [
+    "module core",
+    "compile",
+    "ERROR failed"
+  ],
+  "must_not_contain": [],
+  "check_fact_recall": true
+}

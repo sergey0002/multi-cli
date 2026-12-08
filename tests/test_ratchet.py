@@ -37,7 +37,9 @@ def run_sample(name: str) -> tuple[dict, str]:
     row = make_row_from(text, f"ratchet-{name}",
                         base.get("cmd", f"echo {name}"),
                         err=base.get("stderr", ""), exit_=base.get("exit", 0))
-    row = process(row, {})
+    if base.get("attrs"):
+        row["attrs"] = dict(base["attrs"])
+    row = process(row, dict(base.get("cfg") or {}))
     # With no view the consumer falls back to stdout; an explicitly empty
     # view, however, must never fall back to unfiltered raw data.
     view = (Path(row["view"]["path"]).read_text(encoding="utf-8")

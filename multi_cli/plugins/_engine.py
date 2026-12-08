@@ -173,7 +173,7 @@ def _errors_sidecar(row: dict, out_text: str, err_text: str,
     # search-плагины: counts-first view не публикует строки совпадений, поэтому
     # sidecar хранит ВСЕ critical-строки оригинала, даже при успешном прогоне
     # (иначе строки теряются молча — ни во view, ни в sidecar).
-    # treegroup (plan/18) схлопывает строки в счётчики по той же причине.
+    # treegroup (doc/plan/18-treegroup.md) схлопывает строки в счётчики по той же причине.
     preserve_matches = force_all_critical or plugin.startswith("search/")
     success = row.get("status") == "ok" and row.get("exit") == 0
     out_crit = (_critical.find_critical(out_text) if (preserve_matches or not success)
@@ -528,7 +528,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         text = summarized_diff
         applied.append("lockfile_summary")
 
-    # --- treegroup (plan/18): иерархическая группировка строк источника ---
+    # --- treegroup (doc/plan/18-treegroup.md): иерархическая группировка строк источника ---
     tg_spec, tg_reason = _treegroup.resolve(manifest, row.get("attrs") or {}, pcfg)
     tg_nodes = None
     if tg_spec is None:
@@ -764,7 +764,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     row["view"] = view_meta
     if tg_nodes is not None and source_bytes is not None:
         # Byte ranges of the same verified snapshot; expansion re-verifies the
-        # source hash before slicing (plan/18 §18.3).
+        # source hash before slicing (doc/plan/18-treegroup.md §18.3).
         groups_meta = store.spill(
             row["id"], "groups",
             _treegroup.serialize(tg_nodes, source_bytes, based_on))

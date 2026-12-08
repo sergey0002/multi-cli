@@ -40,7 +40,9 @@ def main() -> int:
             row={'id':ident,'cmd':base.get('cmd','echo '+sample.name),
                  'status':'ok' if exit_code == 0 else 'error','exit':exit_code,
                  'stdout':store.spill(ident,'stdout',text),'stderr':store.spill(ident,'stderr',err)}
-            result=process(row,{})
+            if base.get('attrs'):
+                row['attrs']=dict(base['attrs'])
+            result=process(row,dict(base.get('cfg') or {}))
             plugin=result['processing']['plugin'].split('->')[0]
             view=result.get('view')
             shown=Path(view['path']).read_text() if view else text

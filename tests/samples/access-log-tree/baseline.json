@@ -1,0 +1,17 @@
+{
+  "cmd": "cat access.log",
+  "attrs": {
+    "treegroup.01": "^(\\S+)",
+    "treegroup.02": "\"((?:\\w+) \\S+)",
+    "treegroup.03": "\" (\\d{3}) "
+  },
+  "expect_view": true,
+  "max_view_bytes": 4000,
+  "must_contain": [
+    "10.0.0.1",
+    "GET /api/v1/item0",
+    "ERROR upstream"
+  ],
+  "must_not_contain": [],
+  "check_fact_recall": true
+}

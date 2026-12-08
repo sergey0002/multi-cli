@@ -1,4 +1,4 @@
-# pip install — view = "Successfully installed …" (plan/05).
+# pip install — view = "Successfully installed …" (doc/plan/05-build-ops.md).
 name: pkg/pip-install
 match: {argv_prefix: [pip, install]}
 always_view: true

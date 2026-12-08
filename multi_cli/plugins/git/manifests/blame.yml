@@ -1,4 +1,4 @@
-# git blame — длинные строки режем до 200 (plan/02 per-line cap).
+# git blame — длинные строки режем до 200 (doc/plan/02-git.md per-line cap).
 name: git/blame
 extends: git/_parent
 match: {argv_prefix: [git, blame]}

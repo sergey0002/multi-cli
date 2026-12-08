@@ -30,6 +30,13 @@ def _int_opt(value: Any, name: str, minimum: int) -> int:
     return value
 
 
+def _coerce_int(value: Any) -> Any:
+    """CLI attributes arrive as strings; accept digit-only numeric options."""
+    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
+        return int(value.strip())
+    return value
+
+
 def _settings(pcfg: dict) -> dict:
     raw = pcfg.get("treegroup")
     if raw is None:
@@ -74,7 +81,9 @@ def resolve(manifest: dict | None, attrs: dict, pcfg: dict) -> tuple[dict | None
     except TreegroupError:
         return None, "bad_config"
 
-    declared = (manifest or {}).get("treegroup") or {}
+    declared = (manifest or {}).get("treegroup")
+    if declared is None:
+        declared = {}
     if not isinstance(declared, dict):
         return None, "bad_manifest"
     try:
@@ -107,9 +116,11 @@ def resolve(manifest: dict | None, attrs: dict, pcfg: dict) -> tuple[dict | None
     if mode not in MODES:
         return None, "bad_mode"
     try:
-        max_nodes = _int_opt(options.get("max_nodes", limits["max_nodes"]),
+        max_nodes = _int_opt(_coerce_int(options.get("max_nodes",
+                                                     limits["max_nodes"])),
                              "max_nodes", 1)
-        max_lines = _int_opt(options.get("max_lines", limits["max_lines"]),
+        max_lines = _int_opt(_coerce_int(options.get("max_lines",
+                                                     limits["max_lines"])),
                              "max_lines", 0)
     except TreegroupError:
         return None, "bad_options"
@@ -163,10 +174,11 @@ def build(raw: bytes, spec: dict, pointer: str, truncate: int = 0,
           clean: Callable[[str], str] | None = None) -> tuple[str, list[dict], set[int], bool]:
     """Построить дерево. Возвращает `(text, nodes, levels_used, capped)`.
 
-    Каждая строка даёт метки для непрерывного префикса совпавших уровней
-    (пропуск уровня обрывает цепочку); узел уровня k продолжается, если его
-    метка совпадает с текущей, иначе создаётся новый и более глубокие уровни
-    сбрасываются. Строка без совпадений — tail текущего самого глубокого узла.
+    Каждая строка даёт метки для всех совпавших уровней; узел уровня k
+    продолжается, если его метка совпадает с текущей, иначе создаётся новый и
+    более глубокие уровни сбрасываются. Строка, совпавшая только с глубокими
+    уровнями, присоединяется к текущему родителю («до следующего родителя»).
+    Строка без совпадений — tail текущего самого глубокого узла.
     """
     spans = line_spans(raw)
     lines = [raw[start:end].decode("utf-8", errors="replace")
@@ -180,41 +192,45 @@ def build(raw: bytes, spec: dict, pointer: str, truncate: int = 0,
         "own_lines": [], "first": 0, "last": max(0, len(lines) - 1),
         "children": [],
     }]
-    stack: list[int] = [0]
+    stack: dict[int, int] = {0: 0}
     used: set[int] = set()
+
+    def touch(index: int) -> None:
+        for ancestor in stack.values():
+            nodes[ancestor]["last"] = index
 
     for index, line in enumerate(lines):
         labels: list[tuple[int, str]] = []
         for number, pattern in enumerate(spec["levels"], start=1):
             match = pattern.search(line)
-            if not match:
-                break  # только непрерывный префикс уровней
-            labels.append((number, _clip(_label(match, pattern), truncate)))
+            if match:
+                labels.append((number, _clip(_label(match, pattern), truncate)))
         if not labels:
-            nodes[stack[-1]]["tail"] += 1
-            for ancestor in stack:
-                nodes[ancestor]["last"] = index
+            nodes[stack[max(stack)]]["tail"] += 1
+            touch(index)
             continue
         for depth, label in labels:
             used.add(depth)
-            current = stack[depth] if len(stack) > depth else None
+            current = stack.get(depth)
             if current is not None and nodes[current]["label"] == label:
                 continue
-            del stack[depth:]
-            parent = (nodes[stack[depth - 1]] if depth - 1 < len(stack)
-                      else nodes[stack[-1]])
+            for deeper in [d for d in stack if d >= depth]:
+                del stack[deeper]
+            parent_depth = max(d for d in stack if d < depth)
+            parent = nodes[stack[parent_depth]]
             node = {"i": len(nodes), "depth": depth, "label": label,
                     "path": parent["path"] + [label], "tail": 0,
                     "own_lines": [], "first": index, "last": index,
                     "children": []}
             parent["children"].append(node["i"])
             nodes.append(node)
-            stack.append(node["i"])
-        # A shallower-only line ends the deeper context of the previous parent.
-        del stack[len(labels) + 1:]
-        for ancestor in stack:
-            nodes[ancestor]["last"] = index
-        nodes[stack[len(labels)]]["own_lines"].append(index)
+            stack[depth] = node["i"]
+        deepest = labels[-1][0]
+        # A line without the deeper levels ends the previous deeper context.
+        for deeper in [d for d in stack if d > deepest]:
+            del stack[deeper]
+        touch(index)
+        nodes[stack[deepest]]["own_lines"].append(index)
 
     for node in nodes:
         node["count"] = node["last"] - node["first"] + 1

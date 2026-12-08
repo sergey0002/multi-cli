@@ -95,16 +95,16 @@ generic → манифест/фильтр → preview → safe-list → recovery
    `noise_filter` → `json_compact`.
 7. `json_passthrough` = полный JSON и нет фильтра; `unsafe_source` = маркеры
    агентов в источнике.
-8. **treegroup** (`_treegroup.resolve/build`): если заданы уровни (манифест
-   `treegroup.levels` или `--attr treegroup.N`), строится иерархическое дерево
-   со счётчиками; `view.format="tree"`, `row.groups`; при капе —
-   `treegroup_capped`; при отказе — `treegroup_disabled:<reason>`. Гварды:
-   фильтр/protected/lossless/JSON/preserve-list/lockfile/NUL/raw/read/empty.
-9. **protected**: секрет (`_has_secret`) без `redacts_secrets` → только
+8. **protected**: секрет (`_has_secret`) без `redacts_secrets` → только
    generic-safe view, lossy-шаги пропускаются (`state="skipped_protected"`).
 9. `git/diff` — `_git.summarize_lockfiles` (только распознанные lockfile-блоки).
 10. `min_input_length`: короткий вывод не трогаем (`applied=min_input_length`,
     ratio 1.0, view нет) — с записью errors-sidecar.
+10a. **treegroup** (`_treegroup.resolve/build`): если заданы уровни (манифест
+    `treegroup.levels` или `--attr treegroup.N`), строится иерархическое дерево
+    со счётчиками; `view.format="tree"`, `row.groups`; при капе —
+    `treegroup_capped`; при отказе — `treegroup_disabled:<reason>`. Гварды:
+    фильтр/protected/lossless/JSON/preserve-list/lockfile/NUL/raw/read/empty.
 11. Манифест: `state_machine` (первое сработавшее правило **заменяет** базовые
     `line_ops`), иначе `line_ops`; `on_empty` — только для успешной команды
     (`ok`, exit 0, без timeout/output_incomplete). Спец-защита:

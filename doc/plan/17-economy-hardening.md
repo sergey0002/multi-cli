@@ -229,8 +229,8 @@ stdout.bytes` либо `state="skipped_not_smaller"`; fact-recall зелёный
    `cheap_flags_json` (`jq -c`), `cheap_flags_progress` (`--no-progress`,
    `NO_COLOR=1`, `PAGER=cat`); подключать **только** как справочную строку,
    без императивов («доступно: …», «варианты: …»).
-3. Перевести ссылки с `batch-calls.mdc` на `start.mdc` в
-   `doc/constitution.md` (5.2), `doc/state/*`, `README.md`.
+3. Ссылки на `batch-calls.mdc` уже переведены на `start.mdc` (файл удалён);
+   осталось проверить `doc/constitution.md` 5.2.
 4. Ограничить длину `hint` в row (`hint_max_chars`, дефолт 240) — обрезать по
    границе строки с маркером `…`.
 

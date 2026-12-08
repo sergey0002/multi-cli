@@ -1,4 +1,4 @@
-# gh pr — field projection: номера/статусы без таблицы (plan/05 −70…90%).
+# gh pr — field projection: номера/статусы без таблицы (doc/plan/05-build-ops.md −70…90%).
 name: gh/pr
 match: {argv_prefix: [gh, pr]}
 always_view: true

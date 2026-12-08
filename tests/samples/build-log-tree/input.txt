@@ -1,0 +1,10 @@
+== module core ==
+  step compile ok
+  step link ok
+== module api ==
+  step compile ok
+  step test ERROR failed
+  step retry ERROR failed
+== module ui ==
+  step compile ok
+  step bundle ok

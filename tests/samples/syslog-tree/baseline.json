@@ -1,0 +1,15 @@
+{
+  "cmd": "cat /var/log/syslog",
+  "attrs": {
+    "treegroup.01": "^(\\S+) host kernel:",
+    "treegroup.02": "event (\\d+)"
+  },
+  "expect_view": true,
+  "max_view_bytes": 3000,
+  "must_contain": [
+    "ERROR disk",
+    "2026-12-09T10:00:00"
+  ],
+  "must_not_contain": [],
+  "check_fact_recall": true
+}

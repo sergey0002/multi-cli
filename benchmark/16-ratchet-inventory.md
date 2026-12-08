@@ -15,7 +15,7 @@
 | docker/kubectl | 1 | kubectl-client-output: 0.0%, missing critical=0, declared facts=3, missing facts=0, gate=FAIL |
 | docker/logs | 1 | container-logs: 0.0%, missing critical=0, declared facts=2, missing facts=0, gate=FAIL |
 | docker/ps | 1 | docker-ps-list: 0.0%, missing critical=0, declared facts=3, missing facts=0, gate=FAIL |
-| generic | 0 | ansi: 68.1%, missing critical=0, declared facts=1, missing facts=0, gate=PASS, critical: 22.3%, missing critical=0, declared facts=1, missing facts=0, gate=PASS, noise: 99.8%, missing critical=0, declared facts=1, missing facts=0, gate=PASS |
+| generic | 0 | ansi: 68.1%, missing critical=0, declared facts=1, missing facts=0, gate=PASS, build-log-tree: -27.1%, missing critical=0, declared facts=3, missing facts=0, gate=FAIL, critical: 22.3%, missing critical=0, declared facts=1, missing facts=0, gate=PASS, noise: 99.8%, missing critical=0, declared facts=1, missing facts=0, gate=PASS |
 | gh/api | 1 | gh-api-json: 24.4%, missing critical=0, declared facts=2, missing facts=0, gate=PASS |
 | gh/pr | 1 | gh-pr-json: 33.6%, missing critical=0, declared facts=2, missing facts=0, gate=PASS |
 | gh/run | 1 | gh-run: 0.0%, missing critical=0, declared facts=3, missing facts=0, gate=FAIL |
@@ -41,7 +41,7 @@
 | pkg/npm-ls | 1 | npm-ls-short: 27.8%, missing critical=0, declared facts=3, missing facts=0, gate=PASS |
 | pkg/pip-install | 1 | pip-install-success: 97.3%, missing critical=0, declared facts=1, missing facts=0, gate=PASS |
 | pkg/pip3-install | 1 | pip3-install-success: 97.3%, missing critical=0, declared facts=1, missing facts=0, gate=PASS |
-| read/cat | 1 | cat-long: 75.4%, missing critical=0, declared facts=2, missing facts=0, gate=PASS |
+| read/cat | 1 | access-log-tree: 40.5%, missing critical=0, declared facts=3, missing facts=0, gate=PASS, cat-long: 75.4%, missing critical=0, declared facts=2, missing facts=0, gate=PASS, syslog-tree: 5.8%, missing critical=0, declared facts=2, missing facts=0, gate=FAIL |
 | read/head | 1 | head-long: 78.9%, missing critical=0, declared facts=2, missing facts=0, gate=PASS, head-window: 0.0%, missing critical=0, declared facts=3, missing facts=0, gate=FAIL |
 | read/nl | 1 | nl-long: 69.2%, missing critical=0, declared facts=3, missing facts=0, gate=PASS, nl-window: 0.0%, missing critical=0, declared facts=2, missing facts=0, gate=FAIL |
 | read/sed | 1 | sed-long: 68.9%, missing critical=0, declared facts=3, missing facts=0, gate=PASS, sed-window: 0.0%, missing critical=0, declared facts=2, missing facts=0, gate=FAIL |

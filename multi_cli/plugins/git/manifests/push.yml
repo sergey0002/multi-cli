@@ -1,4 +1,4 @@
-# git push — вырезать progress/refs, оставить результат и ошибки (plan/02).
+# git push — вырезать progress/refs, оставить результат и ошибки (doc/plan/02-git.md).
 name: git/push
 extends: git/_parent
 match: {argv_prefix: [git, push]}
