@@ -82,7 +82,7 @@ skip_covered = false
 - `must_stderr_contain` — присутствуют в исходном stderr;
 - `check_fact_recall` — ни одна критическая строка не потеряна (view или sidecar).
 
-Каталогов сэмплов — 64 (`tests/samples/*`), покрывают все домены плагинов и
+Каталогов сэмплов — 67 (`tests/samples/*`), покрывают все домены плагинов и
 наборы шума/ANSI/critical.
 
 ### 4.2 Golden-тесты манифестов

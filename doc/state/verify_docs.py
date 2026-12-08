@@ -65,8 +65,8 @@ check("treegroup" in keys, "treegroup config key missing")
 # 4. constants / counts
 check((EXIT_OK, EXIT_FAIL, EXIT_ARGS) == (0, 1, 2), "exit-code constants changed")
 samples = [p for p in (ROOT / "tests" / "samples").iterdir() if p.is_dir()]
-check(len(samples) == 64, f"samples count {len(samples)} != 64")
-check("64" in text("10-testing-quality.md"), "testing doc does not state 64 samples")
+check(len(samples) == 67, f"samples count {len(samples)} != 67")
+check("67" in text("10-testing-quality.md"), "testing doc does not state 67 samples")
 check(len(symbols.PATTERNS) == 6, f"symbol patterns {len(symbols.PATTERNS)} != 6")
 registry = json.loads((ROOT / "tests" / "ratchet_known_plugins.json").read_text())
 check(len(registry) == len(manifests), "ratchet registry != manifest count")

@@ -1,65 +1,54 @@
 # Нереализованное: treegroup (остаток)
 
-Базовая стадия уже в коде (см. [../state/05-plugin-engine.md](../state/05-plugin-engine.md),
-[../state/03-exec.md](../state/03-exec.md), [../state/11-data-formats.md](../state/11-data-formats.md)).
-**Ниже — только то, чего нет.**
+Базовая стадия уже в коде: `_treegroup.py` (`resolve/build/serialize`), стадия в
+`_engine`, `view.format="tree"`, `row.groups`, `<id>.groups`, `--expand ID --
+group N`, sidecar `force_all_critical`, канал `groups`, `*.groups` в `--results`,
+публикация в хуке, ключ конфига. Тесты (`tests/test_treegroup.py`, 507 строк) и
+сэмплы (`access-log-tree`, `build-log-tree`, `syslog-tree`) проходят; `tests/
+samples` — 67. Ниже — только остаток.
 
-## 1. Тесты: есть, но 4 падают; сэмплов нет
-`tests/test_treegroup.py` (507 строк) добавлен, но падают:
-`TestBuild::test_optional_capture_group_not_participating`,
-`TestEngineStage::test_capped_marker`, `TestExpandGroup::test_expand_node`,
-`TestExpandGroup::test_binary_stdout_unavailable`. `tests/samples` — 64.
-**Сделать:** починить реализацию под тесты (или тесты под контракт), затем
-добавить сэмплы.
-- `tests/test_treegroup.py`: приоритет уровней (первый выигрывает), «до
-  следующего родителя», `tail`/`other`, капы и `… +K nodes`, режимы
-  `counts|lines`, детерминизм (два прогона байт-в-байт), идемпотентность,
-  невалидный regex/`max_pattern_len`/`max_levels`, safe-list меток,
-  критические строки (view + sidecar), CRLF/CR-диапазоны, изменённый источник.
-- `tests/test_exec.py`: `--group` — валидный узел, нет узла, битый sidecar,
-  hash mismatch, дубль (`groups` нет), несовместимости с `--view/--bytes/--
-  text`, standalone-валидация, лок.
-- `tests/test_plugins.py`/`test_lifecycle_plugins.py`: отключения (filter,
-  protected, lossless, JSON, preserve_list_rows, lockfile, NUL, raw, read).
-- Сэмплы `access-log-tree`, `build-log-tree`, `pytest-tree` с `must_contain`
-  и `check_fact_recall`; обновить `verify_docs.py` (64 → 67).
-**Приёмка:** 100% ветвей; fact-recall зелёный; ratchet ≥20% или SKIP.
-
-## 2. Валидация до запуска — нет
-Сейчас неверная конфигурация/атрибуты дают `treegroup_disabled:bad_*`
+## 1. Preflight-валидация до запуска — НЕТ
+Сейчас неверные `treegroup.*` атрибуты/конфиг дают `treegroup_disabled:bad_*`
 **после** выполнения команды (fail-open).
-**Сделать:** в `exec.main` преflight: если заданы `treegroup.*` атрибуты или
-`treegroup` в конфиге, вызвать `_treegroup.resolve` на фиктивном манифесте;
-невалидно → `fail(..., rc 2)` до запуска батча.
-**Приёмка:** плохой regex/режим/лимит → rc 2 без выполнения команд.
+**Сделать:** в `exec.main`, если заданы `treegroup.*` атрибуты или `treegroup` в
+конфиге, вызвать `_treegroup.resolve` на пустом манифесте; ошибка →
+`fail("bad treegroup ...", rc 2)` до запуска батча. Проверить: плохой regex,
+`mode` не из `counts|lines`, лимиты ≤0, `max_levels` превышен, дубль
+`treegroup.N` (последний уже ловится отдельно).
+**Приёмка:** невалидная конфигурация → rc 2 без побочных эффектов; валидная —
+как сейчас.
 
-## 3. Манифесты — ни один не использует `treegroup`
-**Сделать:** объявить `treegroup: {levels:[...], mode, max_nodes, max_lines}`
-там, где это полезно (`search/*` — файл/строка; `build/*` — шаг/строка), и
-`view.format: "tree"`; добавить golden-тесты в манифесты.
-**Приёмка:** диспетчеризация/золотые тесты зелёные; ratchet плагина не хуже.
+## 2. Манифесты не используют `treegroup`
+**Сделать:** объявить `treegroup: {levels:[...], mode: counts|lines,
+max_nodes, max_lines}` и `view.format: "tree"` там, где это даёт экономию:
+- `search/grep|rg` — уровень 1 `^([^:]+):` (файл), уровень 2 `:\d+:` (строка);
+  **осторожно:** counts-only уже даёт `group_by`; сравнить экономию, не
+  ухудшить fact-recall;
+- `build/*` — шаг/ошибка; `docker logs` — сервис/строка.
+Добавить golden-тесты в манифест и ratchet-сэмпл.
+**Приёмка:** диспетчеризация и golden зелёные; ratchet не хуже (≥20% или SKIP).
 
-## 4. Документация и гейты — частично
-Состояние кода уже описано (`03`, `04`, `05`, `11`, `02`), но:
-- `README.md`, `start.mdc`, `CHANGELOG.md` — раздел про treegroup и `--group`;
-- `doc/state/10-testing-quality.md` — новые сэмплы (64 → 67);
+## 3. Документация верхнего уровня — ЧАСТИЧНО
+`doc/state/{02,03,05,11}` уже описывают treegroup. Осталось:
+- `README.md`, `start.mdc`, `CHANGELOG.md`: `--group`, `row.groups`,
+  `view.format: tree`, ключ конфига `treegroup`, счётчики сэмплов 67;
+- `doc/constitution.md` 4.3 (`groups`), 4.4/6.11 (`format ∈ {lines,json,tree}`);
 - `doc/state/06-plugin-catalog.md` — если манифесты начнут использовать
   `treegroup`;
-- поправка `doc/constitution.md` 4.3/4.4/6.11 (`groups`, `format: tree`);
-- `verify_docs.py`: число сэмплов (64 → 67) после добавления.
-**Приёмка:** `verify_docs.py` OK; ссылки `path.py:LINE` валидны.
+- `doc/state/04-search.md` — `*.groups` уже указан, проверить фактический вывод.
+**Приёмка:** `verify_docs.py` OK; все ссылки валидны; числа (25 ключей,
+67 сэмплов) синхронны.
 
-## 5. Бенчмарк — нет
-**Сделать:** задачи на `access.log`/лог сборки (raw vs tree) в
-`scripts/bench_representative.py`, parity-гейты как у остальных, отчёт
-`benchmark/18-benchmark-report.md` по
-[../../benchmark/README.md](../../benchmark/README.md).
-**Приёмка:** отчёт воспроизводится офлайн; рост view не допускается
-(потолок [17](17-economy-hardening.md) T1).
+## 4. Бенчмарк — НЕТ
+**Сделать:** добавить в `scripts/bench_representative.py` задачи на `access.log`
+и лог сборки (raw vs tree), parity-гейты как у остальных (exit/stdout/stderr/
+truncation, `large_savings`), опубликовать
+`benchmark/18-benchmark-report.md` по методологии
+[../../benchmark/README.md](../../benchmark/README.md). Убедиться, что потолок
+«view ≤ raw» ([17](17-economy-hardening.md) T1) не нарушается.
+**Приёмка:** отчёт воспроизводится офлайн; рост view не допускается.
 
-## Риски, которые нельзя сломать в остатке
-- Критические строки → `force_all_critical` + sidecar.
-- CRLF/CR → байтовые диапазоны + sha256 (`line_spans`).
-- Взрыв узлов → `max_nodes` + overflow-указатель.
-- ReDoS → `max_levels`/`max_pattern_len`, один проход.
-- Дерево больше raw → потолок `view ≤ raw` (17 T1).
+## Риски, которые нельзя сломать
+Критические строки → `force_all_critical` + sidecar; CRLF/CR → байтовые
+диапазоны + sha256; взрыв узлов → `max_nodes` + overflow; ReDoS →
+`max_levels`/`max_pattern_len`; дерево больше raw → потолок 17 T1.

@@ -23,7 +23,7 @@
 | [06-integration-metrics](06-integration-metrics.md) | дедуп-дифф, RRF, бюджет `--symbols`, `multi-search --symbols`, хуки, bench-интерфейс, `--gain`, даты | 8 |
 | [08-release](08-release.md) | тесты, coverage, ratchet, хуки, бенч, внешние интеграции, grep | 7 |
 | [17-economy-hardening](17-economy-hardening.md) | T1–T10: потолок view, `min_input_length`, inline-компактность, hint, cap-классы, scoring, traceback, anchor, MCP, release-гейт | 10 |
-| [18-treegroup](18-treegroup.md) | остаток: тесты/сэмплы, preflight-валидация, манифесты, доки/конституция, бенч | 5 |
+| [18-treegroup](18-treegroup.md) | остаток: preflight-валидация, манифесты, docs/конституция, бенч | 4 |
 | [formats](formats.md) | dual-cap, JSON-поля, cap-классы, `bypassed`, `wants_exit_code`, `metadata.truncated`, attributes | 7 |
 
 Пересечения: cap-классы (`01 §3` и `17 T5`), scoring/traceback (`04 §1`,

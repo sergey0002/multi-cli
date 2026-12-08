@@ -97,7 +97,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
 | `dedup` | `{"enabled": True, "range_refs": True, "ttl_hours": 0.5}` | дедуп |
 | `max_output_tokens` | 0 | 0 — выключено; иначе cap = tokens*4 байт |
-| `treegroup` | `{max_levels:4,max_nodes:20,max_lines:3,max_pattern_len:512}` | параметры механизма `treegroup` (`_treegroup.py`); стадия ещё не включена в конвейер |
+| `treegroup` | `{max_levels:4,max_nodes:20,max_lines:3,max_pattern_len:512}` | параметры механизма `treegroup` (`multi_cli/plugins/_treegroup.py`); уровни задаются манифестом (`treegroup.levels`) или `--attr treegroup.N` |
 
 Поставляемый `multi-cli.json` содержит подмножество (8 ключей), остальные берутся
 из дефолтов. Всего `DEFAULT_CONFIG` — 25 ключей.

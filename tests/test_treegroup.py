@@ -504,6 +504,18 @@ class TestExpandGroup:
         monkeypatch.setattr(exec_mod.sys, "stdout", _NoBuffer())
         assert exec_mod.main(["--expand", "tgb", "--group", "1"]) == 2
 
+    def test_blank_lines_in_index(self, capsys, tmp_path, monkeypatch):
+        log = tmp_path / "access.log"
+        log.write_text(ACCESS, encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+        exec_mod.main(["--cmd", "id=tgn :: cat access.log",
+                       "--attr", "treegroup.01=^(\\S+)"])
+        capsys.readouterr()
+        index = store.day_dir() / f"{store.storage_id('tgn')}.groups"
+        index.write_text("\n" + index.read_text())
+        assert exec_mod.main(["--expand", "tgn", "--group", "1"]) == 0
+        assert capsys.readouterr().out.startswith("10.0.0.1 - -")
+
 
 # ------------------------------------------------------------------ store
 

@@ -742,8 +742,7 @@ def _expand_group_locked(id_: str, group: int) -> int:
             hint="re-run the batch; the node index or its source changed",
             tool="exec",
         )
-    if not hasattr(sys.stdout, "buffer"):
-        return cli_mod.fail("binary stdout is unavailable", tool="exec")
+    # _expand_id already rejected a stdout without a binary buffer.
     sys.stdout.flush()
     sys.stdout.buffer.write(raw[start:end])
     sys.stdout.buffer.flush()
