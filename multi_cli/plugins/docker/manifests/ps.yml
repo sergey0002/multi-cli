@@ -1,0 +1,12 @@
+name: docker/ps
+match: {argv_prefix: [docker, ps]}
+always_view: true
+line_ops:
+  remove_lines: ["^\\s*$"]
+  truncate_line_at: 240
+hint: "все: docker ps -a; логи: docker logs <id>"
+
+tests:
+  - name: retains important output
+    input: "CONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\n"
+    expected: "a1b2"

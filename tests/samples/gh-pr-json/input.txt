@@ -1,0 +1,12 @@
+[
+  {
+    "number": 42,
+    "title": "Fix total",
+    "state": "OPEN"
+  },
+  {
+    "number": 43,
+    "title": "Add tests",
+    "state": "OPEN"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "cmd": "npm i",
+  "plugin": "build/npm-i",
+  "exit": 0,
+  "max_view_bytes": 600,
+  "must_contain": [
+    "added 220 packages"
+  ],
+  "check_fact_recall": true
+}

@@ -1,0 +1,13 @@
+name: lint/eslint
+match: {argv_prefix: [eslint]}
+always_view: true
+line_ops:
+  group_by: "^(\\S+\\.[cm]?[jt]sx?)"
+  truncate_line_at: 300
+hint: "фикс: eslint --fix; правило: eslint --rule"
+
+tests:
+  - name: retains important output
+    input: "src/order.js:4:2: error Unexpected var [no-var]\n"
+    expected: "no-var"
+    exit: 1

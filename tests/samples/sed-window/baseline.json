@@ -1,0 +1,12 @@
+{
+  "cmd": "sed -n '41,43p' notes.txt",
+  "plugin": "read/sed",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": false,
+  "must_contain": [
+    "line 41: first",
+    "line 43: third"
+  ],
+  "check_fact_recall": true
+}

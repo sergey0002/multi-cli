@@ -35,31 +35,31 @@ class TestParseEntry:
 
 class TestParseRead:
     def test_path_only(self):
-        assert exec_mod._parse_read("file.txt") == ("file.txt", 1, 100)
+        assert exec_mod._parse_read("file.txt") == ("file.txt", 1, 100, False)
 
     def test_with_offset(self):
-        assert exec_mod._parse_read("file.txt +445 25") == ("file.txt", 445, 25)
+        assert exec_mod._parse_read("file.txt +445 25") == ("file.txt", 445, 25, False)
 
     def test_offset_only(self):
-        assert exec_mod._parse_read("file.txt +10") == ("file.txt", 10, 100)
+        assert exec_mod._parse_read("file.txt +10") == ("file.txt", 10, 100, False)
 
     def test_bad_offset(self):
-        path, off, _ = exec_mod._parse_read("file.txt +abc")
+        path, off, _, _ = exec_mod._parse_read("file.txt +abc")
         assert (path, off) == ("file.txt", 1)
 
     def test_bad_limit(self):
-        path, _, lim = exec_mod._parse_read("file.txt +1 xyz")
+        path, _, lim, _ = exec_mod._parse_read("file.txt +1 xyz")
         assert (path, lim) == ("file.txt", 100)
 
     def test_empty(self):
-        assert exec_mod._parse_read("") == ("", 1, 100)
+        assert exec_mod._parse_read("") == ("", 1, 100, False)
 
     def test_zero_offset_clamped(self):
-        _, off, _ = exec_mod._parse_read("file.txt +0 5")
+        _, off, _, _ = exec_mod._parse_read("file.txt +0 5")
         assert off == 1
 
     def test_zero_limit_clamped(self):
-        _, _, lim = exec_mod._parse_read("file.txt +1 0")
+        _, _, lim, _ = exec_mod._parse_read("file.txt +1 0")
         assert lim == 1
 
 
@@ -119,12 +119,12 @@ class TestRunCmd:
 
     def test_nul_bytes(self):
         row = exec_mod._run_cmd("t6", "printf 'a\\000b'", {"timeout": 10})
-        assert "[NUL]" in Path(row["stdout"]["path"]).read_text()
+        assert Path(row["stdout"]["path"]).read_bytes() == b"a\x00b"
 
     def test_subprocess_exception(self, monkeypatch):
         def _boom(*a, **kw):
             raise OSError("boom")
-        monkeypatch.setattr(exec_mod.subprocess, "run", _boom)
+        monkeypatch.setattr(exec_mod.subprocess, "Popen", _boom)
         row = exec_mod._run_cmd("t7", "echo x", {"timeout": 10})
         assert row["status"] == "error"
         assert "boom" in Path(row["stderr"]["path"]).read_text()
@@ -300,10 +300,11 @@ class TestMain:
         assert rows[0]["status"] == "error"
 
     def test_help(self, capsys):
+        # план/07 H13: --help → exit 0, текст в stdout
         code = exec_mod.main(["--help"])
-        err = capsys.readouterr().err
-        assert code == 2
-        assert "Usage" in err
+        out = capsys.readouterr().out
+        assert code == 0
+        assert "Usage" in out
 
     def test_nothing_to_run(self, capsys):
         code = exec_mod.main([])
@@ -360,7 +361,7 @@ class TestMain:
         code = exec_mod.main(["--cmd", "garbage-without-sep"])
         err = capsys.readouterr().err
         assert code == EXIT_ARGS
-        assert "empty batch" in err
+        assert "bad --cmd entry" in err
 
     def test_timeout_flag_override(self, capsys):
         code = exec_mod.main([
@@ -414,7 +415,7 @@ class TestMain:
         code = exec_mod.main(["--read", "garbage-no-sep"])
         err = capsys.readouterr().err
         assert code == EXIT_ARGS
-        assert "empty batch" in err
+        assert "bad --read entry" in err
 
     def test_main_entry(self, monkeypatch):
         called = []

@@ -1,0 +1,760 @@
+"""_engine.py — ядро обработки вывода (C1: process + pre).
+
+Жизненный цикл строки (cmd):
+  pre_rewrite (до subprocess) → subprocess → spill → process (пост):
+  generic-конвейер → манифест/фильтр → preview → safe-list → recovery/sidecar
+  → итоговый ratio-gate → view → metrics.
+
+Гарантии: fail-open (исключение → errlog, raw сохранён; фильтр fail-closed),
+идемпотентность, детерминизм (одинаковый вход → байт-в-байт).
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+import re
+from pathlib import Path
+
+from .. import errlog, store
+from . import _critical, _dispatch, _generic, _lineops, _manifest, _metrics, _pre, _state
+
+SAFE_PATTERNS = ("<system-reminder>", "<tool_use", "<antml:")
+
+PROCESSED_KEY = "_mc_processed"
+
+
+def _read(path: str) -> str:
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _settings(cfg: dict, plugin: str) -> dict:
+    """DEFAULT_CONFIG ← cfg ← cfg["plugins"][plugin] (C1.8, deep)."""
+    from .. import config as _cfg_mod
+    merged = _cfg_mod.deep_merge(_cfg_mod.DEFAULT_CONFIG, cfg)
+    over = (cfg.get("plugins") or {}).get(plugin) or {}
+    if isinstance(over, dict):
+        merged.update(over)
+    return merged
+
+
+def _has_secret(text: str) -> bool:
+    import re
+    pats = (r"-----BEGIN [A-Z ]*PRIVATE KEY", r"AKIA[0-9A-Z]{16}",
+            r"(?i)api[_-]?key\s*[:=]\s*\S+")
+    return any(re.search(p, text) for p in pats)
+
+
+def _safe_list(text: str) -> tuple[str, bool]:
+    """Убрать маркеры агентов из view (секреты/рекурсия)."""
+    hit = False
+    out_lines = []
+    for ln in text.split("\n"):
+        if any(p in ln for p in SAFE_PATTERNS):
+            hit = True
+            continue
+        out_lines.append(ln)
+    return "\n".join(out_lines), hit
+
+
+def _safe_list_keep_rows(text: str) -> tuple[str, bool]:
+    """Neutralize unsafe markers without discarding entire list rows."""
+    original = text
+    for pattern in SAFE_PATTERNS:
+        text = text.replace(pattern, "[unsafe marker removed]")
+    return text, text != original
+
+
+def _explicit_git_status_format(tokens: list[str]) -> bool:
+    """An explicit format/branch/pathspec may not be porcelain v1."""
+    for token in tokens[2:]:
+        if (token in {"--", "--short", "--long", "--porcelain", "--branch"}
+                or token.startswith("--porcelain=")
+                or re.fullmatch(r"-[a-zA-Z]*[bs][a-zA-Z]*", token)):
+            return True
+    return False
+
+
+def _unambiguous_search_groups(tokens: list[str], text: str, cmd: str) -> bool:
+    """Only group the narrow, explicitly numbered and filename-prefixed form.
+
+    Colon-delimited grep output has no general unambiguous filename boundary:
+    both filenames and match text may contain colons. Do not infer provenance
+    from text that could equally be a filename or a match. Unknown/valued
+    switches and shell compounds are intentionally left ungrouped.
+    """
+    if (_pre.deny_reason(cmd) is not None or
+            any(any(char in arg for char in "*?[]{}~") for arg in tokens[1:])):
+        return False
+    numbered = filename = False
+    args = tokens[1:]
+    index = 0
+    separated = False
+    while index < len(args):
+        token = args[index]
+        if token == "--":
+            separated = True
+            index += 1
+            break
+        if not token.startswith("-") or token == "-":
+            break
+        if token == "--line-number":
+            numbered = True
+        elif token == "--with-filename":
+            filename = True
+        elif (token.startswith("-") and len(token) > 1 and
+              all(ch in ("inwFxvHs" + ("rREIS" if tokens[0] == "grep" else "S"))
+                  for ch in token[1:])):
+            numbered = numbered or "n" in token[1:]
+            filename = filename or "H" in token[1:]
+        else:
+            return False
+        index += 1
+    # Switches after the pattern may still be parsed by grep/rg. Do not try
+    # to distinguish them from operands unless -- has ended option parsing.
+    if not separated and any(arg.startswith("-") for arg in args[index + 1:]):
+        return False
+    if not numbered or not filename or index >= len(args):
+        return False
+    # With recursive/directory inputs even a syntactically valid filename-like
+    # line can be part of a single filename containing a newline. Restrict
+    # grouping to explicit non-directory operands and require every label to
+    # be one of those exact operands. This is not protection from filesystem
+    # changes by other processes or a dishonest executable.
+    operands = args[index + 1:]
+    if not operands or any(path == "-" or ":" in path or Path(path).is_dir() for path in operands):
+        return False
+    lines = [line for line in text.split("\n") if line]
+    allowed = set(operands)
+    return bool(lines) and all(
+        re.match(r"^[^:]+:[0-9]+:", line) and
+        line.split(":", 1)[0] in allowed and
+        len(re.findall(r"(?=:[0-9]+:)", line)) == 1
+        for line in lines)
+
+
+def _filter_lines(text: str, expr: str) -> tuple[str, dict]:
+    """Строгий OR-фильтр |слово|слово одним проходом (formats §11)."""
+    words = [w for w in expr.split("|") if w]
+    lines = text.split("\n") if text else []
+    if text.endswith("\n") and lines and lines[-1] == "":
+        lines = lines[:-1]
+    total = len(lines)
+    if not words:
+        return text, {"expr": expr, "matched": total, "total": total}
+    kept = [ln for ln in lines if any(w in ln for w in words)]
+    return "\n".join(kept), {
+        "expr": expr, "matched": len(kept), "total": total,
+    }
+
+
+def _write_view(row: dict, text: str, plugin: str, fmt: str,
+                based_on: str, applied: list[str]) -> dict:
+    meta = store.spill(row["id"], "view", text)
+    return {
+        "path": meta["path"],
+        "bytes": meta["bytes"],
+        "lines": meta["lines"],
+        "sha256": meta["sha256"],
+        "based_on": based_on,
+        "plugin": plugin,
+        "format": fmt,
+        "applied": applied,
+    }
+
+
+def _errors_sidecar(row: dict, out_text: str, err_text: str,
+                    max_inline: int) -> None:
+    """C1.11: critical-строки → <id>.errors + row.errors + секция view."""
+    success = row.get("status") == "ok" and row.get("exit") == 0
+    out_crit = (_critical.find_success_diagnostics(out_text) if success
+                else _critical.find_critical(out_text))
+    crit = out_crit + _critical.find_critical(err_text)
+    # Keep each distinct line and the number of exact repetitions.
+    counts: dict[str, int] = {}
+    for ln in crit:
+        counts[ln] = counts.get(ln, 0) + 1
+    uniq = list(counts)
+    if not uniq:
+        plugin = (row.get("processing") or {}).get("plugin", "")
+        if plugin.startswith(("test/", "lint/", "build/", "pkg/")):
+            meta = store.spill(row["id"], "errors", "")
+            row["errors"] = {"count": 0, "file": meta["path"]}
+        return
+    sidecar_lines = [f"{ln} ×{counts[ln]}" if counts[ln] > 1 else ln for ln in uniq]
+    meta = store.spill(row["id"], "errors", "\n".join(sidecar_lines) + "\n")
+    row["errors"] = {"count": len(uniq), "file": meta["path"]}
+    inline = uniq[:max_inline]
+    more = len(uniq) - len(inline)
+    section = ["", f"SUMMARY: {len(uniq)} error line(s)"]
+    section.extend(f"[{i + 1}] {ln}" for i, ln in enumerate(inline))
+    if more > 0:
+        section.append(f"… ещё {more} → {meta['path']}")
+    section.append(
+        f"все ошибки всех прогонов: multi-search --results \"error\" "
+        f"--root {store._root()} --include \"*.errors\""
+    )
+    row.setdefault("_errors_section", "\n".join(section))
+
+
+def _process_read(row: dict, cfg: dict) -> dict:
+    """Окно чтения → view с omitted-метками и next-window хинтом (C3.2).
+
+    Флаг идемпотентности уже выставлен вызывающим process().
+    """
+    read = row.get("read") or {}
+    if not read.get("path"):
+        return row
+    try:
+        text = (_verified_spill_text(read) if read.get("sha256") else
+                Path(read["path"]).read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError, TypeError, KeyError):
+        row["source_error"] = "read spill unavailable or changed; view not verified"
+        raise
+    total = int(row.get("total_lines") or 0)
+    off = int(row.get("offset") or 1)
+    lines = text.split("\n") if text else []
+    if text.endswith("\n") and lines and lines[-1] == "":
+        lines = lines[:-1]
+    shown = len(lines)
+    above = off - 1
+    below = max(0, total - (above + shown))
+    span = f"{off}-{off + shown - 1}" if shown else "none"
+    header = (f"[view by read | lines {span} "
+              f"of {total} · omitted {above} above / {below} below]")
+    body = text
+    pcfg = _settings(cfg, "read")
+    filt = cfg.get("_filter") or pcfg.get("filter") or ""
+    applied = ["read_window"]
+    if pcfg.get("lossless"):
+        applied.append("lossless")
+    if filt:
+        # The strict view contains only matching lines, not window headers.
+        view_text, row["filter"] = _filter_lines(body, filt)
+        applied.append("filter")
+    else:
+        if not pcfg.get("lossless") and shown > int(pcfg.get("preview_min_lines", 200)):
+            pv = _generic.preview(body, pcfg)
+            if pv is not None:
+                body = pv
+        view_text = header + "\n" + body
+    # Read views are agent-facing too. Neutralize known markers without
+    # dropping the surrounding source line; the byte-exact read spill remains
+    # available. Reapply strict filters because replacing a marker may remove
+    # the only match from a selected line.
+    view_text, hit = _safe_list_keep_rows(view_text)
+    if hit:
+        applied.append("safe_list")
+        if filt:
+            view_text, final_filter = _filter_lines(view_text, filt)
+            row["filter"]["matched"] = final_filter["matched"]
+    meta = store.spill(row["id"], "view", view_text)
+    row["view"] = {
+        "path": meta["path"], "bytes": meta["bytes"],
+        "lines": meta["lines"], "sha256": meta["sha256"],
+        "based_on": read.get("sha256", ""),
+        "plugin": "read", "format": "lines",
+        "applied": applied,
+    }
+    if below > 0:
+        nxt = off + shown
+        lim = int(row.get("limit") or 100)
+        import shlex
+        suffix = " signatures" if row.get("symbols") is not None else ""
+        file_arg = shlex.quote(row.get("file", "FILE"))
+        window_spec = f"{file_arg} +{nxt} {lim}{suffix}"
+        entry = shlex.quote(f"id=NEXT :: {window_spec}")
+        row["hint"] = (row.get("hint", "") +
+                       f" next window: --read {window_spec} (spec only); "
+                       f"command: multi-exec --read {entry} (replace NEXT)").strip()
+    proc = row.setdefault(
+        "processing",
+        {"plugin": "read", "applied": [], "defaults_used": False,
+         "ratio": 1.0, "state": "applied"},
+    )
+    proc["plugin"] = "read"
+    raw_bytes = int(read.get("bytes", 0))
+    _finish(row, proc, applied,
+            ratio=(meta["bytes"] / raw_bytes if raw_bytes else 1.0), view=row["view"])
+    return row
+
+
+def process(row: dict, cfg: dict) -> dict:
+    """Пост-обработка строки: generic + манифест + view + метрики."""
+    if row.get(PROCESSED_KEY):
+        return row  # идемпотентность (opencode)
+    row[PROCESSED_KEY] = True
+
+    if "stdout" not in row and "read" not in row:
+        return row
+    if "stdout" not in row:
+        try:
+            return _process_read(row, cfg)
+        except Exception as exc:
+            proc = row.setdefault("processing", {"plugin": "read", "applied": []})
+            read = row.get("read") or {}
+            return _fail_open(row, cfg, proc, exc, read.get("path", ""),
+                              read.get("sha256", ""))
+
+    stdout_meta = row.get("stdout") or {}
+    stderr_meta = row.get("stderr") or {}
+    stdout_path = stdout_meta.get("path", "")
+    based_on = stdout_meta.get("sha256", "")
+    proc = row.setdefault(
+        "processing",
+        {"plugin": "generic", "applied": [], "defaults_used": False,
+         "ratio": 1.0, "state": "applied"},
+    )
+    applied: list[str] = proc.setdefault("applied", [])
+
+    try:
+        # A hashed spill must not be treated as empty or trusted after it was
+        # deleted or overwritten. Legacy metadata without hashes remains
+        # best-effort for compatibility.
+        orig = _verified_spill_text(stdout_meta) if based_on else _read(stdout_path)
+        err_text = (_verified_spill_text(stderr_meta) if stderr_meta.get("sha256")
+                    else _read(stderr_meta.get("path", "")))
+    except (OSError, ValueError, TypeError, KeyError) as e:
+        row["source_error"] = "command spill unavailable or changed; view not verified"
+        return _fail_open(row, cfg, proc, e, stdout_path, based_on)
+
+    try:
+        return _process_inner(row, cfg, orig, err_text, based_on, proc, applied)
+    except Exception as e:  # fail-open: НИКОГДА не ронять агента
+        return _fail_open(row, cfg, proc, e, stdout_path, based_on)
+
+
+def _verified_spill_text(meta: dict) -> str:
+    """Read a spill for fallback diagnostics, rejecting changed bytes when hashed."""
+    raw = Path(meta["path"]).read_bytes()
+    if meta.get("sha256") and hashlib.sha256(raw).hexdigest() != meta["sha256"]:
+        raise ValueError("source changed")
+    return io.StringIO(raw.decode("utf-8", errors="replace"), newline=None).read()
+
+
+def _fail_open(row, cfg, proc, exc, source_path, based_on):
+    """Keep raw on errors, but never silently replace a strict view with raw."""
+    errlog.log("engine", "fail_open", f"{type(exc).__name__}: {exc}",
+               id=row.get("id"), plugin=proc.get("plugin"))
+    proc["state"] = "failed_fail_open"
+    applied = proc.setdefault("applied", [])
+    applied.append("fail_open")
+    row.pop("view", None)
+    row.pop("_errors_section", None)
+    if "stdout" in row:
+        # A failure may occur before or after an existing sidecar was written.
+        # Rebuild only from verified available channels, or report that the
+        # sidecar is unreliable; never let this secondary failure mask raw.
+        row.pop("errors", None)
+        try:
+            out_text = _verified_spill_text(row.get("stdout") or {})
+            err_text = _verified_spill_text(row.get("stderr") or {})
+            _errors_sidecar(row, out_text, err_text, 0)
+            row.pop("_errors_section", None)
+        except Exception:
+            row.pop("errors", None)
+            row.pop("_errors_section", None)
+            row["sidecar_error"] = "error sidecar unavailable; see raw stdout and stderr"
+    overrides = cfg.get("plugins") or {}
+    plugin = proc.get("plugin", "generic").split("->", 1)[0]
+    per_plugin = overrides.get(plugin, {}) if isinstance(overrides, dict) else {}
+    per_plugin = per_plugin if isinstance(per_plugin, dict) else {}
+    expr = (row.get("filter_expr") or cfg.get("_filter") or per_plugin.get("filter")
+            or cfg.get("filter"))
+    if expr:
+        try:
+            raw = Path(source_path).read_bytes()
+            if based_on and hashlib.sha256(raw).hexdigest() != based_on:
+                raise ValueError("source changed")
+            # Match Path.read_text's universal-newline behavior.
+            original = io.StringIO(raw.decode("utf-8", errors="replace"), newline=None).read()
+            filtered, info = _filter_lines(original, expr)
+            filtered, _ = _safe_list(filtered)
+            _, after_safe_list = _filter_lines(filtered, expr)
+            info["matched"] = after_safe_list["matched"]
+            row["filter"] = info
+            applied.append("filter_fallback")
+            row["view"] = _write_view(row, filtered, proc.get("plugin", "generic"),
+                                      "lines", based_on, list(applied))
+        except Exception:
+            row["filter_error"] = "filtered view unavailable; raw is unfiltered"
+    return row
+
+
+def _process_inner(row, cfg, orig, err_text, based_on, proc, applied):
+    manifests = _manifest.load_manifests()
+    cmd = row.get("cmd") or row.get("cmd_executed") or ""
+    stdout_path = (row.get("stdout") or {}).get("path", "")
+    manifest, spec = _dispatch.match_manifest(cmd, manifests)
+    plugin = manifest["name"] if manifest else "generic"
+    proc["plugin"] = plugin
+    pcfg = _settings(cfg, plugin)
+    filt = row.get("filter_expr") or cfg.get("_filter") or pcfg.get("filter") or ""
+    tokens = _dispatch.normalize_tokens(_dispatch.tokenize(cmd))
+    status_format = (plugin == "git/status" and _explicit_git_status_format(tokens))
+    preserve_list_rows = (not filt and
+                          (plugin in ("gh/run", "gh/pr") or status_format))
+    if status_format and not filt:
+        applied.append("preserve_status_format")
+    # NUL-delimited command output is not line-oriented (e.g. git status -z).
+    # Preserve the exact stdout spill instead of emitting a truncated/decoded
+    # view. An explicitly requested text filter still uses the existing path.
+    if "\x00" in orig and not filt:
+        applied.append("nul_stdout_passthrough")
+        proc["state"] = "skipped_nul_stdout"
+        _errors_sidecar(row, "", err_text, 0)
+        row.pop("_errors_section", None)
+        row["hint"] = (row.get("hint", "") +
+                       " NUL-delimited stdout: use stdout.path or --expand --bytes").strip()
+        _finish(row, proc, applied, ratio=1.0, view=None)
+        return row
+
+    # per-plugin caps прямо из манифеста (plan/03: cap-классы на плагин)
+    if manifest:
+        for k in ("preview_min_lines", "preview_head", "preview_tail",
+                  "min_input_length", "ratio_gate", "recover_critical_lines",
+                  "noise_lines", "json_compact", "ansi"):
+            if k in manifest:
+                pcfg[k] = manifest[k]
+
+    # --- атрибуты плагина (C1.12): объявлены → отражаем в applied ---
+    attrs = row.get("attrs") or {}
+    if attrs and manifest:
+        decl = manifest.get("attributes") or {}
+        for k in sorted(attrs):
+            if k in decl:
+                applied.append(f"attr:{k}")
+
+    text = orig
+    # --- generic-конвейер ---
+    if pcfg.get("ansi", True):
+        t2 = _generic.ansi_strip(text)
+        if t2 != text:
+            applied.append("ansi_strip")
+        text = t2
+
+    # Complete JSON output is data, even for failed commands or
+    # plugins that normally transform logs. Never run line-oriented operations,
+    # recovery or summary on it unless the user explicitly requested a filter.
+    json_passthrough = (_generic.is_json(text)
+                        and not filt)
+    # Even if earlier noise filtering drops a marker line, falling back to raw
+    # would expose it again. JSON passthrough keeps its existing data contract.
+    unsafe_source = not json_passthrough and any(p in orig for p in SAFE_PATTERNS)
+
+    # --- protected (секреты): только generic-safe view, без lossy-шагов ---
+    redacts = bool(manifest and manifest.get("redacts_secrets"))
+    # Do not bypass a manifest's explicit redaction pipeline: existing
+    # third-party plugins may rely on it when a strict filter is requested.
+    # This declaration is not itself a guarantee of effective redaction.
+    strict_source_filter = bool(filt and not redacts)
+    protected = _has_secret(text) and not redacts
+    if protected:
+        proc["state"] = "skipped_protected"
+        applied.append("protected")
+
+    # If summarizing lockfile blocks, preserve the rest of the diff rather than
+    # passing it through generic noise and line truncation stages.
+    summarized_diff = None
+    if (plugin == "git/diff" and not pcfg.get("lossless") and not protected
+            and not filt):
+        from . import _git
+        candidate = _git.summarize_lockfiles(text)
+        if candidate != text:
+            summarized_diff = candidate
+
+    if pcfg.get("lossless"):
+        applied.append("lossless")
+    elif not protected and not strict_source_filter:
+        # Ordinarily an explicit strict filter is applied to source lines;
+        # declared redactors retain their existing processing pipeline.
+        t2 = text if json_passthrough or preserve_list_rows or summarized_diff is not None else _generic.noise_filter(text, pcfg.get("noise_lines"))
+        if t2 != text:
+            applied.append("noise_filter")
+        text = t2
+        t2 = _generic.json_compact(text, pcfg.get("json_compact", True))
+        if t2 != text:
+            applied.append("json_compact")
+            text = t2
+
+    # Count occurrences, not only distinct sidecar entries: repeated errors
+    # must not evade the inline cap. JSON, protected and lossless stay intact.
+    inline_cap = max(0, int((pcfg.get("errors") or {}).get("max_inline", 10)))
+    cap_candidate = (not filt and not preserve_list_rows
+                     and row.get("status") in ("error", "timeout")
+                     and not protected and not pcfg.get("lossless")
+                     and not json_passthrough)
+    excess_errors = (cap_candidate and
+                     len(_critical.find_critical(orig) + _critical.find_critical(err_text)) > inline_cap)
+
+    # --- min_input_length: короткий вывод не трогаем ---
+    min_len = int(pcfg.get("min_input_length", 0) or 0)
+    if (min_len and len(text) < min_len
+            and not filt and not unsafe_source and not excess_errors):
+        applied.append("min_input_length")
+        _errors_sidecar(row, orig, err_text,
+                        int((pcfg.get("errors") or {}).get("max_inline", 10)))
+        row.pop("_errors_section", None)
+        _finish(row, proc, applied, ratio=1.0, view=None)
+        return row
+
+    if summarized_diff is not None:
+        text = summarized_diff
+        applied.append("lockfile_summary")
+
+    # --- манифест: state_machine → line_ops → on_empty ---
+    # Сработавшее правило state_machine ЗАМЕНЯЕТ base line_ops (семантика
+    # «этот вывод уже разобран»); без срабатывания — обычная конвейерная обработка.
+    if (manifest and not pcfg.get("lossless") and not protected and not strict_source_filter
+            and not json_passthrough and not preserve_list_rows and summarized_diff is None):
+        text, sm_fired = _state.run_state_machine(
+            text, manifest.get("state_machine"))
+        ops = manifest.get("line_ops")
+        if (plugin in ("search/grep", "search/rg") and ops and ops.get("group_by")
+                and not _unambiguous_search_groups(tokens, text, cmd)):
+            ops = {k: v for k, v in ops.items() if k != "group_by"}
+            applied.append("search_group_ambiguous")
+        # Line-oriented truncation would corrupt a complete one-line JSON.
+        if plugin == "read/cat" and ops and _generic.is_json(text):
+            ops = {k: v for k, v in ops.items() if k != "truncate_line_at"}
+        if ops and not sm_fired:
+            t2 = _lineops.apply_line_ops(text, ops)
+            if t2 != text:
+                applied.append("line_ops")
+            text = t2
+        elif sm_fired:
+            applied.append("state_machine")
+        on_empty = manifest.get("on_empty")
+        # Synthetic empty-state messages must never imply success for a
+        # failed, timed-out or incompletely captured command.
+        if (on_empty and not text.strip() and row.get("status") == "ok"
+                and row.get("exit") == 0 and not row.get("timeout")
+                and not row.get("output_incomplete")):
+            text = str(on_empty)
+            applied.append("on_empty")
+            row["_explicit_view"] = True  # явное решение плагина — мимо gate
+
+    # --- filter (C1.12) ---
+    if filt:
+        text, finfo = _filter_lines(text, filt)
+        row["filter"] = finfo
+        applied.append("filter")
+
+    # --- chain (max depth 2, visited-set) ---
+    if (manifest and manifest.get("chain") and not pcfg.get("lossless")
+            and not protected and not json_passthrough and not strict_source_filter):
+        visited = {plugin}
+        for nxt in list(manifest["chain"])[:2]:
+            if nxt in visited:
+                continue
+            visited.add(nxt)
+            nm = _dispatch.match_by_name(nxt, manifests)
+            if nm:
+                text = _lineops.apply_line_ops(text, nm.get("line_ops"))
+                proc["plugin"] = f"{plugin}->{nxt}"
+                applied.append(f"chain:{nxt}")
+
+    # Declared redactors keep their existing chain semantics, but a chain
+    # cannot introduce a line that fails the explicit strict predicate.
+    if filt and redacts:
+        text, final_filter = _filter_lines(text, filt)
+        row["filter"]["matched"] = final_filter["matched"]
+
+    # --- preview (до ratio-gate: именно он уменьшает) ---
+    preview_ok = not (manifest and manifest.get("preview") is False)
+    if (preview_ok and summarized_diff is None and not filt and not protected and not json_passthrough and not preserve_list_rows
+            and "… [" not in text and not pcfg.get("lossless")):
+        pv = _generic.preview(text, pcfg, path=stdout_path)
+        if pv is not None:
+            text = pv
+            applied.append("preview")
+
+    if manifest and manifest.get("always_view"):
+        row["_explicit_view"] = True
+    # Use the byte-exact spill size: decoding with replacement and newline
+    # normalization can otherwise inflate or shrink the denominator.
+    orig_bytes = int((row.get("stdout") or {}).get("bytes", len(orig.encode())))
+
+    # --- safe-list ---
+    if json_passthrough:
+        text, hit = text, False
+    elif preserve_list_rows:
+        text, hit = _safe_list_keep_rows(text)
+    else:
+        text, hit = _safe_list(text)
+    if hit:
+        applied.append("safe_list")
+    if filt and hit:
+        # The safe-list may remove complete selected lines. Preserve the
+        # source total, but report the number actually present in the view.
+        _, visible_filter = _filter_lines(text, filt)
+        row["filter"]["matched"] = visible_filter["matched"]
+
+    # Rust compiler diagnostics live on stderr, including source locations and
+    # code lines that a critical-keyword-only summary cannot reconstruct.
+    # Preserve those diagnostics for the two known compiler commands; stderr
+    # remains separately available as the byte-exact spill. Do not weaken a
+    # strict filter, protected output, lossless mode or a JSON representation.
+    diagnostic_plugin = (plugin in ("build/cargo-build", "lint/clippy")
+                         or (plugin == "generic" and not orig.strip()
+                             and len(err_text.encode("utf-8")) <= 16384))
+    if (diagnostic_plugin
+            and row.get("status") == "error" and err_text.strip()
+            and not filt and not protected and not _has_secret(err_text)
+            and not pcfg.get("lossless") and not _generic.is_json(orig)):
+        diagnostic = _generic.ansi_strip(err_text) if pcfg.get("ansi", True) else err_text
+        if plugin in ("build/cargo-build", "lint/clippy"):
+            # Cargo emits compile progress and diagnostic blocks on stderr.
+            # Remove only known progress prefixes, never source/code lines.
+            diagnostic = _generic.noise_filter(diagnostic, [
+                r"^\s+(?:Compiling|Checking|Finished|Blocking|Downloading|Downloaded|Updating) ",
+            ])
+        text = text.rstrip("\n") + "\n[multi-cli] stderr:\n" + diagnostic
+        applied.append("stderr_diagnostics")
+
+    # Write the complete sidecar before deciding what to display inline.
+    _errors_sidecar(row, orig, err_text, inline_cap)
+    # Remove recognizable critical lines from the transformed view, not just
+    # byte-identical source lines: ANSI removal, truncation and dedup may have
+    # changed them. The complete original diagnostics remain in the sidecar.
+    # Protected/lossless and JSON views must not undergo this lossy step.
+    cap_errors = excess_errors and not _generic.is_json(text)
+    if cap_errors:
+        text = "\n".join(line for line in text.split("\n")
+                         if not _critical.is_critical(line))
+        applied.append("errors_inline_cap")
+
+    # --- critical recovery (handles_failure exempt) ---
+    handles = bool(manifest and manifest.get("handles_failure"))
+    if not filt and not preserve_list_rows and not json_passthrough and not cap_errors and not handles and proc["state"] == "applied":
+        # Do not restore agent-control markers that safe-list just removed.
+        safe_orig, _ = _safe_list(orig)
+        t2 = _critical.recovery_append(
+            text, safe_orig, int(pcfg.get("recover_critical_lines", 20)))
+        if t2 != text:
+            applied.append("critical_recovery")
+            text = t2
+
+    # --- errors sidecar summary (C1.11) ---
+    if "_errors_section" in row:
+        section = row.pop("_errors_section")
+        # A strict filter must not reintroduce unmatched source lines or
+        # summary text. The complete critical sidecar remains addressable.
+        if not filt and not json_passthrough and not preserve_list_rows:
+            text = text.rstrip("\n") + "\n" + section + "\n"
+            applied.append("errors_section")
+
+    # Recovery and error summaries can introduce raw source text after the
+    # first safe-list pass. Reapply it before publication; retain an empty
+    # view instead of silently exposing raw when every line was removed.
+    if not json_passthrough:
+        if preserve_list_rows:
+            text, final_hit = _safe_list_keep_rows(text)
+        else:
+            text, final_hit = _safe_list(text)
+        if final_hit and not hit:
+            applied.append("safe_list")
+        hit = hit or final_hit
+
+    # An applied filter with no matches is a meaningful empty view; omitting it
+    # would cause callers to fall back to unfiltered stdout.
+    if not text.strip() and not filt and not hit and not unsafe_source:
+        proc["state"] = "skipped_not_smaller"
+        _finish(row, proc, applied, ratio=1.0, view=None)
+        return row
+
+    # Gate the completed candidate, not the intermediate text: recovery,
+    # diagnostics and summaries can grow it, while safe-list can shrink it.
+    # An error cap must not fall back to an unbounded raw view.
+    ratio = len(text.encode()) / orig_bytes if orig_bytes else 1.0
+    if (not redacts and not protected and not filt and not cap_errors and not hit and not unsafe_source and not pcfg.get("lossless")
+            and not row.get("_explicit_view") and orig_bytes
+            and ratio >= float(pcfg.get("ratio_gate", 0.9))
+            and proc["state"] == "applied"):
+        proc["state"] = "skipped_not_smaller"
+        applied.append("ratio_gate")
+        _finish(row, proc, applied, ratio=1.0, view=None)
+        return row
+
+    fmt = ((manifest or {}).get("view", {}).get("format", "lines")
+           if manifest else "lines")
+    # An explicit line filter or an invalid JSON candidate must not be
+    # advertised as a complete JSON document by a manifest.
+    if filt or (fmt == "json" and not _generic.is_json(text)):
+        fmt = "lines"
+    view_meta = _write_view(row, text, proc["plugin"], fmt,
+                            based_on, list(applied))
+    row["view"] = view_meta
+    hint = ((manifest or {}).get("hint") or "")
+    if hint:
+        base = row.get("hint", "")
+        row["hint"] = (base + " " + hint).strip()
+    _finish(row, proc, applied, ratio=ratio, view=view_meta)
+    return row
+
+
+def _finish(row, proc, applied, ratio, view) -> None:
+    proc["applied"] = applied
+    raw_b = int((row.get("stdout") or row.get("read") or {}).get("bytes", 0))
+    # Report the final published view ratio when available.
+    if view and raw_b:
+        ratio = int(view.get("bytes", 0)) / raw_b
+    proc["ratio"] = round(ratio, 3)
+    proc.setdefault("state", "applied")
+    _metrics.append_metric({
+        "id": row.get("id"),
+        "plugin": proc.get("plugin"),
+        "state": proc.get("state"),
+        "tokens_est": _metrics.tokens_est(raw_b),
+        "tokens_saved": max(
+            0, _metrics.tokens_est(raw_b)
+            - _metrics.tokens_est(int(view.get("bytes", 0))),
+        ) if view else 0,
+        "ms": row.get("ms", 0),
+        "exit": row.get("exit"),
+    })
+
+
+def pre_rewrite(cmd: str, cfg: dict) -> dict:
+    """Фаза pre: подбор манифеста + rewrite (C1.2)."""
+    from . import _pre
+    manifests = _manifest.load_manifests()
+    manifest, _ = _dispatch.match_manifest(cmd, manifests)
+    dated_cmd = cmd
+    date_applied = []
+    dates = cfg.get("_date_epochs") or {}
+    # Only rewrite a simple literal git log command. The CLI rejects other
+    # commands with date filters; compounds/expansions must retain their meaning.
+    if dates and manifest and manifest.get("name") == "git/log":
+        import re
+        match = re.match(r"^(\s*(?:[^\s]+/)?git\s+log)(?=\s|$)", cmd)
+        tokens = _dispatch.tokenize(cmd)
+        date_options = {"--since", "--since-as-filter", "--after", "--until",
+                        "--before", "--max-age", "--min-age"}
+        has_dates = any(t.split("=", 1)[0] in date_options for t in tokens[2:])
+        if match and not _pre.deny_reason(cmd) and not has_dates:
+            # --since can prune traversal at an old commit even if an older
+            # ancestor has a newer timestamp. Filter instead of pruning history.
+            flags = " ".join(f"--{option}=@{dates[key]}" for key, option in
+                             (("since", "since-as-filter"), ("until", "until"))
+                             if key in dates)
+            dated_cmd = cmd[:match.end()] + " " + flags + cmd[match.end():]
+            date_applied = [f"attr:{key}" for key in ("since", "until") if key in dates]
+        else:
+            date_applied = ["skipped_attr:date_conflict_or_unsafe"]
+    out, applied = _pre.rewrite(dated_cmd, manifest)
+    applied = date_applied + applied
+    return {
+        "exec": out,
+        "applied": applied,
+        "plugin": manifest["name"] if manifest else "generic",
+        "defaults_used": bool(
+            manifest and (manifest.get("defaults") or {}).get("args")
+            and any(a.startswith("defaults:") for a in applied)
+        ),
+    }
+
+
+__all__ = ["process", "pre_rewrite", "SAFE_PATTERNS"]

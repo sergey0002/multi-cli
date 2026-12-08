@@ -1,0 +1,14 @@
+# git branch — список веток одной колонкой, без remote-дублей шума.
+name: git/branch
+extends: git/_parent
+match: {argv_prefix: [git, branch]}
+line_ops:
+  strip_lines_matching: ["^$"]
+  truncate_line_at: 0   # branch names and format output must remain intact
+  replace: [{from: "^\\s+", to: ""}]
+hint: "создать: git switch -c <name>; удалить: git branch -d <name>"
+
+tests:
+  - name: retains important output
+    input: "* main\n  feature/order\n"
+    expected: "feature/order"

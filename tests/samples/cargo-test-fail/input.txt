@@ -1,0 +1,62 @@
+   Compiling dependency_0 v0.1.0
+   Compiling dependency_1 v0.1.0
+   Compiling dependency_2 v0.1.0
+   Compiling dependency_3 v0.1.0
+   Compiling dependency_4 v0.1.0
+   Compiling dependency_5 v0.1.0
+   Compiling dependency_6 v0.1.0
+   Compiling dependency_7 v0.1.0
+   Compiling dependency_8 v0.1.0
+   Compiling dependency_9 v0.1.0
+   Compiling dependency_10 v0.1.0
+   Compiling dependency_11 v0.1.0
+   Compiling dependency_12 v0.1.0
+   Compiling dependency_13 v0.1.0
+   Compiling dependency_14 v0.1.0
+   Compiling dependency_15 v0.1.0
+   Compiling dependency_16 v0.1.0
+   Compiling dependency_17 v0.1.0
+   Compiling dependency_18 v0.1.0
+   Compiling dependency_19 v0.1.0
+   Compiling dependency_20 v0.1.0
+   Compiling dependency_21 v0.1.0
+   Compiling dependency_22 v0.1.0
+   Compiling dependency_23 v0.1.0
+   Compiling dependency_24 v0.1.0
+   Compiling dependency_25 v0.1.0
+   Compiling dependency_26 v0.1.0
+   Compiling dependency_27 v0.1.0
+   Compiling dependency_28 v0.1.0
+   Compiling dependency_29 v0.1.0
+   Compiling dependency_30 v0.1.0
+   Compiling dependency_31 v0.1.0
+   Compiling dependency_32 v0.1.0
+   Compiling dependency_33 v0.1.0
+   Compiling dependency_34 v0.1.0
+   Compiling dependency_35 v0.1.0
+   Compiling dependency_36 v0.1.0
+   Compiling dependency_37 v0.1.0
+   Compiling dependency_38 v0.1.0
+   Compiling dependency_39 v0.1.0
+   Compiling dependency_40 v0.1.0
+   Compiling dependency_41 v0.1.0
+   Compiling dependency_42 v0.1.0
+   Compiling dependency_43 v0.1.0
+   Compiling dependency_44 v0.1.0
+   Compiling dependency_45 v0.1.0
+   Compiling dependency_46 v0.1.0
+   Compiling dependency_47 v0.1.0
+   Compiling dependency_48 v0.1.0
+   Compiling dependency_49 v0.1.0
+running 1 test
+test tests::order ... FAILED
+
+failures:
+
+---- tests::order stdout ----
+thread 'tests::order' panicked at src/lib.rs:12: expected 42
+
+failures:
+    tests::order
+
+test result: FAILED. 0 passed; 1 failed

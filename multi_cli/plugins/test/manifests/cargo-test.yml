@@ -1,0 +1,18 @@
+# cargo test — только результаты тестов, без компиляционного шума.
+name: test/cargo-test
+match: {argv_prefix: [cargo, test]}
+always_view: true
+state_machine:
+  - when: "^failures:"
+    ops: {from_marker: "^failures:"}
+line_ops:
+  remove_lines: ["^\\s*$", "^\\s+Compiling ", "^\\s+Finished ",
+                 "^\\s+Running "]
+  truncate_line_at: 300
+hint: "один тест: cargo test <name>; nocapture: cargo test -- --nocapture"
+
+tests:
+  - name: failure retains panic location
+    exit: 1
+    input: "   Compiling example v0.1.0\nfailures:\nthread test panicked at src/lib.rs:12: bad\ntest result: FAILED. 0 passed; 1 failed\n"
+    expected: "src/lib.rs:12"

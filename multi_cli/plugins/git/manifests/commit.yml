@@ -1,0 +1,13 @@
+# git commit — показать summary целиком (пути в create mode сохраняются).
+name: git/commit
+extends: git/_parent
+match: {argv_prefix: [git, commit]}
+line_ops:
+  strip_lines_matching: ["^$"]
+  truncate_line_at: 300
+hint: "amend: git commit --amend; push: git push"
+
+tests:
+  - name: retains important output
+    input: "[main 4ba719a] fix order\n 1 file changed\n"
+    expected: "fix order"

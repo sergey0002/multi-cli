@@ -1,0 +1,13 @@
+{
+  "cmd": "head -n 3 notes.txt",
+  "plugin": "read/head",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": false,
+  "must_contain": [
+    "alpha",
+    "beta",
+    "gamma"
+  ],
+  "check_fact_recall": true
+}

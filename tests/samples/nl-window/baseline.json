@@ -1,0 +1,12 @@
+{
+  "cmd": "nl notes.txt",
+  "plugin": "read/nl",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": false,
+  "must_contain": [
+    "1  alpha",
+    "3  gamma"
+  ],
+  "check_fact_recall": true
+}

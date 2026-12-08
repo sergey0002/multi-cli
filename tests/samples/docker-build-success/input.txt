@@ -1,0 +1,72 @@
+#5 [build 1/35] RUN echo step1
+#5 1.2 processing
+#5 [build 2/35] RUN echo step2
+#5 2.2 processing
+#5 [build 3/35] RUN echo step3
+#5 3.2 processing
+#5 [build 4/35] RUN echo step4
+#5 4.2 processing
+#5 [build 5/35] RUN echo step5
+#5 5.2 processing
+#5 [build 6/35] RUN echo step6
+#5 6.2 processing
+#5 [build 7/35] RUN echo step7
+#5 7.2 processing
+#5 [build 8/35] RUN echo step8
+#5 8.2 processing
+#5 [build 9/35] RUN echo step9
+#5 9.2 processing
+#5 [build 10/35] RUN echo step10
+#5 10.2 processing
+#5 [build 11/35] RUN echo step11
+#5 11.2 processing
+#5 [build 12/35] RUN echo step12
+#5 12.2 processing
+#5 [build 13/35] RUN echo step13
+#5 13.2 processing
+#5 [build 14/35] RUN echo step14
+#5 14.2 processing
+#5 [build 15/35] RUN echo step15
+#5 15.2 processing
+#5 [build 16/35] RUN echo step16
+#5 16.2 processing
+#5 [build 17/35] RUN echo step17
+#5 17.2 processing
+#5 [build 18/35] RUN echo step18
+#5 18.2 processing
+#5 [build 19/35] RUN echo step19
+#5 19.2 processing
+#5 [build 20/35] RUN echo step20
+#5 20.2 processing
+#5 [build 21/35] RUN echo step21
+#5 21.2 processing
+#5 [build 22/35] RUN echo step22
+#5 22.2 processing
+#5 [build 23/35] RUN echo step23
+#5 23.2 processing
+#5 [build 24/35] RUN echo step24
+#5 24.2 processing
+#5 [build 25/35] RUN echo step25
+#5 25.2 processing
+#5 [build 26/35] RUN echo step26
+#5 26.2 processing
+#5 [build 27/35] RUN echo step27
+#5 27.2 processing
+#5 [build 28/35] RUN echo step28
+#5 28.2 processing
+#5 [build 29/35] RUN echo step29
+#5 29.2 processing
+#5 [build 30/35] RUN echo step30
+#5 30.2 processing
+#5 [build 31/35] RUN echo step31
+#5 31.2 processing
+#5 [build 32/35] RUN echo step32
+#5 32.2 processing
+#5 [build 33/35] RUN echo step33
+#5 33.2 processing
+#5 [build 34/35] RUN echo step34
+#5 34.2 processing
+#5 [build 35/35] RUN echo step35
+#5 35.2 processing
+#5 DONE 4.2s
+Successfully built abcdef123456

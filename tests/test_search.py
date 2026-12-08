@@ -111,7 +111,7 @@ class TestGrepRun:
 
     def test_malformed_lines_skipped(self, monkeypatch, sample_tree):
         class FakeProc:
-            stdout = "nocolon\nfile:1:match\nonly:line\nfile:1:match\n"
+            stdout = "nocolon\nfile\x001:match\nonly\x00line\nfile\x00notanumber:text\nfile\x001:match\n"
             stderr = ""
             returncode = 0
         monkeypatch.setattr(search_mod.subprocess, "run",
@@ -121,7 +121,7 @@ class TestGrepRun:
 
     def test_empty_line_skipped(self, monkeypatch):
         class FakeProc:
-            stdout = "\nfile:1:match\n"
+            stdout = "\nfile\x001:match\n"
             stderr = ""
             returncode = 0
         monkeypatch.setattr(search_mod.subprocess, "run",
@@ -358,10 +358,11 @@ class TestMain:
         assert "hint" in meta["_meta"]
 
     def test_help(self, capsys):
+        # H13: --help → exit 0, текст в stdout
         code = search_mod.main(["--help"])
-        err = capsys.readouterr().err
-        assert code == 2
-        assert "Usage" in err
+        out = capsys.readouterr().out
+        assert code == 0
+        assert "Usage" in out
 
     def test_missing_root(self, capsys):
         code = search_mod.main(["--pattern", "x"])
@@ -498,3 +499,34 @@ class TestMain:
         with pytest.raises(SystemExit):
             search_mod.main_entry()
         assert called == [[]]
+
+
+def test_build_tree_relevance_first_with_stable_ties_and_unscored_files():
+    matches = [
+        {'file':'/r/d/count', 'line':i, 'match':'needle', 'score':0.1}
+        for i in range(1, 4)
+    ] + [
+        {'file':'/r/d/zbest', 'line':1, 'match':'needle', 'score':0.9},
+        {'file':'/r/d/abest', 'line':1, 'match':'needle', 'score':0.9},
+        {'file':'/r/d/unscored', 'line':1, 'match':'needle'},
+    ]
+    tree, overflow = search_mod._build_tree(matches, '/r', 2)
+    entry = tree['dirs']['d']
+    assert list(entry['files']) == ['/r/d/abest', '/r/d/zbest']
+    assert entry['count'] == 6 and entry['files_total'] == 4 and entry['files_overflow'] == 2
+    assert {m['file'] for m in overflow} == {'/r/d/count', '/r/d/unscored'}
+    reversed_tree, _ = search_mod._build_tree(list(reversed(matches)), '/r', 2)
+    assert tree == reversed_tree
+
+
+def test_build_tree_score_uses_best_line_then_count_as_tiebreaker():
+    matches = [
+        {'file':'/r/a', 'line':1, 'match':'x', 'score':0.1},
+        {'file':'/r/a', 'line':2, 'match':'x', 'score':0.8},
+        {'file':'/r/b', 'line':1, 'match':'x', 'score':0.8},
+        {'file':'/r/c', 'line':1, 'match':'x', 'score':0.4},
+    ]
+    tree, overflow = search_mod._build_tree(matches, '/r', 2)
+    assert list(tree['dirs']['.']['files']) == ['/r/a', '/r/b']
+    assert tree['dirs']['.']['files']['/r/a']['best_score'] == 0.8
+    assert [m['file'] for m in overflow] == ['/r/c']

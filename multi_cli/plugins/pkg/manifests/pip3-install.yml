@@ -1,0 +1,3 @@
+name: pkg/pip3-install
+extends: pkg/pip-install
+match: {argv_prefix: [pip3, install]}

@@ -1,0 +1,15 @@
+# git show — компактно: index-шум убран, окно 80+20.
+name: git/show
+extends: git/_parent
+match: {argv_prefix: [git, show]}
+line_ops:
+  strip_lines_matching: ["^$"]
+  remove_lines: ["^index [0-9a-f]{6,}\\."]
+  head: 80
+  tail: 20
+hint: "только имена файлов: git show --stat; конкретный файл: git show <rev>:<path>"
+
+tests:
+  - name: retains important output
+    input: "commit abc123\n\n    fix total\n\n+return 42\n"
+    expected: "fix total"

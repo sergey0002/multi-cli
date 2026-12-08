@@ -19,11 +19,14 @@ def _isolated_tmp(monkeypatch, tmp_path):
     monkeypatch.setenv("MULTI_CLI_CONFIG", str(tmp_path / "no-config.json"))
     monkeypatch.chdir(tmp_path)
     from multi_cli import config, hints
+    from multi_cli import plugins
     config.reset_cache()
     hints.reset_cache()
+    plugins.reset_cache()
     yield
     config.reset_cache()
     hints.reset_cache()
+    plugins.reset_cache()
 
 
 @pytest.fixture

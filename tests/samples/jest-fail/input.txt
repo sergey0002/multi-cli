@@ -1,0 +1,64 @@
+PASS src/package_0.test.js
+PASS src/package_1.test.js
+PASS src/package_2.test.js
+PASS src/package_3.test.js
+PASS src/package_4.test.js
+PASS src/package_5.test.js
+PASS src/package_6.test.js
+PASS src/package_7.test.js
+PASS src/package_8.test.js
+PASS src/package_9.test.js
+PASS src/package_10.test.js
+PASS src/package_11.test.js
+PASS src/package_12.test.js
+PASS src/package_13.test.js
+PASS src/package_14.test.js
+PASS src/package_15.test.js
+PASS src/package_16.test.js
+PASS src/package_17.test.js
+PASS src/package_18.test.js
+PASS src/package_19.test.js
+PASS src/package_20.test.js
+PASS src/package_21.test.js
+PASS src/package_22.test.js
+PASS src/package_23.test.js
+PASS src/package_24.test.js
+PASS src/package_25.test.js
+PASS src/package_26.test.js
+PASS src/package_27.test.js
+PASS src/package_28.test.js
+PASS src/package_29.test.js
+PASS src/package_30.test.js
+PASS src/package_31.test.js
+PASS src/package_32.test.js
+PASS src/package_33.test.js
+PASS src/package_34.test.js
+PASS src/package_35.test.js
+PASS src/package_36.test.js
+PASS src/package_37.test.js
+PASS src/package_38.test.js
+PASS src/package_39.test.js
+PASS src/package_40.test.js
+PASS src/package_41.test.js
+PASS src/package_42.test.js
+PASS src/package_43.test.js
+PASS src/package_44.test.js
+PASS src/package_45.test.js
+PASS src/package_46.test.js
+PASS src/package_47.test.js
+PASS src/package_48.test.js
+PASS src/package_49.test.js
+PASS src/package_50.test.js
+PASS src/package_51.test.js
+PASS src/package_52.test.js
+PASS src/package_53.test.js
+PASS src/package_54.test.js
+FAIL src/order.test.js
+  ● order returns total
+
+    Expected: 42
+    Received: 41
+
+      at src/order.test.js:12:9
+
+Test Suites: 1 failed, 55 passed, 56 total

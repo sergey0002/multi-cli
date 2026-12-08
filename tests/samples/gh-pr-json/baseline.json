@@ -1,0 +1,12 @@
+{
+  "cmd": "gh pr list --json number,title,state",
+  "plugin": "gh/pr",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "\"number\":42",
+    "\"number\":43"
+  ],
+  "check_fact_recall": true
+}

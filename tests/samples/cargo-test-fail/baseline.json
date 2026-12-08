@@ -1,0 +1,14 @@
+{
+  "cmd": "cargo test",
+  "plugin": "test/cargo-test",
+  "exit": 1,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "tests::order",
+    "src/lib.rs:12",
+    "expected 42",
+    "test result: FAILED"
+  ],
+  "check_fact_recall": true
+}

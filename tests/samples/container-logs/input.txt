@@ -1,0 +1,2 @@
+2025-01-01 00:00:00 server started
+2025-01-01 00:00:01 request /health 200

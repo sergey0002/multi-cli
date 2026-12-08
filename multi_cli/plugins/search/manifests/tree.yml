@@ -1,0 +1,14 @@
+# tree — группировка по глубине уже в выводе; только cap.
+name: search/tree
+match: {argv_prefix: [tree]}
+preview_min_lines: 150
+preview_head: 120
+preview_tail: 30
+line_ops:
+  truncate_line_at: 240
+hint: "по содержимому: multi-search PATTERN --root DIR"
+
+tests:
+  - name: retains important output
+    input: "src\n├── a.py\n└── b.py\n"
+    expected: "a.py"

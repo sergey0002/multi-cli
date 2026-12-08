@@ -1,0 +1,13 @@
+{
+  "cmd": "tail -n 500 big.txt",
+  "plugin": "read/tail",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "entry_0000",
+    "entry_0499",
+    "lines omitted"
+  ],
+  "check_fact_recall": true
+}

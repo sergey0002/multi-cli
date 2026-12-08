@@ -1,0 +1,11 @@
+{
+  "cmd": "docker build .",
+  "plugin": "build/docker-build",
+  "exit": 0,
+  "max_view_bytes": 600,
+  "must_contain": [
+    "#5 DONE 4.2s",
+    "Successfully built abcdef123456"
+  ],
+  "check_fact_recall": true
+}

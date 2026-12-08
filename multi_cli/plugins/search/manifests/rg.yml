@@ -1,0 +1,16 @@
+# rg — та же логика, что grep; ранжирование/дерево остаётся за multi-search.
+name: search/rg
+match: {argv_prefix: [rg]}
+always_view: true   # counts-first: агент всегда ждёт файл-группы
+preview_min_lines: 120
+preview_head: 100
+preview_tail: 30
+line_ops:
+  truncate_line_at: 300
+  group_by: "^([^:]+):"
+hint: "narrow: -w, --type, -g '!*test*'; дерево с реранком: multi-search PATTERN"
+tests:
+  - name: groups by file
+    cmd: rg -nH needle src/main.py src/util.py
+    input: "src/main.py:10:run()\nsrc/util.py:3:help()\n"
+    expected: "src/main.py (1)"

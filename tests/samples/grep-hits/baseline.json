@@ -1,0 +1,10 @@
+{
+  "cmd": "grep -nH error src/file_0.py src/file_1.py src/file_2.py src/file_3.py src/file_4.py src/file_5.py src/file_6.py src/file_7.py src/file_8.py src/file_9.py src/file_10.py src/file_11.py src/file_12.py src/file_13.py src/file_14.py src/file_15.py src/file_16.py src/file_17.py src/file_18.py src/file_19.py src/file_20.py src/file_21.py src/file_22.py src/file_23.py src/file_24.py src/file_25.py src/file_26.py src/file_27.py src/file_28.py src/file_29.py",
+  "max_view_bytes": 7500,
+  "expect_view": true,
+  "must_contain": [
+    "src/file_0.py (17)",
+    "src/file_29.py"
+  ],
+  "must_not_contain": []
+}

@@ -1,0 +1,1 @@
+{"max_view_bytes": 2000, "expect_view": true, "check_fact_recall": true, "stderr": "FATAL: cannot start worker\n", "must_contain": ["database connection refused"]}

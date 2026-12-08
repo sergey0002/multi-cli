@@ -1,0 +1,12 @@
+name: build/docker-build
+match: {argv_prefix: [docker, build]}
+always_view: true
+line_ops:
+  keep_lines: ["^Successfully ", "^ERROR", "^error", "^#.*(DONE|ERROR)"]
+  truncate_line_at: 300
+hint: "полный вывод сборки: stdout.path / stderr.path"
+
+tests:
+  - name: build completion
+    input: "#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n"
+    expected: "Successfully built abcdef123456"

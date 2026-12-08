@@ -1,0 +1,11 @@
+commit 4ba719a
+Author: Alice <alice@example.invalid>
+
+    fix total
+
+diff --git a/order.py b/order.py
+--- a/order.py
++++ b/order.py
+@@ -1 +1 @@
+-return 41
++return 42

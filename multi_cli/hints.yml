@@ -8,6 +8,15 @@ exec:
     --input: 'JSON array [{id,cmd}|{id,file,offset,limit}]'
     --mode: 'sequential|parallel (parallel=read-only only)'
     --timeout: 'per-cmd seconds'
+    --raw: 'bypass view engine (no rewrite, no view) — только сырой spill'
+    --detail: 'meta (default) | preview (head+tail inline) | full (полный текст inline)'
+    --gain: 'в _meta.gain: сколько токенов/денег сэкономлено'
+    --expand: 'write saved bytes by id (standalone); --view selects view'
+    --bytes: 'explicit byte-exact expansion (the default)'
+    --text: 'expand as UTF-8 text with replacement for invalid bytes'
+    --filter: 'строгий OR-фильтр строк: "|word|word" → view только совпавшие'
+    --since: 'фильтр по дате (mtime/дата события — семантика плагина)'
+    --attr: 'key=value атрибут плагина (объявляется в attributes: манифеста)'
   hint_success: >-
     ok {ok}/{total}. Full out in stdout.path/stderr.path per id.
   hint_partial: >-
@@ -31,6 +40,8 @@ exec:
     bad_input: '--input unreadable: {error}. Need JSON array of {id,cmd} or {id,file,offset,limit}.'
     parallel_denied: 'id "{id}" not allowed in parallel (read-only only). Use sequential.'
     dep_missing: '"{dep}" not found. Install it and retry.'
+    bad_detail: 'bad --detail "{value}". Use meta|preview|full.'
+    expand_missing: 'no spill for id={id}. Run the batch first, then --expand ID.'
 
 search:
   args:

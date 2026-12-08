@@ -1,0 +1,13 @@
+{
+  "cmd": "find src -type f",
+  "plugin": "search/find",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "src/module_0000.py",
+    "src/module_0499.py",
+    "lines omitted"
+  ],
+  "check_fact_recall": true
+}

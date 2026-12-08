@@ -1,0 +1,12 @@
+{
+  "cmd": "git show HEAD",
+  "plugin": "git/show",
+  "exit": 0,
+  "max_view_bytes": 1500,
+  "expect_view": false,
+  "must_contain": [
+    "fix total",
+    "+return 42"
+  ],
+  "check_fact_recall": true
+}

@@ -1,0 +1,2 @@
+CONTAINER ID   IMAGE      STATUS         PORTS
+a1b2c3         app:1.0    Up 2 minutes   8080/tcp

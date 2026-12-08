@@ -1,0 +1,11 @@
+{
+  "cmd": "gh run list",
+  "plugin": "gh/run",
+  "max_view_bytes": 2797,
+  "expect_view": true,
+  "must_contain": [
+    "#0\tsuccess",
+    "#5\tfailed",
+    "#99\tfailed"
+  ]
+}

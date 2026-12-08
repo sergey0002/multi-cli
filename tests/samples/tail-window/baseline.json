@@ -1,0 +1,13 @@
+{
+  "cmd": "tail -n 3 notes.txt",
+  "plugin": "read/tail",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": false,
+  "must_contain": [
+    "theta",
+    "iota",
+    "kappa"
+  ],
+  "check_fact_recall": true
+}

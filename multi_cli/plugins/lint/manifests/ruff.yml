@@ -1,0 +1,12 @@
+# ruff — группировка по файлам + счётчик ошибок (counts-first).
+name: lint/ruff
+match: {argv_prefix: [ruff]}
+always_view: true
+line_ops:
+  group_by: "^([^:]+):"
+  truncate_line_at: 300
+hint: "автофикс: ruff check --fix; только ошибки: ruff check --select E9,F"
+tests:
+  - name: groups by file
+    input: "a.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\n"
+    expected: "a.py (2)"

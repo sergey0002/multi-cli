@@ -1,0 +1,4 @@
+# python -m pytest / python3 -m pytest
+name: test/pytest-module
+extends: test/pytest
+match: {argv_prefix: ["*", -m, pytest]}

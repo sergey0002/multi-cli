@@ -1,0 +1,1 @@
+{"cmd": "npm install", "max_view_bytes": 120, "expect_view": true, "must_contain": ["added 220 packages"], "must_not_contain": ["npm WARN"]}

@@ -1,0 +1,1 @@
+{"cmd": "pytest -q", "max_view_bytes": 900, "expect_view": true, "exit": 1, "must_contain": ["assert 0 == 1", "3 failed"], "must_not_contain": [".................................................."]}

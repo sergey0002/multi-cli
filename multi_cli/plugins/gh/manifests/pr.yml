@@ -1,0 +1,13 @@
+# gh pr — field projection: номера/статусы без таблицы (plan/05 −70…90%).
+name: gh/pr
+match: {argv_prefix: [gh, pr]}
+always_view: true
+line_ops:
+  keep_lines: ["^#?\\d", "^(OPEN|MERGED|CLOSED|DRAFT)", "^TITLE|^STATE"]
+  truncate_line_at: 240
+hint: "создать: gh pr create; проверки: gh pr checks"
+
+tests:
+  - name: retains important output
+    input: "42\\tFix order\\tOPEN\n43\\tAdd test\\tOPEN\n"
+    expected: "Fix order"

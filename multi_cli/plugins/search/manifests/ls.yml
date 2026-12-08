@@ -1,0 +1,14 @@
+# ls — короткий список, без длинных строк.
+name: search/ls
+match: {argv_prefix: [ls]}
+preview_min_lines: 150
+preview_head: 120
+preview_tail: 30
+line_ops:
+  truncate_line_at: 240
+hint: "дерево: multi-search --tree или tree; размеры: ls -la"
+
+tests:
+  - name: retains important output
+    input: "a.py\nb.py\n"
+    expected: "a.py"

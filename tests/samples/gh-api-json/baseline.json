@@ -1,0 +1,12 @@
+{
+  "cmd": "gh api repos/example/project",
+  "plugin": "gh/api",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": true,
+  "must_contain": [
+    "\"name\":\"project\"",
+    "\"orders\""
+  ],
+  "check_fact_recall": true
+}

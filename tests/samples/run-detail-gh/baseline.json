@@ -1,0 +1,13 @@
+{
+  "cmd": "gh run view 42",
+  "plugin": "gh/run-view",
+  "exit": 0,
+  "max_view_bytes": 1000,
+  "expect_view": false,
+  "must_contain": [
+    "main CI",
+    "42",
+    "test in 10s"
+  ],
+  "check_fact_recall": true
+}

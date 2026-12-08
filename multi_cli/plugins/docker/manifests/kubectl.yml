@@ -1,0 +1,12 @@
+name: docker/kubectl
+match: {argv_prefix: [kubectl]}
+always_view: true
+line_ops:
+  remove_lines: ["^\\s*$"]
+  truncate_line_at: 240
+hint: "события: kubectl get events; описания: kubectl describe <res>"
+
+tests:
+  - name: retains important output
+    input: "NAME READY STATUS\napi-abc 1/1 Running\n"
+    expected: "api-abc"

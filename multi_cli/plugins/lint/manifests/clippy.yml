@@ -1,0 +1,4 @@
+name: lint/clippy
+extends: lint/ruff
+match: {argv_prefix: [cargo, clippy]}
+hint: "фикс: cargo clippy --fix; все цели: cargo clippy -- -D warnings"
