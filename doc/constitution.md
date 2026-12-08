@@ -128,14 +128,15 @@ Inline-текст минимален; полный текст — по явно�
 | `hint` | что делать дальше | присутствует в каждой строке |
 
 4.3. **Условные поля** (появляются только когда применимы, отсутствие = «не
-применимо»): `view`, `errors`, `output_incomplete`(+`_reason`), `filter_expr`,
-`attrs`, `content_hash`, `dup_of`, `source_error`, `filter_error`,
+применимо»): `view`, `groups`, `errors`, `output_incomplete`(+`_reason`),
+`filter_expr`, `attrs`, `content_hash`, `dup_of`, `source_error`, `filter_error`,
 `sidecar_error`, `skipped`, а для чтения — `file`, `offset`, `limit`,
-`total_lines`, `eof`, `binary`, `symbols`.
+`total_lines`, `eof`, `binary`, `symbols`. `groups` — индекс узлов `treegroup`
+(`{path, bytes, lines, sha256}`), раскрывается `--expand ID --group N`.
 
 4.4. **Семантика значений.** `status`/`state`/`format`/`mode` — закрытые
 перечисления; новые значения добавляются только вместе с документацией и
-тестами. `state` ∈ `applied`, `skipped_not_smaller`, `skipped_protected`,
+тестами. `view.format` ∈ `lines` \| `json` \| `tree`. `state` ∈ `applied`, `skipped_not_smaller`, `skipped_protected`,
 `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`,
 `raw_bypass`, `failed_fail_open`. `null` означает «канала нет» (не «пусто»);
 `bytes: 0` — канал есть и пуст.
@@ -282,8 +283,9 @@ view; повторный `process()` — no-op (`_mc_processed`).
 
 6.11. **`view` публикуется строго как** `{path, bytes, lines, sha256, based_on,
 plugin, format, applied}`: `based_on` — sha256 источника, `format` ∈
-`lines|json`, `applied` — список фактически применённых стадий. View без
-`based_on`/без файла не публикуется.
+`lines|json|tree`, `applied` — список фактически применённых стадий. View без
+`based_on`/без файла не публикуется. `tree` появляется только при активном
+`treegroup`; тогда же публикуется `groups` с байтовыми диапазонами узлов.
 
 6.12. **`processing.applied` — журнал решений, а не маркетинг:** только
 фактические стадии и отказы (`ansi_strip`, `inject:…`, `defaults:…`, `env:…`,

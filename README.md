@@ -109,7 +109,7 @@ multi-cli/
 multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+offset] [limit]"]...
   [--mode sequential|parallel] [--timeout SEC]
   [--raw] [--lossless] [--detail meta|preview|full] [--gain]
-  [--expand ID [--view] [--bytes|--text]]
+  [--expand ID [--view] [--bytes|--text] [--group N]]
   [--filter "|word|word"] [--since DATE] [--until DATE] [--attr key=value]...
   [--symbols FILE]
 ```
@@ -131,6 +131,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--view` | flag | с `--expand`: вывести view вместо сырого канала |
 | `--bytes` | flag | с `--expand`: побайтный вывод (по умолчанию) |
 | `--text` | flag | с `--expand`: декодирование UTF-8 с заменой невалидных байт |
+| `--group N` | int | с `--expand`: раскрыть узел `treegroup` (точные байты источника); несовместим с `--view/--bytes/--text` |
 | `--filter "\|a\|b"` | str | строгий OR-фильтр строк (для view) |
 | `--since` / `--until` | `YYYY-MM-DD` | фильтр по дате (UTC, включительно) |
 | `--attr key=value` | str, повторяемый | атрибуты плагина (`attributes:` манифеста) |
@@ -191,7 +192,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 - `--detail meta` (по умолчанию) — только метаданные.
 - `--detail preview` — inline head+tail по каналу (при наличии stderr доля `stderr_floor`).
 - `--detail full` — полный текст каналов inline (`stdout_text`/`stderr_text`/`read_text`).
-- `--expand ID` — точные сохранённые байты; `--expand ID --view` — текст view; `--expand ID --text` — текст с заменой невалидного UTF-8. Работает под тем же advisory-локом, что и запись.
+- `--expand ID` — точные сохранённые байты; `--expand ID --view` — текст view; `--expand ID --text` — текст с заменой невалидного UTF-8; `--expand ID --group N` — байты узла `treegroup` из `<id>.groups` (сверяет `source.sha256`). Работает под тем же advisory-локом, что и запись.
 - Файлы результатов читаются обычными средствами: `tail -n 20 F`, `head -n 20 F`, `grep -i KEY F`, `grep -v KEY F`, `grep -c KEY F`, `sed -n 'A,Bp' F`.
 
 Бинарные чтения сохраняются побайтно в `<id>.binary`; окна и `signatures` для них отклоняются. Вывод команды с NUL без явного фильтра не обрабатывается построчно — используйте `stdout.path` или `--expand --bytes`.

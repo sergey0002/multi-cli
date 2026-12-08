@@ -21,7 +21,7 @@ bash ./multi-exec.sh --cmd 'id=a :: <команда>' --cmd 'id=b :: <коман
 multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+offset] [limit]"]...
   [--mode sequential|parallel] [--timeout SEC] [--raw] [--lossless]
   [--detail meta|preview|full] [--gain]
-  [--expand ID [--view] [--bytes|--text]] [--symbols FILE]
+  [--expand ID [--view] [--bytes|--text] [--group N]] [--symbols FILE]
   [--filter "|word|word"] [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--attr key=value]...
 ```
 
@@ -39,6 +39,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--expand ID` | str | standalone: сохранённые байты по id; занятый id → отказ (тот же advisory-лок, что у записи) |
 | `--view` | flag | только с `--expand`: текст view вместо сырого канала |
 | `--bytes` / `--text` | flag | только с `--expand`, взаимно исключаются; `--bytes` — по умолчанию, `--text` — UTF-8 с заменой |
+| `--group N` | int | только с `--expand`: байты узла `treegroup` из `<id>.groups`; несовместим с `--view/--bytes/--text` |
 | `--symbols FILE` | str | standalone: regex-оглавление (`def`, `class`, `fn`, `function`, `const`, `method`), строки `{file, line, kind, name}` + `_meta{total, shown, truncated}` |
 | `--filter "\|a\|b"` | str | строгий OR-фильтр строк view; fail-closed (при аварии — `filter_error`, raw не подставляется) |
 | `--since` / `--until` | `YYYY-MM-DD` | UTC, включительно; `--read` — по mtime (непопадание → `skipped:"mtime"`, файл не читается); команды — только простой `git log`, иначе отказ до выполнения |
