@@ -1,0 +1,43 @@
+{
+  "name": "lean-ctx-bin",
+  "version": "3.12.16",
+  "mcpName": "io.github.yvgude/lean-ctx",
+  "description": "LeanCTX | OSS — the open-source runtime for the Context Gateway for AI Systems. Select context, apply supported controls, and inspect evidence. No Rust required.",
+  "keywords": [
+    "lean-ctx",
+    "context-gateway",
+    "context-engineering",
+    "mcp",
+    "llm",
+    "context",
+    "claude",
+    "cursor",
+    "ai",
+    "ai-agents",
+    "code-graph",
+    "ai-governance"
+  ],
+  "homepage": "https://leanctx.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yvgude/lean-ctx.git",
+    "directory": "packages/lean-ctx-bin"
+  },
+  "license": "Apache-2.0",
+  "bin": {
+    "lean-ctx": "./bin/lean-ctx.js"
+  },
+  "scripts": {
+    "preinstall": "node preinstall.js",
+    "postinstall": "node postinstall.js"
+  },
+  "files": [
+    "bin/",
+    "preinstall.js",
+    "postinstall.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=16"
+  }
+}

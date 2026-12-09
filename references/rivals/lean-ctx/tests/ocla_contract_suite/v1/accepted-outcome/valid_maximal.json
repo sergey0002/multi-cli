@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "outcome_id": "outcome_01J5XKA5E8H1L4N7Q0T3W6Z9B",
+  "task_id": "task_01J5XK7Q2A6M8N4P0R3S5T7V9W",
+  "accepted": "accepted",
+  "quality_score_milli": 970,
+  "signals": {
+    "build": "passed",
+    "tests": "passed",
+    "lint": "passed",
+    "typecheck": "passed",
+    "completion": "passed",
+    "pr": "not_run",
+    "correction": "not_run",
+    "rollback": "not_run",
+    "retry": "failed"
+  },
+  "contract_ref": "outcome://software-change/v1",
+  "evidence_refs": [
+    {
+      "kind": "RuntimeLog",
+      "uri": "evidence://outcome/01J5XKA5/build",
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "signature_status": "NotSigned"
+    },
+    {
+      "kind": "QualityMeasurement",
+      "uri": "evidence://outcome/01J5XKA5/tests",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "signature_status": "Verified"
+    }
+  ],
+  "observed_at": "2026-08-09T10:34:12Z",
+  "plan_id": "plan_01J5XK8H3C6F9J2L5N8Q1S4V7Y",
+  "receipt_id": "receipt_01J5XK9R4D7G0K3M6P9S2V5X8Z",
+  "decision_refs": ["decision_01J5XKB6F9J2M5P8S1V4Y7B0D"]
+}

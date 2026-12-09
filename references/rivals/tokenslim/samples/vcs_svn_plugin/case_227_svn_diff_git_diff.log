@@ -1,0 +1,13 @@
+svn diff --git
+Index: src/plugins/vcs_svn_plugin/parser.rs
+===================================================================
+--- a/src/plugins/vcs_svn_plugin/parser.rs
++++ b/src/plugins/vcs_svn_plugin/parser.rs
+@@ -52,7 +52,9 @@
+ pub fn parse_svn_log_header(line: &str) -> Option<(u64, String, String)> {
+     // svn log 修订头: r123 | author | date | lines
+     let (rev, rest) = line.split_once('|')?;
++
++    // 兼容多空格分隔的 author 与日期
+     let author = rest.trim().splitn(2, '|').next().unwrap_or_default();
+ }

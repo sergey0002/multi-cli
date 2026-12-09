@@ -1,0 +1,19 @@
+{
+  "name": "TOML Configuration",
+  "slice_type": "CodeBlock",
+  "priority": 100,
+  "description": "TOML 配置文件语法检测配置",
+  "file_extensions": [".toml"],
+  "rules": [
+    {
+      "type": "any",
+      "patterns": [
+        {"pattern_type": "starts_with", "pattern": "["},
+        {"pattern_type": "contains", "pattern": " = "},
+        {"pattern_type": "starts_with", "pattern": "#"},
+        {"pattern_type": "contains", "pattern": "'''"},
+        {"pattern_type": "contains", "pattern": "\"\"\""}
+      ]
+    }
+  ]
+}

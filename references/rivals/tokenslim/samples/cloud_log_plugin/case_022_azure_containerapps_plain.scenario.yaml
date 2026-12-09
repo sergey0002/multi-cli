@@ -1,0 +1,15 @@
+scenario: 'Azure Container Apps 控制台日志，包含内网 HTTP 请求记录，其中一条返回 503 错误，模拟容器应用访问日志。'
+target_capability: '云日志外壳剥离与压缩'
+expected_keep: 'HTTP 请求行（如 GET /health HTTP/1.1 200 OK）'
+expected_compress: '长资源路径（/subscriptions/000/resourceGroups/rg/providers/Microsoft.App/containerApps/backend）'
+source: 'llm'
+generated_at: '2026-06-09T08:05:13Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: 'a7ed2ea1d68757d1eed9b05286e79c63a6951918389cfc410ec25d3ec3df66c3'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:08:47.478305'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false

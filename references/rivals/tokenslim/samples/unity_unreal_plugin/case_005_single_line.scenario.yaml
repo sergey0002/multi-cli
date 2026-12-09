@@ -1,0 +1,15 @@
+scenario: 'unity_unreal_plugin 边界测试：单行 Unity GameObject 创建日志，插件应保留日志标签，原样输出。'
+target_capability: '单行日志保留'
+expected_keep: '[INFO] GameObject created: Player'
+expected_compress: ''
+source: 'llm'
+generated_at: '2026-06-09T08:05:13Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: '4bfd4974fcaa4e38265b1379453e1be4766562df10985ad79aa1749289092019'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:11:17.147524'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false

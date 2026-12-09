@@ -1,0 +1,15 @@
+scenario: 'vcs_svn_plugin 测试：svn export 导出项目到本地，插件应保留导出完成和版本号，压缩 URL 和路径。'
+target_capability: 'SVN 命令锚点保留与路径压缩'
+expected_keep: 'svn export, Export complete., Exported revision 12345.'
+expected_compress: '/tmp/exported-project, https://svn.example.com/repo/trunk'
+source: 'llm'
+generated_at: '2026-06-09T08:05:14Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: '9cf6b567aac507068d867bbd51d58d990356645338657d673d7f10c3e1cd9661'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:12:33.675523'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false

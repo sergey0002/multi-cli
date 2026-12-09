@@ -1,0 +1,15 @@
+scenario: 'Node.js 应用在运行时抛出 TypeError，错误信息为 ''Cannot read property ''name'' of undefined''，并附带完整的调用堆栈，包含文件路径和行号。'
+target_capability: '错误堆栈脱水'
+expected_keep: 'TypeError, Cannot read property ''name'' of undefined, <anonymous>'
+expected_compress: '/home/user/project/index.js:3:20, internal/modules/cjs/loader.js:778:30, at Object.<anonymous>'
+source: 'llm'
+generated_at: '2026-06-09T08:05:13Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: 'cc5fe9749bff0af75ff9cca1ab780cb2590979320c1d822dc9897059f311e7f0'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:09:51.247767'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false

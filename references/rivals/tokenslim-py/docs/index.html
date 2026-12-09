@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokenSlim Benchmark — Trim Tool Output, Keep the Facts</title>
+<meta name="description" content="TokenSlim benchmark: 55/55 facts kept at −97.9% tokens on redundant agent tool output, honest limits included — plus a live in-browser demo on your own log.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://kamalmosadegh.github.io/tokenslim/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kamalmosadegh.github.io/tokenslim/">
+<meta property="og:title" content="TokenSlim Benchmark — Trim Tool Output, Keep the Facts">
+<meta property="og:description" content="55/55 facts kept at −97.9% tokens on redundant log-style content. Reproducible numbers, honest limits, and a live demo that runs 100% in your browser.">
+<meta property="og:image" content="https://kamalmosadegh.github.io/tokenslim/logo-400.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://kamalmosadegh.github.io/tokenslim/logo-400.png">
+<meta name="twitter:title" content="TokenSlim Benchmark — Trim Tool Output, Keep the Facts">
+<meta name="twitter:description" content="Reproducible benchmark + live in-browser demo of TokenSlim, the zero-dependency tool-output trimmer for LLM agents.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0f14'/%3E%3Crect x='10' y='13' width='44' height='9' rx='4.5' fill='%233fb950'/%3E%3Crect x='17' y='27' width='30' height='9' rx='4.5' fill='%233fb950'/%3E%3Crect x='24' y='41' width='16' height='9' rx='4.5' fill='%233fb950'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#11181f; --panel2:#0e141b; --line:#22303d;
+    --text:#dbe4ec; --muted:#8fa3b5; --accent:#3fb950; --accent-dim:#1d2b21;
+    --warn:#e3b341; --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;font-size:16px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  header.site{border-bottom:1px solid var(--line);background:var(--panel2)}
+  header.site .wrap{display:flex;align-items:center;gap:22px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
+  .brand{font-weight:700;font-size:19px;color:var(--text);letter-spacing:.2px}
+  .brand span{color:var(--accent)}
+  nav.main{margin-left:auto;display:flex;gap:18px;font-size:14.5px;flex-wrap:wrap}
+  nav.main a{color:var(--muted)}
+  nav.main a:hover{color:var(--text);text-decoration:none}
+  section{padding:44px 0 8px}
+  h1{font-size:34px;line-height:1.25;margin:10px 0 14px;font-weight:750}
+  h2{font-size:24px;margin:0 0 8px;font-weight:700}
+  h3{font-size:17px;margin:26px 0 6px}
+  p.lede{font-size:18px;color:var(--muted);max-width:46em}
+  p{max-width:62em}
+  .muted{color:var(--muted)} .small{font-size:13.5px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 6px;align-items:center}
+  .btn{display:inline-block;padding:10px 18px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--text);font-weight:600;font-size:15px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);text-decoration:none}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#06130a}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn[disabled]{opacity:.55;cursor:wait}
+  code,.mono{font-family:var(--mono);font-size:.92em}
+  .pip{display:inline-block;background:#000;border:1px solid var(--line);border-radius:8px;
+    padding:10px 14px;font-family:var(--mono);font-size:14.5px;color:#c9f0d2}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin:26px 0 4px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;min-width:150px}
+  .stat .n{font-size:24px;font-weight:750;color:var(--accent)}
+  .stat .l{font-size:13px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;margin:14px 0 6px;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:13.5px;text-transform:uppercase;letter-spacing:.4px}
+  tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.hl td{background:var(--accent-dim);font-weight:600}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:18px 0}
+  .panel.limits{border-color:#4a3d16;background:#171408}
+  .panel.limits h3{margin-top:0;color:var(--warn)}
+  .panel ul{margin:8px 0 4px;padding-left:20px}
+  .panel li{margin:5px 0}
+  textarea{width:100%;min-height:220px;background:#000;color:#cfe3d4;border:1px solid var(--line);
+    border-radius:10px;padding:14px;font-family:var(--mono);font-size:12.5px;line-height:1.5;resize:vertical}
+  textarea:focus{outline:1px solid var(--accent)}
+  .demo-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}
+  #status{font-size:14px;color:var(--muted);min-height:1.4em}
+  #status.err{color:#f08a8a}
+  .results{display:none;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
+  .results .stat .n{font-size:22px}
+  pre.out{background:#000;border:1px solid var(--line);border-radius:10px;padding:14px;
+    font-family:var(--mono);font-size:12px;line-height:1.5;max-height:340px;overflow:auto;
+    white-space:pre-wrap;word-break:break-word;color:#cfe3d4}
+  details{margin:12px 0}
+  summary{cursor:pointer;color:var(--muted);font-size:14.5px}
+  label.price{display:inline-flex;gap:8px;align-items:center;font-size:14.5px;color:var(--muted)}
+  input[type=number]{width:90px;background:#000;color:var(--text);border:1px solid var(--line);
+    border-radius:6px;padding:7px 9px;font-family:var(--mono);font-size:14px}
+  .fallback{display:none;border:1px solid #5a2b2b;background:#1a0f0f;border-radius:10px;padding:16px 20px;margin:14px 0}
+  .fallback code{color:#f0c9c9}
+  footer.site{border-top:1px solid var(--line);margin-top:56px;padding:26px 0 40px;color:var(--muted);font-size:14.5px}
+  footer.site .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+  .note{font-size:13.5px;color:var(--muted)}
+  @media (max-width:640px){h1{font-size:27px} section{padding:32px 0 4px}}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://kamalmosadegh.github.io/tokenslim/#website",
+      "url": "https://kamalmosadegh.github.io/tokenslim/",
+      "name": "TokenSlim Benchmark",
+      "inLanguage": "en",
+      "author": { "@id": "https://kamalmosadegh.github.io/tokenslim/#author" }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://kamalmosadegh.github.io/tokenslim/#author",
+      "name": "Kamal Mosadegh",
+      "url": "https://github.com/kamalmosadegh",
+      "email": "mailto:kamalmosadegh6977@gmail.com"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "TokenSlim",
+      "url": "https://kamalmosadegh.github.io/tokenslim/",
+      "downloadUrl": "https://pypi.org/project/tokenslim-py/",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows, macOS, Linux",
+      "softwareVersion": "0.1.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "description": "Zero-dependency Python library and MCP server that trims agent tool outputs and logs before they re-enter the context — 55/55 facts kept at −97.9% tokens on redundant log-style content, with the honest limits published.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@id": "https://kamalmosadegh.github.io/tokenslim/#author" },
+      "sameAs": [
+        "https://github.com/kamalmosadegh/tokenslim",
+        "https://pypi.org/project/tokenslim-py/"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How much does TokenSlim actually reduce tokens?",
+          "acceptedAnswer": { "@type": "Answer", "text": "The ~98% figure is for redundant log-style content — repeated headers, stack frames and echoed payloads. The pure compressor alone reaches ~64% on unique prose, and across content types the realistic range is 25–90%+. Your mileage is determined by how much of your context is tool output." }
+        },
+        {
+          "@type": "Question",
+          "name": "How does TokenSlim get such large reductions on logs?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Most of the win on logs is deletion of duplication, not compression — exact duplicates and repeats are removed first; what remains is kept head + tail + the high-signal lines (errors, IDs, amounts)." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does trimming the context hurt answer accuracy?",
+          "acceptedAnswer": { "@type": "Answer", "text": "In a small 24-question accuracy eval (single run), TokenSlim-trimmed context scored 23/24 — the same as raw context (23/24) and the same as Headroom (23/24). The honest reading is parity: trimming matched raw context; it did not beat it. Treat the eval as a smoke test, not a study." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the live demo send my text anywhere?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The demo runs 100% in your browser — your text never leaves the page. The only network requests are the Python runtime (Pyodide) and the real tokenslim-py package itself, fetched from public CDNs/PyPI." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <div class="brand">Token<span>Slim</span></div>
+    <nav class="main">
+      <a href="#benchmark">Benchmark</a>
+      <a href="#code-mode">Code Mode</a>
+      <a href="#family">Family</a>
+      <a href="#demo">Live demo</a>
+      <a href="#not-measured">Not yet measured</a>
+      <a href="https://github.com/kamalmosadegh/tokenslim">GitHub</a>
+      <a href="https://pypi.org/project/tokenslim-py/">PyPI</a>
+      <a href="https://github.com/kamalmosadegh/tokenslim-mcp">MCP server</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============================ HERO ============================ -->
+  <section>
+    <h1>How much of your agent's token bill is duplicated tool output?</h1>
+    <p class="lede">Agents re-read their own logs every turn — repeated headers, identical stack frames,
+      the same JSON payload echoed back six times. TokenSlim is a zero-dependency Python library and MCP
+      server that trims tool outputs and logs <em>before</em> they re-enter the context. No model calls,
+      no dependencies, nothing leaves your machine.</p>
+    <div class="cta">
+      <a class="btn primary" href="#demo">Try the live demo</a>
+      <a class="btn" href="https://github.com/kamalmosadegh/tokenslim">GitHub repo</a>
+      <span class="pip">pip install tokenslim-py</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n">55/55</div><div class="l">facts kept, redundant-log benchmark</div></div>
+      <div class="stat"><div class="n">−97.9%</div><div class="l">tokens on log-style content (see limits)</div></div>
+      <div class="stat"><div class="n">0</div><div class="l">dependencies · no compressor model</div></div>
+      <div class="stat"><div class="n">112</div><div class="l">adversarial cases: 106 pass / 0 fail</div></div>
+    </div>
+    <p class="note">Every number on this page comes from a runnable script in the repository, with a
+      fact-recall check attached — compression only counts if the facts survive.</p>
+  </section>
+
+  <!-- ============================ BENCHMARK ============================ -->
+  <section id="benchmark">
+    <h2>The benchmark</h2>
+    <p class="muted">Four separate measurements, kept separate on purpose. All token counts use
+      tiktoken (<code>cl100k_base</code>). Reproduce them with the scripts in the repository's
+      <code>tests/</code> directory (<code>benchmark_headroom.py</code>,
+      <code>benchmark_headroom_own_extended.py</code>, <code>accuracy_eval.py</code>) and in
+      <code>benchmarks/compact-vs-trim/</code>, after
+      <code>pip install tokenslim-py</code>.</p>
+
+    <h3>Benchmark 1 — Extended redundant-log corpus (55 embedded facts)</h3>
+    <table>
+      <thead><tr><th>Method</th><th class="num">Tokens</th><th class="num">vs raw</th><th class="num">Facts kept</th></tr></thead>
+      <tbody>
+        <tr><td>Raw context</td><td class="num">353,523</td><td class="num">—</td><td class="num">55/55</td></tr>
+        <tr class="hl"><td>TokenSlim</td><td class="num">7,522</td><td class="num">−97.9%</td><td class="num">55/55</td></tr>
+        <tr><td>Headroom</td><td class="num">—</td><td class="num">−41.7%</td><td class="num">52/55</td></tr>
+      </tbody>
+    </table>
+    <p class="note">A large corpus of redundant tool output with 55 checkable facts buried in it.
+      Headroom's token count is shown as published (a percentage); we do not back-compute counts we did not print.</p>
+
+    <h3>Benchmark 2 — Headroom's own published inputs (18 facts)</h3>
+    <table>
+      <thead><tr><th>Method</th><th class="num">Facts kept</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>TokenSlim</td><td class="num">18/18</td></tr>
+        <tr><td>Headroom</td><td class="num">17/18</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Same inputs the Headroom project publishes for itself — the away game, not the home game.</p>
+
+    <h3>Benchmark 3 — Accuracy eval (24 questions)</h3>
+    <table>
+      <thead><tr><th>Context</th><th class="num">Correct</th></tr></thead>
+      <tbody>
+        <tr><td>Raw context</td><td class="num">23/24</td></tr>
+        <tr class="hl"><td>TokenSlim</td><td class="num">23/24</td></tr>
+        <tr><td>Headroom</td><td class="num">23/24</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Small eval, single run — treat it as a smoke test, not a study. The honest reading is
+      <strong>parity</strong>: trimming matched raw context; it did not beat it, and we do not claim otherwise.</p>
+
+    <h3>Adversarial suite</h3>
+    <p>112 adversarial cases (contradictory values, no-signal rows, buried error lines, giant single-line
+      dumps): <strong>106 pass, 0 fail</strong>, and 6 marked <em>observe</em> by design — inputs where the
+      correct behaviour is to keep the data and say so, rather than cut it.</p>
+
+    <h3>Benchmark 4 — Facts at the same budget: trimming vs summarization-style compression</h3>
+    <table>
+      <thead><tr><th>Method</th><th class="num">Tokens</th><th class="num">vs raw</th><th class="num">Facts kept</th></tr></thead>
+      <tbody>
+        <tr><td>Raw context</td><td class="num">353,319</td><td class="num">—</td><td class="num">55/55</td></tr>
+        <tr class="hl"><td>TokenSlim</td><td class="num">7,318</td><td class="num">−97.9%</td><td class="num">55/55</td></tr>
+        <tr><td>Extractive summary (same budget)</td><td class="num">7,274</td><td class="num">−97.9%</td><td class="num">1/55</td></tr>
+        <tr><td>Head+tail truncation (same budget)</td><td class="num">7,316</td><td class="num">−97.9%</td><td class="num">14/55</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Same corpus as Benchmark 1, counted here as plain joined text (Benchmark 1
+      counts per-message framing instead: 353,523 raw, 7,522 TokenSlim — same runs). Each baseline
+      was given exactly TokenSlim's output budget on each scenario, so all three compressed rows
+      cost the same; what differs is how many of the 55 facts — SHAs, trace IDs, emails, file
+      paths — survive. The extractive baseline is a small deterministic term-frequency summarizer
+      written for this test: a stand-in for summarization-style compression, <strong>not</strong>
+      any product's compaction feature — nothing here measures Claude Code's <code>/compact</code>
+      or any other product. Method, script and full per-scenario results:
+      <code>benchmarks/compact-vs-trim/</code> in the repository.</p>
+
+    <div class="panel limits">
+      <h3>Honest limits — read this before quoting the headline</h3>
+      <ul>
+        <li>The <strong>~98% figure is for redundant log-style content</strong> — repeated headers, stack
+          frames and echoed payloads. That is the case TokenSlim is built for, and it is not prose.</li>
+        <li>The pure compressor alone reaches <strong>~64% on unique prose</strong>.</li>
+        <li>Across content types, the realistic range is <strong>25–90%+</strong>. Your mileage is
+          determined by how much of your context is tool output.</li>
+        <li>Most of the win on logs is <strong>deletion of duplication, not compression</strong> — exact
+          duplicates and repeats are removed first; what remains is kept head + tail + the high-signal
+          lines (errors, IDs, amounts).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================ CODE MODE ============================ -->
+  <section id="code-mode">
+    <h2>Code Mode shrinks definitions. TokenSlim shrinks results.</h2>
+    <p>An MCP-heavy agent pays for two different things, every turn. The first is
+      <strong>tool definitions</strong> — the schemas of every tool on every connected server,
+      re-sent with each request. The second is <strong>tool results</strong> — the logs, search
+      hits, file reads and query dumps the tools hand back, which then ride along in the context
+      for the rest of the session.</p>
+    <p>Claude Code's Code Mode (programmatic tool calling) attacks the first half: instead of
+      loading every definition into the context, the model writes code against the tools it
+      needs. In Cloudflare's published figures, describing ~2,594 tools the classic way costs
+      ≈1.17M tokens of definitions; with Code Mode the same surface costs ~1,000 tokens. Those
+      are Cloudflare's numbers, quoted as published — we did not re-measure them, and they are
+      about definitions only.</p>
+    <p>TokenSlim is the other half of that equation. Results are the bigger half of the bill —
+      one log dump gets re-sent on every later turn — and Code Mode does not trim them. The
+      library trims tool output before it re-enters the context (the benchmark above), and the
+      newest family member does it with no code changes at all:</p>
+    <h3>TokenSlim Gateway — the results-side layer</h3>
+    <p>An MCP proxy that sits between your client (Claude Code, Cursor, Cline, …) and the real
+      upstream server, and trims <strong>every tool-call result</strong> with TokenSlim before
+      it reaches the model. One line changes in your client config; the upstream server never
+      knows. Error results and non-text blocks pass through untouched, and if trimming ever
+      fails, the original result is forwarded as-is — the proxy never breaks the protocol.</p>
+    <div class="stats">
+      <div class="stat"><div class="n">8,062 → 244</div><div class="l">tokens through the gateway, bundled demo (−97.0%)</div></div>
+      <div class="stat"><div class="n">4/4</div><div class="l">embedded facts preserved (job id, request id, exit code, test total)</div></div>
+    </div>
+    <div class="cta">
+      <span class="pip">pip install tokenslim-gateway</span>
+      <a class="btn" href="https://github.com/kamalmosadegh/tokenslim-gateway">Gateway on GitHub</a>
+    </div>
+    <p class="note">Read the demo number honestly: the fixture is redundant log output, where
+      duplicate collapse does most of the work — the same honest limit as the library benchmark
+      above. The two techniques compose: Code Mode shrinks what the tools <em>are</em>;
+      TokenSlim shrinks what they <em>said</em>.</p>
+  </section>
+
+  <!-- ============================ FAMILY ============================ -->
+  <section id="family">
+    <h2>The family — four packages, one job</h2>
+    <p class="muted">All MIT-licensed, all live on PyPI, all built on the same trimming core.
+      Take the layer that matches how you work:</p>
+    <table>
+      <thead><tr><th>Package</th><th>What it is</th><th>Install</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://pypi.org/project/tokenslim-py/">tokenslim-py</a></td><td>The library + CLI: audit, trim, compact and compress agent tool outputs and logs in your own code.</td><td><code>pip install tokenslim-py</code></td></tr>
+        <tr><td><a href="https://pypi.org/project/tokenslim-mcp/">tokenslim-mcp</a></td><td>The MCP server: four tools (audit, compress, trim, compact) that any MCP client can call.</td><td><code>pip install tokenslim-mcp</code></td></tr>
+        <tr><td><a href="https://pypi.org/project/tokenslim-langgraph/">tokenslim-langgraph</a></td><td>The LangGraph / LangChain integration: trims tool results inside your graph without breaking the tool-calling protocol.</td><td><code>pip install tokenslim-langgraph</code></td></tr>
+        <tr><td><a href="https://pypi.org/project/tokenslim-gateway/">tokenslim-gateway</a></td><td>The MCP proxy: sits in front of any upstream MCP server and trims every tool result — no code changes.</td><td><code>pip install tokenslim-gateway</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!--
+    VERIFIED REFERENCE NUMBERS for the sample log embedded in this page.
+    Checked locally on 2026-11-28 with tokenslim-py 0.1.0 in an isolated venv,
+    tiktoken cl100k_base, the sample wrapped as a single {"role": "tool"} message
+    and smart_pipeline called with library defaults (tool_max_tokens=400, budget=4000).
+
+    Sample log: 15336 bytes, 355 lines.
+    Exact-counter run:  4822 tokens -> 411 tokens (91.5% saved).
+      Pipeline report: raw 4826, stage0_cache_ws 4825, stage1_smart_truncate 415, stage3_compact 415
+      (report counts include +4 tokens of per-message framing).
+    Estimator run (TOKENSLIM_NO_TIKTOKEN=1 - the mode the in-browser pipeline uses
+    internally, because tiktoken ships no WebAssembly wheel): the trimmed output
+    measures exactly 496 tokens (-89.7%) when counted with tiktoken afterwards.
+    The live demo measures before/after exactly in JavaScript (gpt-tokenizer,
+    cl100k_base), so an untouched sample run on the deployed page should show
+    4,822 before and ~496 after.
+  -->
+
+  <!-- ============================ LIVE DEMO ============================ -->
+  <section id="demo">
+    <h2>Live demo — run the real library on your own log</h2>
+    <p class="muted">Paste a tool log or agent output below and run it. This page loads
+      <strong>Pyodide</strong> (Python in WebAssembly), installs the <strong>real
+      <code>tokenslim-py</code> from PyPI</strong>, wraps your text as a single tool-output message and
+      calls <code>smart_pipeline</code> with library defaults (tool outputs capped at 400 tokens,
+      history budget 4,000). Token counts are measured exactly in your browser with a
+      <code>cl100k_base</code> tokenizer.</p>
+    <p><strong>Runs 100% in your browser — your text never leaves this page.</strong>
+      The only network requests are the runtime and the package itself, fetched from public CDNs/PyPI.</p>
+
+    <textarea id="input" spellcheck="false" placeholder="Paste a tool log, test output, or agent transcript here — or load the sample log."></textarea>
+
+    <div class="demo-controls">
+      <button class="btn" id="sampleBtn" type="button">Load sample log</button>
+      <button class="btn primary" id="runBtn" type="button">Run TokenSlim</button>
+      <label class="price">Input price per 1M tokens (USD, indicative)
+        <input type="number" id="price" value="3.00" min="0" step="0.05">
+      </label>
+    </div>
+    <div id="status" role="status"></div>
+
+    <div class="fallback" id="fallback">
+      <strong>The in-browser demo could not start</strong> — the Python runtime or the package could not be
+      fetched (offline, blocked CDN, or an older browser). Nothing is stuck; run the identical thing locally:
+      <br><code>pip install tokenslim-py</code>
+      <br><code>python -c "from tokenslim.smart import smart_pipeline; print(smart_pipeline([{'role':'tool','content':open('your.log').read()}]))"</code>
+    </div>
+
+    <div class="results" id="results">
+      <div class="stat"><div class="n" id="rBefore">–</div><div class="l">tokens before</div></div>
+      <div class="stat"><div class="n" id="rAfter">–</div><div class="l">tokens after</div></div>
+      <div class="stat"><div class="n" id="rSaved">–</div><div class="l">saved</div></div>
+      <div class="stat"><div class="n" id="rUsd">–</div><div class="l">est. saving per run</div></div>
+      <div class="stat"><div class="n" id="rUsd1k">–</div><div class="l">est. saving per 1,000 runs</div></div>
+    </div>
+
+    <div id="outputWrap" style="display:none">
+      <h3>Trimmed output</h3>
+      <pre class="out" id="output"></pre>
+      <details>
+        <summary>Pipeline report (per-stage token counts, as returned by the library)</summary>
+        <pre class="out" id="report"></pre>
+      </details>
+      <p class="note">Reference check: the untouched sample log above, run locally with exact tiktoken
+        counting, goes from <strong>4,822 → 411 tokens (−91.5%)</strong>. In this browser the pipeline
+        makes its internal decisions with its built-in estimator (tiktoken ships no WebAssembly wheel);
+        that mode's output for the same sample measures <strong>496 tokens (−89.7%)</strong>. The counts
+        displayed here are always the exact ones measured in your browser — what you see is what ran.</p>
+    </div>
+
+    <noscript><p class="note">The live demo needs JavaScript. The benchmark numbers above do not.</p></noscript>
+  </section>
+
+  <!-- ============================ NOT YET MEASURED ============================ -->
+  <section id="not-measured">
+    <h2>Not yet measured — and we say so</h2>
+    <p class="muted">A benchmark page that only lists the tools its author has beaten is an ad. These tools
+      are in the same space and have <strong>not</strong> been run on this corpus yet:</p>
+    <table>
+      <thead><tr><th>Tool</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>RTK</td><td>Not yet measured — the corpus and harness are open; results PRs welcome.</td></tr>
+        <tr><td>Ponytail</td><td>Not yet measured — the corpus and harness are open; results PRs welcome.</td></tr>
+        <tr><td>Any other trimmer / compressor</td><td>Not yet measured — the corpus and harness are open; results PRs welcome.</td></tr>
+      </tbody>
+    </table>
+    <p>The corpus, the harness and the fact-recall checks are in the
+      <a href="https://github.com/kamalmosadegh/tokenslim">repository</a>. A fair measurement needs three
+      things: the same corpus, the same <code>cl100k_base</code> counter, and the fact-recall check
+      attached — a token count without a fact check is just a smaller number. If you maintain one of these
+      tools, a PR with your numbers, produced that way, will be linked here whether or not TokenSlim wins it.</p>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Built by <strong>Kamal Mosadegh</strong></span>
+    <span>Contact: <a href="mailto:kamalmosadegh6977@gmail.com">kamalmosadegh6977@gmail.com</a></span>
+    <span><a href="https://github.com/kamalmosadegh/tokenslim">GitHub</a> ·
+      <a href="https://pypi.org/project/tokenslim-py/">PyPI</a> ·
+      <a href="https://github.com/kamalmosadegh/tokenslim-mcp">MCP server</a></span>
+    <span>MIT licensed. Benchmarks measured 2026-11-28; reproduce before you quote.</span>
+  </div>
+</footer>
+
+<script>
+  // The sample log is embedded verbatim (JSON string). It is byte-identical to the
+  // file used for the local verification runs documented in the comment above the demo.
+  const SAMPLE_LOG = "[2026-11-24T09:14:02Z] === tool call: shell (session a91f) ===\n$ cd /srv/app && python -m pytest tests/test_billing.py tests/test_usage.py -q\n============================= test session starts ==============================\nplatform linux -- Python 3.12.4, pytest-8.3.2, pluggy-1.5.0\nrootdir: /srv/app\nconfigfile: pyproject.toml\nplugins: anyio-4.6.0, cov-5.0.0, mock-3.14.0\ncollected 42 items\n\n_________________________ test_invoice_totals_eu_central _________________________\nclient = <TestClient>, account_id = 88123\n    def test_invoice_totals_eu_central(client):\n>       assert_invoice_totals(client, account_id=88123)\ntests/test_billing.py:118:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n\n_________________________ test_invoice_totals_eu_west _________________________\nclient = <TestClient>, account_id = 88123\n    def test_invoice_totals_eu_west(client):\n>       assert_invoice_totals(client, account_id=88123)\ntests/test_billing.py:131:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n\n_________________________ test_invoice_totals_eu_north _________________________\nclient = <TestClient>, account_id = 88123\n    def test_invoice_totals_eu_north(client):\n>       assert_invoice_totals(client, account_id=88123)\ntests/test_billing.py:144:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n\n_________________________ test_invoice_totals_apac _________________________\nclient = <TestClient>, account_id = 88123\n    def test_invoice_totals_apac(client):\n>       assert_invoice_totals(client, account_id=88123)\ntests/test_billing.py:157:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n\n_________________________ test_invoice_totals_latam _________________________\nclient = <TestClient>, account_id = 88123\n    def test_invoice_totals_latam(client):\n>       assert_invoice_totals(client, account_id=88123)\ntests/test_billing.py:170:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n\n_________________________ test_refund_totals_eu_central _________________________\nclient = <TestClient>, account_id = 88123\n    def test_refund_totals_eu_central(client):\n>       assert_invoice_totals(client, account_id=88123)\ntests/test_billing.py:183:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n\n_________________________ test_refund_totals_eu_west _________________________\nclient = <TestClient>, account_id = 88123\n    def test_refund_totals_eu_west(client):\n>       assert_invoice_totals(client, account_id=88123)\ntests/test_billing.py:196:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n\n_________________________ test_invoice_totals_us _________________________\nclient = <TestClient>, account_id = 88123\n    def test_invoice_totals_us(client):\n>       assert_invoice_totals(client, account_id=88123)\ntests/test_billing.py:209:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n\n=============================== warnings summary ===============================\ntests/test_billing.py::test_invoice_totals_eu_central\n  /srv/app/app/tax.py:12: DeprecationWarning: tax_table.json is deprecated, load from the tax service instead\ntests/test_billing.py::test_invoice_totals_eu_west\n  /srv/app/app/tax.py:12: DeprecationWarning: tax_table.json is deprecated, load from the tax service instead\ntests/test_billing.py::test_invoice_totals_eu_north\n  /srv/app/app/tax.py:12: DeprecationWarning: tax_table.json is deprecated, load from the tax service instead\ntests/test_billing.py::test_invoice_totals_apac\n  /srv/app/app/tax.py:12: DeprecationWarning: tax_table.json is deprecated, load from the tax service instead\ntests/test_billing.py::test_invoice_totals_latam\n  /srv/app/app/tax.py:12: DeprecationWarning: tax_table.json is deprecated, load from the tax service instead\ntests/test_usage.py::test_usage_report_shape\n  /srv/app/app/tax.py:12: DeprecationWarning: tax_table.json is deprecated, load from the tax service instead\n=========================== short test summary info ============================\nFAILED tests/test_billing.py::test_invoice_totals_eu_central - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_invoice_totals_eu_west - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_invoice_totals_eu_north - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_invoice_totals_apac - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_invoice_totals_latam - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_refund_totals_eu_central - KeyError: 'EU-CENTRAL'\n=================== 6 failed, 36 passed, 6 warnings in 4.12s ===================\n\n[2026-11-24T09:14:07Z] === tool call: shell (session a91f) ===\n$ curl -s https://api.internal.example/v1/usage?account=acct_88123 | jq .\n\n[poll 1/8] GET /v1/usage?account=acct_88123 -> 200 OK\n{\n  \"id\": \"req_9f27c1\",\n  \"object\": \"usage.report\",\n  \"account\": \"acct_88123\",\n  \"period\": { \"start\": \"2026-11-01\", \"end\": \"2026-11-24\" },\n  \"input_tokens\": 1841203,\n  \"output_tokens\": 392114,\n  \"tool_calls\": 1204,\n  \"status\": \"ok\",\n  \"cached\": false\n}\n[poll 2/8] GET /v1/usage?account=acct_88123 -> 200 OK\n{\n  \"id\": \"req_9f27c1\",\n  \"object\": \"usage.report\",\n  \"account\": \"acct_88123\",\n  \"period\": { \"start\": \"2026-11-01\", \"end\": \"2026-11-24\" },\n  \"input_tokens\": 1841203,\n  \"output_tokens\": 392114,\n  \"tool_calls\": 1204,\n  \"status\": \"ok\",\n  \"cached\": false\n}\n[poll 3/8] GET /v1/usage?account=acct_88123 -> 200 OK\n{\n  \"id\": \"req_9f27c1\",\n  \"object\": \"usage.report\",\n  \"account\": \"acct_88123\",\n  \"period\": { \"start\": \"2026-11-01\", \"end\": \"2026-11-24\" },\n  \"input_tokens\": 1841203,\n  \"output_tokens\": 392114,\n  \"tool_calls\": 1204,\n  \"status\": \"ok\",\n  \"cached\": false\n}\n[poll 4/8] GET /v1/usage?account=acct_88123 -> 200 OK\n{\n  \"id\": \"req_9f27c1\",\n  \"object\": \"usage.report\",\n  \"account\": \"acct_88123\",\n  \"period\": { \"start\": \"2026-11-01\", \"end\": \"2026-11-24\" },\n  \"input_tokens\": 1841203,\n  \"output_tokens\": 392114,\n  \"tool_calls\": 1204,\n  \"status\": \"ok\",\n  \"cached\": false\n}\n[poll 5/8] GET /v1/usage?account=acct_88123 -> 200 OK\n{\n  \"id\": \"req_9f27c1\",\n  \"object\": \"usage.report\",\n  \"account\": \"acct_88123\",\n  \"period\": { \"start\": \"2026-11-01\", \"end\": \"2026-11-24\" },\n  \"input_tokens\": 1841203,\n  \"output_tokens\": 392114,\n  \"tool_calls\": 1204,\n  \"status\": \"ok\",\n  \"cached\": false\n}\n[poll 6/8] GET /v1/usage?account=acct_88123 -> 200 OK\n{\n  \"id\": \"req_9f27c1\",\n  \"object\": \"usage.report\",\n  \"account\": \"acct_88123\",\n  \"period\": { \"start\": \"2026-11-01\", \"end\": \"2026-11-24\" },\n  \"input_tokens\": 1841203,\n  \"output_tokens\": 392114,\n  \"tool_calls\": 1204,\n  \"status\": \"ok\",\n  \"cached\": false\n}\n[poll 7/8] GET /v1/usage?account=acct_88123 -> 200 OK\n{\n  \"id\": \"req_9f27c1\",\n  \"object\": \"usage.report\",\n  \"account\": \"acct_88123\",\n  \"period\": { \"start\": \"2026-11-01\", \"end\": \"2026-11-24\" },\n  \"input_tokens\": 1841203,\n  \"output_tokens\": 392114,\n  \"tool_calls\": 1204,\n  \"status\": \"ok\",\n  \"cached\": false\n}\n[poll 8/8] GET /v1/usage?account=acct_88123 -> 200 OK\n{\n  \"id\": \"req_9f27c1\",\n  \"object\": \"usage.report\",\n  \"account\": \"acct_88123\",\n  \"period\": { \"start\": \"2026-11-01\", \"end\": \"2026-11-24\" },\n  \"input_tokens\": 1841203,\n  \"output_tokens\": 392114,\n  \"tool_calls\": 1204,\n  \"status\": \"ok\",\n  \"cached\": false\n}\n2026-11-24 09:14:00 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:01 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:02 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:03 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:04 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:05 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:06 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:07 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:08 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:09 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:00 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:01 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:02 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:03 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:04 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:05 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:06 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:07 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:08 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:09 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:00 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:01 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:02 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:03 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:04 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n2026-11-24 09:14:11,208 WARNING app.http_client POST https://api.internal.example/v1/usage -> ReadTimeout, retrying in 2s\n2026-11-24 09:14:05 DEBUG app.worker heartbeat ok queue_depth=0 active_jobs=0\n\n[2026-11-24T09:14:19Z] === tool call: read_file (session a91f) ===\npath=/srv/app/config/tax_table.json\n\n{\n  \"US\": 0.0,\n  \"EU-WEST\": 0.19,\n  \"EU-NORTH\": 0.21,\n  \"APAC\": 0.10,\n  \"LATAM\": 0.16,\n  \"_comment\": \"EU-CENTRAL intentionally absent: served by the tax service since 2026-10-01\"\n}\n\n[2026-11-24T09:14:21Z] === tool call: read_file (session a91f) ===\npath=/srv/app/config/tax_table.json\n(unchanged since last read; full contents echoed by the harness anyway)\n{\n  \"US\": 0.0,\n  \"EU-WEST\": 0.19,\n  \"EU-NORTH\": 0.21,\n  \"APAC\": 0.10,\n  \"LATAM\": 0.16,\n  \"_comment\": \"EU-CENTRAL intentionally absent: served by the tax service since 2026-10-01\"\n}\n\n[2026-11-24T09:14:22Z] === tool call: shell (session a91f) ===\n$ docker build -t app:dev .\n#1 [internal] load build definition from Dockerfile\n#1 DONE 0.0s\n#2 [internal] load metadata for docker.io/library/python:3.12-slim\n#2 DONE 0.4s\n#3 [internal] load .dockerignore\n#3 DONE 0.0s\n#4 [1/6] FROM docker.io/library/python:3.12-slim\n#4 CACHED\n#5 [2/6] WORKDIR /srv/app\n#5 CACHED\n#6 [3/6] COPY pyproject.toml .\n#6 CACHED\n#7 [4/6] RUN pip install -q .\n#7 CACHED\n#8 [5/6] COPY app ./app\n#8 DONE 0.1s\n#9 [6/6] COPY tests ./tests\n#9 DONE 0.0s\n#10 exporting to image\n#10 DONE 0.2s\n\n\n[2026-11-24T09:15:02Z] === tool call: shell (session a91f) ===\n$ python -m pytest tests/test_billing.py -q   # re-run after attempted fix\ntests/test_billing.py:118:\n  File \"/srv/app/app/billing.py\", line 342, in assert_invoice_totals\n    totals = compute_totals(lines, tax_table)\n  File \"/srv/app/app/billing.py\", line 207, in compute_totals\n    rate = tax_table.for_region(region_code)\n  File \"/srv/app/app/tax.py\", line 96, in for_region\n    return self._rates[region_code]\nKeyError: 'EU-CENTRAL'\n=========================== short test summary info ============================\nFAILED tests/test_billing.py::test_invoice_totals_eu_central - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_invoice_totals_eu_west - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_invoice_totals_eu_north - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_invoice_totals_apac - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_invoice_totals_latam - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_refund_totals_eu_central - KeyError: 'EU-CENTRAL'\nFAILED tests/test_billing.py::test_refund_totals_eu_west - KeyError: 'EU-CENTRAL'\n=================== 7 failed, 11 passed, 6 warnings in 2.87s ====================\n\n[2026-11-24T09:15:09Z] === tool call: shell (session a91f) ===\n$ docker build -t app:dev .   # rebuild\n#4 [1/6] FROM docker.io/library/python:3.12-slim\n#4 CACHED\n#5 [2/6] WORKDIR /srv/app\n#5 CACHED\n#6 [3/6] COPY pyproject.toml .\n#6 CACHED\n#7 [4/6] RUN pip install -q .\n#7 CACHED\n#8 [5/6] COPY app ./app\n#8 CACHED\n#9 [6/6] COPY tests ./tests\n#9 CACHED\n#10 exporting to image\n#10 DONE 0.1s\n";
+</script>
+
+<script type="importmap">
+{ "imports": { "gpt-tokenizer-cl100k": "https://cdn.jsdelivr.net/npm/gpt-tokenizer@2.5.1/encoding/cl100k_base/+esm" } }
+</script>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const inputEl = $("input"), statusEl = $("status"), runBtn = $("runBtn");
+  let lastBefore = null, lastAfter = null;
+
+  function setStatus(msg, isErr) {
+    statusEl.textContent = msg || "";
+    statusEl.className = isErr ? "err" : "";
+  }
+  function fmt(n) { return n.toLocaleString("en-US"); }
+
+  $("sampleBtn").addEventListener("click", () => {
+    inputEl.value = SAMPLE_LOG;
+    setStatus("Sample log loaded (" + fmt(SAMPLE_LOG.length) + " characters of repeated pytest output, echoed JSON and heartbeat spam). Now hit \u201CRun TokenSlim\u201D.");
+    inputEl.focus();
+  });
+
+  // ---- exact token counting in JS (cl100k_base via gpt-tokenizer) ----
+  let encodeFn = null, encodeFailed = false;
+  async function countExact(text) {
+    if (encodeFailed) return null;
+    try {
+      if (!encodeFn) {
+        const m = await import("gpt-tokenizer-cl100k");
+        encodeFn = m.encode;
+      }
+      return encodeFn(text).length;
+    } catch (e) { encodeFailed = true; return null; }
+  }
+
+  // ---- Pyodide + the real tokenslim-py from PyPI, loaded lazily ----
+  let pyPromise = null;
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = () => rej(new Error("failed to load " + src));
+      document.head.appendChild(s);
+    });
+  }
+  function ensurePyodide() {
+    if (!pyPromise) {
+      pyPromise = (async () => {
+        setStatus("Loading the Python runtime (Pyodide) — first run only…");
+        await loadScript("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
+        const pyodide = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+        setStatus("Installing the real tokenslim-py from PyPI…");
+        await pyodide.loadPackage("micropip");
+        const micropip = pyodide.pyimport("micropip");
+        await micropip.install("tokenslim-py");
+        return pyodide;
+      })();
+      pyPromise.catch(() => { pyPromise = null; });
+    }
+    return pyPromise;
+  }
+
+  function renderUsd() {
+    if (lastBefore === null || lastAfter === null) return;
+    const price = parseFloat($("price").value) || 0;
+    const savedTokens = Math.max(0, lastBefore - lastAfter);
+    const perRun = savedTokens * price / 1e6;
+    $("rUsd").textContent = "$" + perRun.toFixed(4);
+    $("rUsd1k").textContent = "$" + (perRun * 1000).toFixed(2);
+  }
+  $("price").addEventListener("input", renderUsd);
+
+  runBtn.addEventListener("click", async () => {
+    const text = inputEl.value;
+    if (!text.trim()) { setStatus("Paste a log first, or load the sample log.", true); return; }
+    runBtn.disabled = true;
+    $("fallback").style.display = "none";
+    try {
+      const pyodide = await ensurePyodide();
+      setStatus("Running smart_pipeline on your text…");
+      pyodide.globals.set("user_text", text);
+      const resultJson = await pyodide.runPythonAsync([
+        "import json",
+        "from tokenslim.smart import smart_pipeline",
+        "from tokenslim.counter import count_tokens as _ct",
+        "_msgs = [{'role': 'tool', 'content': user_text}]",
+        "_out, _report = smart_pipeline(_msgs)",
+        "_out_text = _out[0]['content'] if _out else ''",
+        "json.dumps({'output': _out_text, 'report': _report,",
+        "            'est_before': _ct(user_text), 'est_after': _ct(_out_text)})"
+      ].join("\n"));
+      const res = JSON.parse(resultJson);
+
+      let before = await countExact(text);
+      let after = await countExact(res.output);
+      let estimated = false;
+      if (before === null || after === null) { before = res.est_before; after = res.est_after; estimated = true; }
+      lastBefore = before; lastAfter = after;
+
+      const pct = before > 0 ? (100 * (before - after) / before) : 0;
+      $("rBefore").textContent = fmt(before) + (estimated ? "*" : "");
+      $("rAfter").textContent = fmt(after) + (estimated ? "*" : "");
+      $("rSaved").textContent = "−" + pct.toFixed(1) + "%";
+      renderUsd();
+      $("results").style.display = "grid";
+      $("output").textContent = res.output || "(empty output)";
+      $("report").textContent = JSON.stringify(res.report, null, 2);
+      $("outputWrap").style.display = "block";
+      setStatus(estimated
+        ? "* The exact JS tokenizer could not load, so counts are the library's own estimates."
+        : "Done — counted exactly in your browser. Scroll for the trimmed output.");
+    } catch (err) {
+      console.error(err);
+      setStatus("", false);
+      $("fallback").style.display = "block";
+    } finally {
+      runBtn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>

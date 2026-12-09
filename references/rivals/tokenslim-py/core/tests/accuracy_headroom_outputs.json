@@ -1,0 +1,554 @@
+{
+ "log-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the trace_id of the ERROR log entry?"
+  },
+  {
+   "role": "tool",
+   "content": "2026-11-28T10:10:00Z worker-0 INFO gateway id=10000 trace_id=tx896-0000 latency_ms=479\n2026-11-28T10:10:07Z worker-1 INFO checkout id=10001 trace_id=tx785-0001 latency_ms=818\n2026-11-28T10:10:14Z worker-2 INFO refund id=10002 trace_id=tx201-0002 latency_ms=443\n2026-11-28T10:10:21Z worker-3 WARN webhook id=10003 trace_id=tx461-0003 latency_ms=104\n2026-11-28T10:10:28Z worker-4 INFO auth id=10004 trace_id=tx579-0004 latency_ms=209\n2026-11-28T10:10:35Z worker-5 INFO search id=10005 trace_id=tx647-0005 latency_ms=487\n2026-11-28T10:11:42Z worker-0 INFO gateway id=10006 trace_id=tx233-0006 latency_ms=267\n2026-11-28T10:11:49Z worker-1 INFO checkout id=10007 trace_id=tx787-0007 latency_ms=286\n2026-11-28T10:11:56Z worker-2 ERROR gateway timeout id=10008 trace_id=tx100-9000 latency_ms=912\n2026-11-28T10:11:03Z worker-3 WARN webhook id=10009 trace_id=tx600-0009 latency_ms=247\n2026-11-28T10:11:10Z worker-4 INFO auth id=10010 trace_id=tx797-0010 latency_ms=722\n2026-11-28T10:11:17Z worker-5 INFO search id=10011 trace_id=tx475-0011 latency_ms=273\n[88 lines omitted: 15 WARN, 73 INFO]\n[100 lines compressed to 12. Retrieve more: hash=87bae5043db9e52dbbe10778]"
+  }
+ ],
+ "log-1": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the latency_ms of the ERROR log entry?"
+  },
+  {
+   "role": "tool",
+   "content": "2026-11-28T10:10:00Z worker-0 INFO gateway id=10000 trace_id=tx915-0000 latency_ms=100\n2026-11-28T10:10:07Z worker-1 INFO checkout id=10001 trace_id=tx878-0001 latency_ms=818\n2026-11-28T10:10:14Z worker-2 INFO refund id=10002 trace_id=tx302-0002 latency_ms=133\n2026-11-28T10:10:21Z worker-3 WARN webhook id=10003 trace_id=tx668-0003 latency_ms=426\n2026-11-28T10:10:28Z worker-4 INFO auth id=10004 trace_id=tx904-0004 latency_ms=204\n2026-11-28T10:10:35Z worker-5 INFO search id=10005 trace_id=tx516-0005 latency_ms=779\n2026-11-28T10:11:42Z worker-0 INFO gateway id=10006 trace_id=tx483-0006 latency_ms=617\n2026-11-28T10:19:18Z worker-0 INFO gateway id=10054 trace_id=tx224-0054 latency_ms=777\n2026-11-28T10:19:25Z worker-1 INFO checkout id=10055 trace_id=tx586-0055 latency_ms=705\n2026-11-28T10:19:32Z worker-2 INFO refund id=10056 trace_id=tx940-0056 latency_ms=311\n2026-11-28T10:19:39Z worker-5 ERROR gateway timeout id=10057 trace_id=tx101-9017 latency_ms=731\n2026-11-28T10:19:46Z worker-4 INFO auth id=10058 trace_id=tx198-0058 latency_ms=70\n2026-11-28T10:19:53Z worker-5 INFO search id=10059 trace_id=tx329-0059 latency_ms=838\n2026-11-28T10:20:00Z worker-0 INFO gateway id=10060 trace_id=tx218-0060 latency_ms=536\n[86 lines omitted: 15 WARN, 71 INFO]\n[100 lines compressed to 14. Retrieve more: hash=23d1e213caa741656871e329]"
+  }
+ ],
+ "log-2": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "Which worker logged the ERROR log entry?"
+  },
+  {
+   "role": "tool",
+   "content": "2026-11-28T10:10:00Z worker-0 INFO gateway id=10000 trace_id=tx633-0000 latency_ms=649\n2026-11-28T10:10:07Z worker-1 INFO checkout id=10001 trace_id=tx531-0001 latency_ms=266\n2026-11-28T10:10:14Z worker-2 INFO refund id=10002 trace_id=tx247-0002 latency_ms=173\n2026-11-28T10:10:21Z worker-3 WARN webhook id=10003 trace_id=tx384-0003 latency_ms=535\n2026-11-28T10:10:28Z worker-4 INFO auth id=10004 trace_id=tx230-0004 latency_ms=681\n2026-11-28T10:10:35Z worker-5 INFO search id=10005 trace_id=tx697-0005 latency_ms=676\n2026-11-28T10:11:42Z worker-0 INFO gateway id=10006 trace_id=tx195-0006 latency_ms=764\n2026-11-28T10:25:30Z worker-0 INFO gateway id=10090 trace_id=tx974-0090 latency_ms=360\n2026-11-28T10:25:37Z worker-1 INFO checkout id=10091 trace_id=tx934-0091 latency_ms=588\n2026-11-28T10:25:44Z worker-2 INFO refund id=10092 trace_id=tx417-0092 latency_ms=428\n2026-11-28T10:25:51Z worker-0 ERROR gateway timeout id=10093 trace_id=tx102-9034 latency_ms=640\n2026-11-28T10:25:58Z worker-4 INFO auth id=10094 trace_id=tx556-0094 latency_ms=673\n2026-11-28T10:25:05Z worker-5 INFO search id=10095 trace_id=tx130-0095 latency_ms=718\n2026-11-28T10:26:12Z worker-0 INFO gateway id=10096 trace_id=tx451-0096 latency_ms=882\n[86 lines omitted: 15 WARN, 71 INFO]\n[100 lines compressed to 14. Retrieve more: hash=1c140bdf8d6029f185db5aa1]"
+  }
+ ],
+ "log-status-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What HTTP status does the failed request return?"
+  },
+  {
+   "role": "tool",
+   "content": "2026-11-28T10:10:00Z worker-0 INFO gateway id=10000 trace_id=tx417-0000 latency_ms=97\n2026-11-28T10:10:07Z worker-1 INFO checkout id=10001 trace_id=tx930-0001 latency_ms=466\n2026-11-28T10:10:14Z worker-2 INFO refund id=10002 trace_id=tx446-0002 latency_ms=128\n2026-11-28T10:10:21Z worker-3 WARN webhook id=10003 trace_id=tx433-0003 latency_ms=416\n2026-11-28T10:10:28Z worker-4 INFO auth id=10004 trace_id=tx886-0004 latency_ms=363\n2026-11-28T10:10:35Z worker-5 INFO search id=10005 trace_id=tx980-0005 latency_ms=885\n2026-11-28T10:11:42Z worker-0 INFO gateway id=10006 trace_id=tx788-0006 latency_ms=840\n2026-11-28T10:11:49Z worker-1 INFO checkout id=10007 trace_id=tx328-0007 latency_ms=822\n2026-11-28T10:11:56Z worker-2 INFO refund id=10008 trace_id=tx252-0008 latency_ms=114\n2026-11-28T10:11:03Z worker-3 WARN webhook id=10009 trace_id=tx477-0009 latency_ms=184\n2026-11-28T10:11:10Z worker-4 ERROR auth id=10010 trace_id=tx227-0010 status=503 latency_ms=323\n2026-11-28T10:11:17Z worker-5 INFO search id=10011 trace_id=tx116-0011 latency_ms=118\n2026-11-28T10:12:24Z worker-0 INFO gateway id=10012 trace_id=tx917-0012 latency_ms=543\n2026-11-28T10:12:31Z worker-1 INFO checkout id=10013 trace_id=tx696-0013 latency_ms=306\n2026-11-28T10:12:59Z worker-5 INFO search id=10017 trace_id=tx954-0017 latency_ms=821\n2026-11-28T10:13:06Z worker-0 INFO gateway id=10018 trace_id=tx476-0018 latency_ms=558\n2026-11-28T10:13:13Z worker-1 INFO checkout id=10019 trace_id=tx684-0019 latency_ms=348\n2026-11-28T10:13:20Z worker-2 ERROR gateway timeout id=10020 trace_id=tx200-9100 latency_ms=912\n2026-11-28T10:13:27Z worker-3 WARN webhook id=10021 trace_id=tx426-0021 latency_ms=121\n2026-11-28T10:13:34Z worker-4 INFO auth id=10022 trace_id=tx472-0022 latency_ms=421\n2026-11-28T10:13:41Z worker-5 INFO search id=10023 trace_id=tx918-0023 latency_ms=57\n[79 lines omitted: 14 WARN, 65 INFO]\n[100 lines compressed to 21. Retrieve more: hash=025e55f9c0b27e71ee1bb4b8]"
+  }
+ ],
+ "log-status-1": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What HTTP status does the failed request return?"
+  },
+  {
+   "role": "tool",
+   "content": "2026-11-28T10:10:00Z worker-0 INFO gateway id=10000 trace_id=tx754-0000 latency_ms=268\n2026-11-28T10:10:07Z worker-1 INFO checkout id=10001 trace_id=tx535-0001 latency_ms=208\n2026-11-28T10:10:14Z worker-2 INFO refund id=10002 trace_id=tx156-0002 latency_ms=669\n2026-11-28T10:10:21Z worker-3 WARN webhook id=10003 trace_id=tx923-0003 latency_ms=879\n2026-11-28T10:10:28Z worker-4 INFO auth id=10004 trace_id=tx858-0004 latency_ms=330\n2026-11-28T10:10:35Z worker-5 INFO search id=10005 trace_id=tx932-0005 latency_ms=360\n2026-11-28T10:11:42Z worker-0 INFO gateway id=10006 trace_id=tx805-0006 latency_ms=716\n2026-11-28T10:16:19Z worker-1 INFO checkout id=10037 trace_id=tx223-0037 latency_ms=837\n2026-11-28T10:16:26Z worker-2 INFO refund id=10038 trace_id=tx216-0038 latency_ms=201\n2026-11-28T10:16:33Z worker-3 WARN webhook id=10039 trace_id=tx760-0039 latency_ms=168\n2026-11-28T10:16:40Z worker-4 ERROR auth id=10040 trace_id=tx312-0040 status=503 latency_ms=719\n2026-11-28T10:16:47Z worker-5 INFO search id=10041 trace_id=tx516-0041 latency_ms=625\n2026-11-28T10:17:54Z worker-0 INFO gateway id=10042 trace_id=tx545-0042 latency_ms=872\n2026-11-28T10:17:01Z worker-1 INFO checkout id=10043 trace_id=tx646-0043 latency_ms=636\n2026-11-28T10:17:08Z worker-2 ERROR gateway timeout id=10044 trace_id=tx201-9123 latency_ms=912\n2026-11-28T10:17:15Z worker-3 WARN webhook id=10045 trace_id=tx235-0045 latency_ms=398\n2026-11-28T10:17:22Z worker-4 INFO auth id=10046 trace_id=tx978-0046 latency_ms=752\n2026-11-28T10:17:29Z worker-5 INFO search id=10047 trace_id=tx931-0047 latency_ms=657\n[82 lines omitted: 14 WARN, 68 INFO]\n[100 lines compressed to 18. Retrieve more: hash=572cd00d4d8a8670bfa6678b]"
+  }
+ ],
+ "log-status-2": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What HTTP status does the failed request return?"
+  },
+  {
+   "role": "tool",
+   "content": "2026-11-28T10:10:00Z worker-0 INFO gateway id=10000 trace_id=tx273-0000 latency_ms=570\n2026-11-28T10:10:07Z worker-1 INFO checkout id=10001 trace_id=tx709-0001 latency_ms=530\n2026-11-28T10:10:14Z worker-2 INFO refund id=10002 trace_id=tx371-0002 latency_ms=480\n2026-11-28T10:10:21Z worker-3 WARN webhook id=10003 trace_id=tx624-0003 latency_ms=398\n2026-11-28T10:10:28Z worker-4 INFO auth id=10004 trace_id=tx660-0004 latency_ms=81\n2026-11-28T10:10:35Z worker-5 INFO search id=10005 trace_id=tx696-0005 latency_ms=489\n2026-11-28T10:11:42Z worker-0 INFO gateway id=10006 trace_id=tx416-0006 latency_ms=156\n2026-11-28T10:21:49Z worker-1 INFO checkout id=10067 trace_id=tx896-0067 latency_ms=571\n2026-11-28T10:21:56Z worker-2 INFO refund id=10068 trace_id=tx826-0068 latency_ms=723\n2026-11-28T10:21:03Z worker-3 WARN webhook id=10069 trace_id=tx639-0069 latency_ms=188\n2026-11-28T10:21:10Z worker-4 ERROR auth id=10070 trace_id=tx768-0070 status=503 latency_ms=431\n2026-11-28T10:21:17Z worker-2 ERROR gateway timeout id=10071 trace_id=tx202-9146 latency_ms=912\n2026-11-28T10:22:24Z worker-0 INFO gateway id=10072 trace_id=tx631-0072 latency_ms=157\n2026-11-28T10:22:31Z worker-1 INFO checkout id=10073 trace_id=tx211-0073 latency_ms=495\n2026-11-28T10:22:38Z worker-2 INFO refund id=10074 trace_id=tx531-0074 latency_ms=360\n[85 lines omitted: 15 WARN, 70 INFO]\n[100 lines compressed to 15. Retrieve more: hash=6ccc240b9a1f4b17b3f353b1]"
+  }
+ ],
+ "json-orders-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the sku of the failed order?"
+  },
+  {
+   "role": "tool",
+   "content": "{\"orders\":\"[50]{id:int,sku:string,status:string,total:float}\\n1000,sku-0,shipped,34.31\\n1001,sku-1,shipped,474.3\\n1002,sku-2,ok,355.19\\n1003,sku-3,failed,98.55\\n1004,sku-4,ok,392.05\\n1005,sku-5,shipped,102.07\\n1006,sku-6,ok,271.88\\n1007,sku-7,ok,178.47\\n1008,sku-8,shipped,418.81\\n1009,sku-9,ok,111.13\\n1010,sku-10,ok,306.11\\n1011,sku-11,shipped,104.97\\n1012,sku-12,ok,355.1\\n1013,sku-13,ok,368.01\\n1014,sku-14,shipped,350.33\\n1015,sku-15,ok,295.41\\n1016,sku-16,ok,269.97\\n1017,sku-17,ok,232.14\\n1018,sku-18,ok,176.17\\n1019,sku-19,ok,106.42\\n1020,sku-20,shipped,312.18\\n1021,sku-21,ok,412.46\\n1022,sku-22,ok,62.54\\n1023,sku-23,ok,397.21\\n1024,sku-24,ok,496.43\\n1025,sku-25,ok,62.97\\n1026,sku-26,shipped,118.59\\n1027,sku-27,ok,275.41\\n1028,sku-28,ok,70.55\\n1029,sku-29,ok,326.16\\n1030,sku-30,ok,453.47\\n1031,sku-31,ok,280.51\\n1032,sku-32,ok,449.3\\n1033,sku-33,ok,396.14\\n1034,sku-34,ok,306.06\\n1035,sku-35,shipped,166.07\\n1036,sku-36,ok,416.26\\n1037,sku-37,ok,84.51\\n1038,sku-38,ok,235.67\\n1039,sku-39,shipped,445.03\\n1040,sku-40,shipped,80.77\\n1041,sku-41,ok,28.66\\n1042,sku-42,ok,348.14\\n1043,sku-43,ok,276.44\\n1044,sku-44,ok,443.65\\n1045,sku-45,ok,109.15\\n1046,sku-46,shipped,246.42\\n1047,sku-47,ok,387.43\\n1048,sku-48,ok,19.74\\n1049,sku-49,ok,481.93\\n\"}"
+  }
+ ],
+ "json-orders-1": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the total of the failed order?"
+  },
+  {
+   "role": "tool",
+   "content": "{\"orders\":\"[50]{id:int,sku:string,status:string,total:float}\\n1000,sku-0,ok,187.6\\n1001,sku-1,ok,52.5\\n1002,sku-2,ok,288.76\\n1003,sku-3,ok,313.84\\n1004,sku-4,ok,236.87\\n1005,sku-5,ok,324.45\\n1006,sku-6,ok,183.4\\n1007,sku-7,ok,223.51\\n1008,sku-8,ok,157.48\\n1009,sku-9,shipped,462.98\\n1010,sku-10,shipped,196.46\\n1011,sku-11,ok,236.16\\n1012,sku-12,ok,338.71\\n1013,sku-13,shipped,76.6\\n1014,sku-14,ok,418.81\\n1015,sku-15,ok,209.69\\n1016,sku-16,ok,470.08\\n1017,sku-17,ok,277.68\\n1018,sku-18,shipped,332.58\\n1019,sku-19,ok,390.37\\n1020,sku-20,ok,21.82\\n1021,sku-21,ok,90.43\\n1022,sku-22,ok,307.39\\n1023,sku-23,shipped,314.02\\n1024,sku-24,ok,183.06\\n1025,sku-25,failed,252.68\\n1026,sku-26,ok,142.96\\n1027,sku-27,shipped,186.91\\n1028,sku-28,ok,465.02\\n1029,sku-29,shipped,51.54\\n1030,sku-30,ok,168.65\\n1031,sku-31,shipped,107.9\\n1032,sku-32,ok,429.3\\n1033,sku-33,ok,106.4\\n1034,sku-34,ok,381.02\\n1035,sku-35,ok,258.22\\n1036,sku-36,ok,394.4\\n1037,sku-37,ok,295.76\\n1038,sku-38,shipped,50.53\\n1039,sku-39,ok,181.4\\n1040,sku-40,ok,114.0\\n1041,sku-41,ok,343.84\\n1042,sku-42,ok,293.24\\n1043,sku-43,ok,215.16\\n1044,sku-44,ok,247.05\\n1045,sku-45,ok,401.42\\n1046,sku-46,ok,336.88\\n1047,sku-47,ok,269.54\\n1048,sku-48,ok,127.94\\n1049,sku-49,ok,241.85\\n\"}"
+  }
+ ],
+ "json-orders-2": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the id of the failed order?"
+  },
+  {
+   "role": "tool",
+   "content": "{\"orders\":\"[50]{id:int,sku:string,status:string,total:float}\\n1000,sku-0,ok,255.14\\n1001,sku-1,ok,441.45\\n1002,sku-2,ok,303.2\\n1003,sku-3,ok,65.13\\n1004,sku-4,ok,496.86\\n1005,sku-5,ok,177.15\\n1006,sku-6,ok,439.87\\n1007,sku-7,ok,241.01\\n1008,sku-8,ok,302.79\\n1009,sku-9,ok,307.59\\n1010,sku-10,shipped,360.25\\n1011,sku-11,shipped,274.07\\n1012,sku-12,ok,135.18\\n1013,sku-13,shipped,302.15\\n1014,sku-14,ok,493.23\\n1015,sku-15,shipped,185.08\\n1016,sku-16,ok,66.41\\n1017,sku-17,shipped,211.86\\n1018,sku-18,shipped,407.55\\n1019,sku-19,ok,258.47\\n1020,sku-20,ok,94.33\\n1021,sku-21,ok,267.72\\n1022,sku-22,ok,81.58\\n1023,sku-23,ok,346.75\\n1024,sku-24,ok,396.34\\n1025,sku-25,ok,117.44\\n1026,sku-26,ok,130.8\\n1027,sku-27,ok,177.51\\n1028,sku-28,shipped,10.39\\n1029,sku-29,ok,275.83\\n1030,sku-30,ok,11.94\\n1031,sku-31,ok,444.7\\n1032,sku-32,shipped,456.71\\n1033,sku-33,shipped,455.02\\n1034,sku-34,shipped,430.42\\n1035,sku-35,ok,293.79\\n1036,sku-36,ok,21.58\\n1037,sku-37,ok,415.64\\n1038,sku-38,ok,355.64\\n1039,sku-39,ok,185.06\\n1040,sku-40,ok,124.08\\n1041,sku-41,ok,453.61\\n1042,sku-42,ok,499.99\\n1043,sku-43,ok,162.4\\n1044,sku-44,shipped,129.58\\n1045,sku-45,ok,455.82\\n1046,sku-46,ok,448.71\\n1047,sku-47,failed,374.63\\n1048,sku-48,shipped,182.81\\n1049,sku-49,ok,190.89\\n\"}"
+  }
+ ],
+ "json-users-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the email of the enterprise user?"
+  },
+  {
+   "role": "tool",
+   "content": "{\"users\":\"[40]{email:string,id:int,name:string,plan:string}\\nuser500@example.com,500,User 0,pro\\nuser501@example.com,501,User 1,pro\\nuser502@example.com,502,User 2,free\\nuser503@example.com,503,User 3,pro\\nuser504@example.com,504,User 4,free\\nuser505@example.com,505,User 5,pro\\nuser506@example.com,506,User 6,pro\\nuser507@example.com,507,User 7,free\\nuser508@example.com,508,User 8,free\\nuser509@example.com,509,User 9,free\\nuser510@example.com,510,User 10,free\\nuser511@example.com,511,User 11,pro\\nuser512@example.com,512,User 12,pro\\nuser513@example.com,513,User 13,pro\\nuser514@example.com,514,User 14,free\\nuser515@example.com,515,User 15,pro\\nuser516@example.com,516,User 16,free\\nuser517@example.com,517,User 17,enterprise\\nuser518@example.com,518,User 18,pro\\nuser519@example.com,519,User 19,pro\\nuser520@example.com,520,User 20,pro\\nuser521@example.com,521,User 21,pro\\nuser522@example.com,522,User 22,free\\nuser523@example.com,523,User 23,pro\\nuser524@example.com,524,User 24,pro\\nuser525@example.com,525,User 25,pro\\nuser526@example.com,526,User 26,pro\\nuser527@example.com,527,User 27,pro\\nuser528@example.com,528,User 28,pro\\nuser529@example.com,529,User 29,pro\\nuser530@example.com,530,User 30,pro\\nuser531@example.com,531,User 31,pro\\nuser532@example.com,532,User 32,pro\\nuser533@example.com,533,User 33,free\\nuser534@example.com,534,User 34,pro\\nuser535@example.com,535,User 35,pro\\nuser536@example.com,536,User 36,pro\\nuser537@example.com,537,User 37,pro\\nuser538@example.com,538,User 38,free\\nuser539@example.com,539,User 39,pro\\n\"}"
+  }
+ ],
+ "json-inventory-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the sku of the out-of-stock item?"
+  },
+  {
+   "role": "tool",
+   "content": "{\"inventory\":\"[30]{sku:string,stock:int,warehouse:string}\\npart-00,44,wh-0\\npart-01,16,wh-1\\npart-02,99,wh-2\\npart-03,49,wh-3\\npart-04,69,wh-0\\npart-05,65,wh-1\\npart-06,61,wh-2\\npart-07,31,wh-3\\npart-08,30,wh-0\\npart-09,11,wh-1\\npart-10,43,wh-2\\npart-11,56,wh-3\\npart-12,16,wh-0\\npart-13,35,wh-1\\npart-14,94,wh-2\\npart-15,9,wh-3\\npart-16,23,wh-0\\npart-17,60,wh-1\\npart-18,82,wh-2\\npart-19,65,wh-3\\npart-20,79,wh-0\\npart-21,0,wh-1\\npart-22,47,wh-2\\npart-23,45,wh-3\\npart-24,4,wh-0\\npart-25,47,wh-1\\npart-26,74,wh-2\\npart-27,83,wh-3\\npart-28,25,wh-0\\npart-29,20,wh-1\\n\"}"
+  }
+ ],
+ "json-metrics-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the p99_ms of the checkout service?"
+  },
+  {
+   "role": "tool",
+   "content": "{\"services\":[{\"name\":\"svc-0\",\"p99_ms\":544,\"region\":\"r0\"},{\"name\":\"svc-1\",\"p99_ms\":321,\"region\":\"r1\"},{\"name\":\"svc-2\",\"p99_ms\":92,\"region\":\"r2\"},{\"name\":\"svc-3\",\"p99_ms\":100,\"region\":\"r0\"},{\"name\":\"svc-4\",\"p99_ms\":163,\"region\":\"r1\"},{\"name\":\"svc-5\",\"p99_ms\":363,\"region\":\"r2\"},{\"name\":\"svc-6\",\"p99_ms\":689,\"region\":\"r0\"},{\"name\":\"checkout\",\"p99_ms\":412,\"region\":\"r1\"},{\"name\":\"svc-8\",\"p99_ms\":350,\"region\":\"r2\"},{\"name\":\"svc-9\",\"p99_ms\":732,\"region\":\"r0\"},{\"name\":\"svc-10\",\"p99_ms\":346,\"region\":\"r1\"},{\"name\":\"svc-11\",\"p99_ms\":864,\"region\":\"r2\"}]}"
+  }
+ ],
+ "code-func-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "Which function handles refunds?"
+  },
+  {
+   "role": "tool",
+   "content": "\"\"\"Service layer.\"\"\"\nimport time\n\ndef validate_payment_0(req):\n    # handler 0: calls downstream service 0\n    result = process_0(req, timeout=45)\n    return {'status': 'ok', 'n': 0}\n\ndef process_payment_1(req):\n    # handler 1: calls downstream service 1\n    result = process_1(req, timeout=45)\n    return {'status': 'ok', 'n': 1}\n\ndef handle_refund(req):\n    # handles refunds\n    result = process_2(req, timeout=45)\n    return {'status': 'ok', 'n': 2}\n\ndef store_order_3(req):\n    # handler 3: calls downstream service 3\n    result = process_3(req, timeout=45)\n    return {'status': 'ok', 'n': 3}\n\ndef compute_invoice_4(req):\n    # handler 4: calls downstream service 4\n    result = process_4(req, timeout=45)\n    return {'status': 'ok', 'n': 4}\n\ndef render_invoice_5(req):\n    # handler 5: calls downstream service 5\n    result = process_5(req, timeout=45)\n    return {'status': 'ok', 'n': 5}\n\ndef validate_session_6(req):\n    # handler 6: calls downstream service 6\n    result = process_6(req, timeout=45)\n    return {'status': 'ok', 'n': 6}\n\ndef process_session_7(req):\n    # handler 7: calls downstream service 7\n    result = process_7(req, timeout=45)\n    return {'status': 'ok', 'n': 7}\n\ndef fetch_report_8(req):\n    # handler 8: calls downstream service 8\n    result = process_8(req, timeout=45)\n    return {'status': 'ok', 'n': 8}\n\ndef store_report_9(req):\n    # handler 9: calls downstream service 9\n    result = process_9(req, timeout=45)\n    return {'status': 'ok', 'n': 9}\n\ndef compute_cache_10(req):\n    # handler 10: calls downstream service 10\n    result = process_10(req, timeout=45)\n    return {'status': 'ok', 'n': 10}\n\ndef render_cache_11(req):\n    # handler 11: calls downstream service 11\n    result = process_11(req, timeout=45)\n    return {'status': 'ok', 'n': 11}\n\ndef validate_payment_12(req):\n    # handler 12: calls downstream service 12\n    result = process_12(req, timeout=45)\n    return {'status': 'ok', 'n': 12}\n\ndef process_payment_13(req):\n    # handler 13: calls downstream service 13\n    result = process_13(req, timeout=45)\n    return {'status': 'ok', 'n': 13}\n\ndef fetch_order_14(req):\n    # handler 14: calls downstream service 14\n    result = process_14(req, timeout=45)\n    return {'status': 'ok', 'n': 14}\n\ndef store_order_15(req):\n    # handler 15: calls downstream service 15\n    result = process_15(req, timeout=45)\n    return {'status': 'ok', 'n': 15}\n\ndef compute_invoice_16(req):\n    # handler 16: calls downstream service 16\n    result = process_16(req, timeout=45)\n    return {'status': 'ok', 'n': 16}\n\ndef render_invoice_17(req):\n    # handler 17: calls downstream service 17\n    result = process_17(req, timeout=45)\n    return {'status': 'ok', 'n': 17}\n\ndef validate_session_18(req):\n    # handler 18: calls downstream service 18\n    result = process_18(req, timeout=45)\n    return {'status': 'ok', 'n': 18}\n\ndef process_session_19(req):\n    # handler 19: calls downstream service 19\n    result = process_19(req, timeout=45)\n    return {'status': 'ok', 'n': 19}\n\ndef fetch_report_20(req):\n    # handler 20: calls downstream service 20\n    result = process_20(req, timeout=45)\n    return {'status': 'ok', 'n': 20}\n\ndef store_report_21(req):\n    # handler 21: calls downstream service 21\n    result = process_21(req, timeout=45)\n    return {'status': 'ok', 'n': 21}\n\ndef compute_cache_22(req):\n    # handler 22: calls downstream service 22\n    result = process_22(req, timeout=45)\n    return {'status': 'ok', 'n': 22}\n\ndef render_cache_23(req):\n    # handler 23: calls downstream service 23\n    result = process_23(req, timeout=45)\n    return {'status': 'ok', 'n': 23}\n\ndef validate_payment_24(req):\n    # handler 24: calls downstream service 24\n    result = process_24(req, timeout=45)\n    return {'status': 'ok', 'n': 24}\n\ndef process_payment_25(req):\n    # handler 25: calls downstream service 25\n    result = process_25(req, timeout=45)\n    return {'status': 'ok', 'n': 25}\n\ndef fetch_order_26(req):\n    # handler 26: calls downstream service 26\n    result = process_26(req, timeout=45)\n    return {'status': 'ok', 'n': 26}\n\ndef store_order_27(req):\n    # handler 27: calls downstream service 27\n    result = process_27(req, timeout=45)\n    return {'status': 'ok', 'n': 27}\n\ndef compute_invoice_28(req):\n    # handler 28: calls downstream service 28\n    result = process_28(req, timeout=45)\n    return {'status': 'ok', 'n': 28}\n\ndef render_invoice_29(req):\n    # handler 29: calls downstream service 29\n    result = process_29(req, timeout=45)\n    return {'status': 'ok', 'n': 29}\n\ndef validate_session_30(req):\n    # handler 30: calls downstream service 30\n    result = process_30(req, timeout=45)\n    return {'status': 'ok', 'n': 30}\n\ndef process_session_31(req):\n    # handler 31: calls downstream service 31\n    result = process_31(req, timeout=45)\n    return {'status': 'ok', 'n': 31}\n\ndef fetch_report_32(req):\n    # handler 32: calls downstream service 32\n    result = process_32(req, timeout=45)\n    return {'status': 'ok', 'n': 32}\n\ndef store_report_33(req):\n    # handler 33: calls downstream service 33\n    result = process_33(req, timeout=45)\n    return {'status': 'ok', 'n': 33}\n\ndef compute_cache_34(req):\n    # handler 34: calls downstream service 34\n    result = process_34(req, timeout=45)\n    return {'status': 'ok', 'n': 34}\n\ndef render_cache_35(req):\n    # handler 35: calls downstream service 35\n    result = process_35(req, timeout=45)\n    return {'status': 'ok', 'n': 35}\n\ndef validate_payment_36(req):\n    # handler 36: calls downstream service 36\n    result = process_36(req, timeout=45)\n    return {'status': 'ok', 'n': 36}\n\ndef process_payment_37(req):\n    # handler 37: calls downstream service 37\n    result = process_37(req, timeout=45)\n    return {'status': 'ok', 'n': 37}\n\ndef fetch_order_38(req):\n    # handler 38: calls downstream service 38\n    result = process_38(req, timeout=45)\n    return {'status': 'ok', 'n': 38}\n\ndef store_order_39(req):\n    # handler 39: calls downstream service 39\n    result = process_39(req, timeout=45)\n    return {'status': 'ok', 'n': 39}"
+  }
+ ],
+ "code-func-1": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "Which function retries the payment gateway?"
+  },
+  {
+   "role": "tool",
+   "content": "\"\"\"Service layer.\"\"\"\nimport time\n\ndef validate_payment_0(req):\n    # handler 0: calls downstream service 0\n    result = process_0(req, timeout=45)\n    return {'status': 'ok', 'n': 0}\n\ndef process_payment_1(req):\n    # handler 1: calls downstream service 1\n    result = process_1(req, timeout=45)\n    return {'status': 'ok', 'n': 1}\n\ndef fetch_order_2(req):\n    # handler 2: calls downstream service 2\n    result = process_2(req, timeout=45)\n    return {'status': 'ok', 'n': 2}\n\ndef store_order_3(req):\n    # handler 3: calls downstream service 3\n    result = process_3(req, timeout=45)\n    return {'status': 'ok', 'n': 3}\n\ndef compute_invoice_4(req):\n    # handler 4: calls downstream service 4\n    result = process_4(req, timeout=45)\n    return {'status': 'ok', 'n': 4}\n\ndef render_invoice_5(req):\n    # handler 5: calls downstream service 5\n    result = process_5(req, timeout=45)\n    return {'status': 'ok', 'n': 5}\n\ndef validate_session_6(req):\n    # handler 6: calls downstream service 6\n    result = process_6(req, timeout=45)\n    return {'status': 'ok', 'n': 6}\n\ndef process_session_7(req):\n    # handler 7: calls downstream service 7\n    result = process_7(req, timeout=45)\n    return {'status': 'ok', 'n': 7}\n\ndef fetch_report_8(req):\n    # handler 8: calls downstream service 8\n    result = process_8(req, timeout=45)\n    return {'status': 'ok', 'n': 8}\n\ndef store_report_9(req):\n    # handler 9: calls downstream service 9\n    result = process_9(req, timeout=45)\n    return {'status': 'ok', 'n': 9}\n\ndef compute_cache_10(req):\n    # handler 10: calls downstream service 10\n    result = process_10(req, timeout=45)\n    return {'status': 'ok', 'n': 10}\n\ndef render_cache_11(req):\n    # handler 11: calls downstream service 11\n    result = process_11(req, timeout=45)\n    return {'status': 'ok', 'n': 11}\n\ndef validate_payment_12(req):\n    # handler 12: calls downstream service 12\n    result = process_12(req, timeout=45)\n    return {'status': 'ok', 'n': 12}\n\ndef process_payment_13(req):\n    # handler 13: calls downstream service 13\n    result = process_13(req, timeout=45)\n    return {'status': 'ok', 'n': 13}\n\ndef fetch_order_14(req):\n    # handler 14: calls downstream service 14\n    result = process_14(req, timeout=45)\n    return {'status': 'ok', 'n': 14}\n\ndef store_order_15(req):\n    # handler 15: calls downstream service 15\n    result = process_15(req, timeout=45)\n    return {'status': 'ok', 'n': 15}\n\ndef compute_invoice_16(req):\n    # handler 16: calls downstream service 16\n    result = process_16(req, timeout=45)\n    return {'status': 'ok', 'n': 16}\n\ndef render_invoice_17(req):\n    # handler 17: calls downstream service 17\n    result = process_17(req, timeout=45)\n    return {'status': 'ok', 'n': 17}\n\ndef validate_session_18(req):\n    # handler 18: calls downstream service 18\n    result = process_18(req, timeout=45)\n    return {'status': 'ok', 'n': 18}\n\ndef retry_gateway(req):\n    # retries the payment gateway\n    result = process_19(req, timeout=45)\n    return {'status': 'ok', 'n': 19}\n\ndef fetch_report_20(req):\n    # handler 20: calls downstream service 20\n    result = process_20(req, timeout=45)\n    return {'status': 'ok', 'n': 20}\n\ndef store_report_21(req):\n    # handler 21: calls downstream service 21\n    result = process_21(req, timeout=45)\n    return {'status': 'ok', 'n': 21}\n\ndef compute_cache_22(req):\n    # handler 22: calls downstream service 22\n    result = process_22(req, timeout=45)\n    return {'status': 'ok', 'n': 22}\n\ndef render_cache_23(req):\n    # handler 23: calls downstream service 23\n    result = process_23(req, timeout=45)\n    return {'status': 'ok', 'n': 23}\n\ndef validate_payment_24(req):\n    # handler 24: calls downstream service 24\n    result = process_24(req, timeout=45)\n    return {'status': 'ok', 'n': 24}\n\ndef process_payment_25(req):\n    # handler 25: calls downstream service 25\n    result = process_25(req, timeout=45)\n    return {'status': 'ok', 'n': 25}\n\ndef fetch_order_26(req):\n    # handler 26: calls downstream service 26\n    result = process_26(req, timeout=45)\n    return {'status': 'ok', 'n': 26}\n\ndef store_order_27(req):\n    # handler 27: calls downstream service 27\n    result = process_27(req, timeout=45)\n    return {'status': 'ok', 'n': 27}\n\ndef compute_invoice_28(req):\n    # handler 28: calls downstream service 28\n    result = process_28(req, timeout=45)\n    return {'status': 'ok', 'n': 28}\n\ndef render_invoice_29(req):\n    # handler 29: calls downstream service 29\n    result = process_29(req, timeout=45)\n    return {'status': 'ok', 'n': 29}\n\ndef validate_session_30(req):\n    # handler 30: calls downstream service 30\n    result = process_30(req, timeout=45)\n    return {'status': 'ok', 'n': 30}\n\ndef process_session_31(req):\n    # handler 31: calls downstream service 31\n    result = process_31(req, timeout=45)\n    return {'status': 'ok', 'n': 31}\n\ndef fetch_report_32(req):\n    # handler 32: calls downstream service 32\n    result = process_32(req, timeout=45)\n    return {'status': 'ok', 'n': 32}\n\ndef store_report_33(req):\n    # handler 33: calls downstream service 33\n    result = process_33(req, timeout=45)\n    return {'status': 'ok', 'n': 33}\n\ndef compute_cache_34(req):\n    # handler 34: calls downstream service 34\n    result = process_34(req, timeout=45)\n    return {'status': 'ok', 'n': 34}\n\ndef render_cache_35(req):\n    # handler 35: calls downstream service 35\n    result = process_35(req, timeout=45)\n    return {'status': 'ok', 'n': 35}\n\ndef validate_payment_36(req):\n    # handler 36: calls downstream service 36\n    result = process_36(req, timeout=45)\n    return {'status': 'ok', 'n': 36}\n\ndef process_payment_37(req):\n    # handler 37: calls downstream service 37\n    result = process_37(req, timeout=45)\n    return {'status': 'ok', 'n': 37}\n\ndef fetch_order_38(req):\n    # handler 38: calls downstream service 38\n    result = process_38(req, timeout=45)\n    return {'status': 'ok', 'n': 38}\n\ndef store_order_39(req):\n    # handler 39: calls downstream service 39\n    result = process_39(req, timeout=45)\n    return {'status': 'ok', 'n': 39}"
+  }
+ ],
+ "code-func-2": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "Which function purges the stale cache?"
+  },
+  {
+   "role": "tool",
+   "content": "\"\"\"Service layer.\"\"\"\nimport time\n\ndef validate_payment_0(req):\n    # handler 0: calls downstream service 0\n    result = process_0(req, timeout=45)\n    return {'status': 'ok', 'n': 0}\n\ndef process_payment_1(req):\n    # handler 1: calls downstream service 1\n    result = process_1(req, timeout=45)\n    return {'status': 'ok', 'n': 1}\n\ndef fetch_order_2(req):\n    # handler 2: calls downstream service 2\n    result = process_2(req, timeout=45)\n    return {'status': 'ok', 'n': 2}\n\ndef store_order_3(req):\n    # handler 3: calls downstream service 3\n    result = process_3(req, timeout=45)\n    return {'status': 'ok', 'n': 3}\n\ndef compute_invoice_4(req):\n    # handler 4: calls downstream service 4\n    result = process_4(req, timeout=45)\n    return {'status': 'ok', 'n': 4}\n\ndef render_invoice_5(req):\n    # handler 5: calls downstream service 5\n    result = process_5(req, timeout=45)\n    return {'status': 'ok', 'n': 5}\n\ndef validate_session_6(req):\n    # handler 6: calls downstream service 6\n    result = process_6(req, timeout=45)\n    return {'status': 'ok', 'n': 6}\n\ndef process_session_7(req):\n    # handler 7: calls downstream service 7\n    result = process_7(req, timeout=45)\n    return {'status': 'ok', 'n': 7}\n\ndef fetch_report_8(req):\n    # handler 8: calls downstream service 8\n    result = process_8(req, timeout=45)\n    return {'status': 'ok', 'n': 8}\n\ndef store_report_9(req):\n    # handler 9: calls downstream service 9\n    result = process_9(req, timeout=45)\n    return {'status': 'ok', 'n': 9}\n\ndef compute_cache_10(req):\n    # handler 10: calls downstream service 10\n    result = process_10(req, timeout=45)\n    return {'status': 'ok', 'n': 10}\n\ndef render_cache_11(req):\n    # handler 11: calls downstream service 11\n    result = process_11(req, timeout=45)\n    return {'status': 'ok', 'n': 11}\n\ndef validate_payment_12(req):\n    # handler 12: calls downstream service 12\n    result = process_12(req, timeout=45)\n    return {'status': 'ok', 'n': 12}\n\ndef process_payment_13(req):\n    # handler 13: calls downstream service 13\n    result = process_13(req, timeout=45)\n    return {'status': 'ok', 'n': 13}\n\ndef fetch_order_14(req):\n    # handler 14: calls downstream service 14\n    result = process_14(req, timeout=45)\n    return {'status': 'ok', 'n': 14}\n\ndef store_order_15(req):\n    # handler 15: calls downstream service 15\n    result = process_15(req, timeout=45)\n    return {'status': 'ok', 'n': 15}\n\ndef compute_invoice_16(req):\n    # handler 16: calls downstream service 16\n    result = process_16(req, timeout=45)\n    return {'status': 'ok', 'n': 16}\n\ndef render_invoice_17(req):\n    # handler 17: calls downstream service 17\n    result = process_17(req, timeout=45)\n    return {'status': 'ok', 'n': 17}\n\ndef validate_session_18(req):\n    # handler 18: calls downstream service 18\n    result = process_18(req, timeout=45)\n    return {'status': 'ok', 'n': 18}\n\ndef process_session_19(req):\n    # handler 19: calls downstream service 19\n    result = process_19(req, timeout=45)\n    return {'status': 'ok', 'n': 19}\n\ndef fetch_report_20(req):\n    # handler 20: calls downstream service 20\n    result = process_20(req, timeout=45)\n    return {'status': 'ok', 'n': 20}\n\ndef store_report_21(req):\n    # handler 21: calls downstream service 21\n    result = process_21(req, timeout=45)\n    return {'status': 'ok', 'n': 21}\n\ndef compute_cache_22(req):\n    # handler 22: calls downstream service 22\n    result = process_22(req, timeout=45)\n    return {'status': 'ok', 'n': 22}\n\ndef render_cache_23(req):\n    # handler 23: calls downstream service 23\n    result = process_23(req, timeout=45)\n    return {'status': 'ok', 'n': 23}\n\ndef validate_payment_24(req):\n    # handler 24: calls downstream service 24\n    result = process_24(req, timeout=45)\n    return {'status': 'ok', 'n': 24}\n\ndef process_payment_25(req):\n    # handler 25: calls downstream service 25\n    result = process_25(req, timeout=45)\n    return {'status': 'ok', 'n': 25}\n\ndef fetch_order_26(req):\n    # handler 26: calls downstream service 26\n    result = process_26(req, timeout=45)\n    return {'status': 'ok', 'n': 26}\n\ndef store_order_27(req):\n    # handler 27: calls downstream service 27\n    result = process_27(req, timeout=45)\n    return {'status': 'ok', 'n': 27}\n\ndef compute_invoice_28(req):\n    # handler 28: calls downstream service 28\n    result = process_28(req, timeout=45)\n    return {'status': 'ok', 'n': 28}\n\ndef render_invoice_29(req):\n    # handler 29: calls downstream service 29\n    result = process_29(req, timeout=45)\n    return {'status': 'ok', 'n': 29}\n\ndef validate_session_30(req):\n    # handler 30: calls downstream service 30\n    result = process_30(req, timeout=45)\n    return {'status': 'ok', 'n': 30}\n\ndef process_session_31(req):\n    # handler 31: calls downstream service 31\n    result = process_31(req, timeout=45)\n    return {'status': 'ok', 'n': 31}\n\ndef fetch_report_32(req):\n    # handler 32: calls downstream service 32\n    result = process_32(req, timeout=45)\n    return {'status': 'ok', 'n': 32}\n\ndef store_report_33(req):\n    # handler 33: calls downstream service 33\n    result = process_33(req, timeout=45)\n    return {'status': 'ok', 'n': 33}\n\ndef compute_cache_34(req):\n    # handler 34: calls downstream service 34\n    result = process_34(req, timeout=45)\n    return {'status': 'ok', 'n': 34}\n\ndef render_cache_35(req):\n    # handler 35: calls downstream service 35\n    result = process_35(req, timeout=45)\n    return {'status': 'ok', 'n': 35}\n\ndef validate_payment_36(req):\n    # handler 36: calls downstream service 36\n    result = process_36(req, timeout=45)\n    return {'status': 'ok', 'n': 36}\n\ndef purge_stale_cache(req):\n    # purges the stale cache\n    result = process_37(req, timeout=45)\n    return {'status': 'ok', 'n': 37}\n\ndef fetch_order_38(req):\n    # handler 38: calls downstream service 38\n    result = process_38(req, timeout=45)\n    return {'status': 'ok', 'n': 38}\n\ndef store_order_39(req):\n    # handler 39: calls downstream service 39\n    result = process_39(req, timeout=45)\n    return {'status': 'ok', 'n': 39}"
+  }
+ ],
+ "code-tree-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the path of the file that implements JWT authentication?"
+  },
+  {
+   "role": "tool",
+   "content": "{\"src\":{\"auth\":[\"jwt_handler.py\",\"oauth.py\"],\"services\":[\"payment_processor.py\",\"checkout.py\"],\"api\":[\"routes.py\"]}}"
+  }
+ ],
+ "code-config-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What port does the API server listen on?"
+  },
+  {
+   "role": "tool",
+   "content": "server:\n  host: 0.0.0.0\n  port: 8443\n  workers: 4\ndatabase:\n  host: db.internal\n  port: 5432\n  name: appdb\ncache:\n  ttl_seconds: 300\n  max_entries: 10000"
+  }
+ ],
+ "code-exc-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What exception is raised when the payment gateway times out?"
+  },
+  {
+   "role": "tool",
+   "content": "def charge_card(card, amount):\n    if amount <= 0:\n        raise ValueError('amount must be positive')\n    try:\n        return gateway.charge(card, amount)\n    except GatewayTimeout:\n        raise PaymentTimeoutError('gateway did not respond in 30s')\n\ndef refund_charge(charge_id):\n    return gateway.refund(charge_id)"
+  }
+ ],
+ "rag-0": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the p99 latency of the checkout service?"
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The auth service runs in production. Its p99 latency is 771ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The checkout service runs in production. Its p99 latency is 412ms. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The orders service runs in production. Its p99 latency is 462ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The cache service runs in production. Its p99 latency is 438ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The notify service runs in production. Its p99 latency is 418ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The gateway service runs in production. Its p99 latency is 210ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The search service runs in production. Its p99 latency is 715ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The media service runs in production. Its p99 latency is 616ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The payments service runs in production. Its p99 latency is 275ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The auth service runs in production. Its p99 latency is 303ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  }
+ ],
+ "rag-1": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "Who owns the billing service?"
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The auth service runs in production. Its p99 latency is 763ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The payments service runs in production. Its p99 latency is 339ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The cache service runs in production. Its p99 latency is 606ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The gateway service runs in production. Its p99 latency is 504ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The media service runs in production. Its p99 latency is 461ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The billing service runs in production. Its the owner is Priya Sharma. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The orders service runs in production. Its p99 latency is 207ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The search service runs in production. Its p99 latency is 213ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The checkout service runs in production. Its p99 latency is 181ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The auth service runs in production. Its p99 latency is 709ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  }
+ ],
+ "rag-2": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "Which region does the search cluster run in?"
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The orders service runs in production. Its p99 latency is 155ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The gateway service runs in production. Its p99 latency is 380ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The billing service runs in production. Its p99 latency is 583ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The notify service runs in production. Its p99 latency is 639ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The payments service runs in production. Its p99 latency is 243ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The auth service runs in production. Its p99 latency is 123ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The media service runs in production. Its p99 latency is 758ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The cache service runs in production. Its p99 latency is 656ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The search service runs in production. Its the cluster runs in eu-west-1. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The orders service runs in production. Its p99 latency is 200ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  }
+ ],
+ "rag-3": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "Which database does the orders service use?"
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The cache service runs in production. Its p99 latency is 281ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The orders service runs in production. Its the database is PostgreSQL 15. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The checkout service runs in production. Its p99 latency is 162ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The billing service runs in production. Its p99 latency is 170ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The payments service runs in production. Its p99 latency is 653ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The auth service runs in production. Its p99 latency is 340ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The notify service runs in production. Its p99 latency is 384ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The media service runs in production. Its p99 latency is 130ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The search service runs in production. Its p99 latency is 352ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The cache service runs in production. Its p99 latency is 146ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  }
+ ],
+ "rag-4": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the retry limit for the gateway, in attempts?"
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The billing service runs in production. Its p99 latency is 91ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The notify service runs in production. Its p99 latency is 768ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The media service runs in production. Its p99 latency is 313ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The checkout service runs in production. Its p99 latency is 505ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The auth service runs in production. Its p99 latency is 307ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The gateway service runs in production. Its the retry limit is 3 attempts. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The search service runs in production. Its p99 latency is 433ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The payments service runs in production. Its p99 latency is 108ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The cache service runs in production. Its p99 latency is 753ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The billing service runs in production. Its p99 latency is 653ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  }
+ ],
+ "rag-5": [
+  {
+   "role": "system",
+   "content": "You are a helpful assistant. Answer the question using ONLY the context below. Reply with just the answer value and nothing else."
+  },
+  {
+   "role": "user",
+   "content": "What is the on-call rotation for the payments service?"
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The gateway service runs in production. Its p99 latency is 271ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The media service runs in production. Its p99 latency is 453ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The orders service runs in production. Its p99 latency is 381ms and its owner is Alex Kim. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The auth service runs in production. Its p99 latency is 414ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The billing service runs in production. Its p99 latency is 98ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The cache service runs in production. Its p99 latency is 489ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The checkout service runs in production. Its p99 latency is 766ms and its owner is Sara Lee. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The notify service runs in production. Its p99 latency is 677ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The payments service runs in production. Its the on-call rotation is team-alpha. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  },
+  {
+   "role": "tool",
+   "content": "[retrieved] The gateway service runs in production. Its p99 latency is 720ms and its owner is Tom Reed. Requests are served from the primary region with automatic failover. Metrics are exported every 60s."
+  }
+ ]
+}

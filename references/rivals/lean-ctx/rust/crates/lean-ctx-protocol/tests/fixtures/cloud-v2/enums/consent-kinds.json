@@ -1,0 +1,37 @@
+{
+  "name": "consent-kinds",
+  "values": [
+    {
+      "value": "link_vault",
+      "channels": [
+        "cli",
+        "cockpit",
+        "web"
+      ],
+      "subject": [
+        "bound_repo",
+        "link_digest",
+        "remote_seen",
+        "target_vault",
+        "vault"
+      ],
+      "server_route": null
+    },
+    {
+      "value": "api_key_set",
+      "channels": [
+        "cli"
+      ],
+      "subject": [
+        "cli",
+        "vendor"
+      ],
+      "server_route": null
+    }
+  ],
+  "after_3_12_0": [
+    "cell_start",
+    "reduced_isolation",
+    "contribute_branch"
+  ]
+}

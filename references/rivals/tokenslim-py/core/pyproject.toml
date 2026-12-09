@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tokenslim-py"
+version = "1.0.0"
+description = "Reduce LLM agent token usage: compress prompts, truncate tool output, compact history, cache responses, and budget the context window."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "kamal" }]
+keywords = ["llm", "agents", "tokens", "context-window", "prompt-compression", "ai-cost"]
+dependencies = [] # tiktoken is optional; falls back to a chars/4 estimator
+
+[project.optional-dependencies]
+exact = ["tiktoken>=0.5"]
+
+[project.urls]
+Homepage = "https://github.com/kamalmosadegh/tokenslim"
+Repository = "https://github.com/kamalmosadegh/tokenslim"
+Changelog = "https://github.com/kamalmosadegh/tokenslim/blob/main/CHANGELOG.md"
+Issues = "https://github.com/kamalmosadegh/tokenslim/issues"
+
+[project.scripts]
+tokenslim = "tokenslim.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tokenslim = ["py.typed"]

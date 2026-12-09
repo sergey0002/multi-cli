@@ -1,0 +1,17 @@
+{
+  "cursors": {
+    "#acme/payments": 41
+  },
+  "presence": [
+    {
+      "role": "backend",
+      "state": "active",
+      "worker_id": "wkr_vk4oelpv5lzjmev44hun"
+    }
+  ],
+  "protocol": "2.0",
+  "subscribe": [
+    "#acme/payments"
+  ],
+  "t": "hello"
+}

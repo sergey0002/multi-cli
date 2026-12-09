@@ -1,0 +1,15 @@
+scenario: 'noise_filter_plugin 边界测试：短十六进制字符串 0x123456 不应被误判为二进制噪声，纯文本行应保留。'
+target_capability: '短十六进制压缩'
+expected_keep: 'This should not be masked'
+expected_compress: '0x123456'
+source: 'llm'
+generated_at: '2026-06-09T08:05:13Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: 'b8853515c75f725960f799a1250553aeccf7f58826e9ebe19d1685cedec35b93'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:10:00.189114'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false

@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tokenslim-langgraph"
+version = "1.0.0"
+description = "TokenSlim integration for LangGraph and LangChain: trim tool outputs before they re-enter the context, without breaking the tool-calling protocol."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Kamal Mosadegh" },
+]
+keywords = ["langgraph", "langchain", "tokens", "context", "agents", "llm"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "tokenslim-py>=0.1.0",
+    # The middleware module uses the langchain 1.x AgentMiddleware API
+    # (langchain.agents.middleware, wrap_tool_call). It does not exist in
+    # langchain 0.3, so 1.0 is a hard floor, not a preference.
+    "langchain>=1.0",
+    "langchain-core>=1.0",
+    "langgraph>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://kamalmosadegh.github.io/tokenslim/"
+Repository = "https://github.com/kamalmosadegh/tokenslim"
+Benchmark = "https://kamalmosadegh.github.io/tokenslim/"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tokenslim_langgraph"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

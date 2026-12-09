@@ -1,0 +1,30 @@
+{
+  "name": "Shell Script",
+  "slice_type": "CodeBlock",
+  "priority": 100,
+  "description": "Shell 脚本语法检测配置",
+  "file_extensions": [".sh", ".bash", ".zsh", ".fish"],
+  "rules": [
+    {
+      "type": "any",
+      "patterns": [
+        {"pattern_type": "contains", "pattern": "#!/bin/"},
+        {"pattern_type": "contains", "pattern": "#!/usr/bin/"},
+        {"pattern_type": "starts_with", "pattern": "echo "},
+        {"pattern_type": "contains", "pattern": "if ["},
+        {"pattern_type": "starts_with", "pattern": "then"},
+        {"pattern_type": "starts_with", "pattern": "fi"},
+        {"pattern_type": "starts_with", "pattern": "for "},
+        {"pattern_type": "starts_with", "pattern": "done"},
+        {"pattern_type": "starts_with", "pattern": "while "},
+        {"pattern_type": "starts_with", "pattern": "case "},
+        {"pattern_type": "starts_with", "pattern": "esac"},
+        {"pattern_type": "starts_with", "pattern": "function "},
+        {"pattern_type": "starts_with", "pattern": "export "},
+        {"pattern_type": "starts_with", "pattern": "source "},
+        {"pattern_type": "contains", "pattern": "$("},
+        {"pattern_type": "contains", "pattern": "${"}
+      ]
+    }
+  ]
+}

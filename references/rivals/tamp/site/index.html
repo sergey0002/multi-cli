@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tamp — Cut your AI coding costs in half</title>
+    <meta name="description" content="Tamp saves 45% of tokens at default level 5 with 100% quality retention across 216 A/B tasks. Works with Claude Code, Codex CLI, opencode, Cursor, Cline, Aider, Kimi. Open source, zero code changes.">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="tamper-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daub-ui@latest/daub.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --tamp-espresso: #8B6914;
+            --tamp-cream: #F5E6C8;
+            --tamp-dark: #1a1208;
+            --db-noise: 0.114;
+            /* semantic tokens — light-mode AA defaults (overridden for dark themes below) */
+            --tamp-accent: var(--db-accent, var(--tamp-espresso));
+            --tamp-on-accent: #fdf6e3;
+            --tamp-fg: var(--db-color-text, #073642);
+            --tamp-muted: var(--db-color-text-secondary, #46565c);
+            --tamp-success: #1b7a3d;
+            --tamp-danger: #c92a2a;
+            --tamp-warning: #9a6700;
+            --tamp-code-bg: #1d2021;
+            --tamp-code-fg: #ebdbb2;
+            --tamp-inline-code-bg: rgba(7, 54, 66, 0.08);
+            --tamp-pill-bg: rgba(7, 54, 66, 0.08);
+            --tamp-tab-bar-bg: rgba(7, 54, 66, 0.07);
+            --tamp-tab-hover-bg: rgba(7, 54, 66, 0.08);
+            --tamp-tab-active-bg: #fdf6e3;
+            --tamp-hairline: rgba(7, 54, 66, 0.12);
+            --tamp-hairline-strong: rgba(7, 54, 66, 0.24);
+            --tamp-chip-bg: rgba(7, 54, 66, 0.06);
+            --tamp-chip-border: rgba(7, 54, 66, 0.16);
+            --tamp-radius-sm: 3px;
+            --tamp-radius-md: 6px;
+            --tamp-radius-lg: 8px;
+            /* typography — IBM Plex Sans everywhere + IBM Plex Mono for code (single family) */
+            --db-font-heading: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+            --db-font-prose: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+            --db-font-ui: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+            --db-font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+        }
+        [data-theme="dark"],
+        [data-theme$="-dark"],
+        [data-theme="ink"],
+        [data-theme="ember"],
+        [data-theme="dracula"],
+        [data-theme="nord"],
+        [data-theme="monokai"],
+        [data-theme="gruvbox"],
+        [data-theme="night-owl"],
+        [data-theme="material"],
+        [data-theme="monospace"],
+        [data-theme="synthwave"],
+        [data-theme="shades-of-purple"],
+        [data-theme="horizon"] {
+            --tamp-accent: var(--db-accent, #d79921);
+            --tamp-on-accent: #1a1208;
+            --tamp-fg: var(--db-color-text, rgba(255,255,255,0.95));
+            --tamp-muted: rgba(253, 246, 227, 0.82);
+            --tamp-success: #8ce99a;  /* AA-safe on dark (~10:1) */
+            --tamp-danger: #ff8787;   /* AA-safe on dark (~7.5:1) */
+            --tamp-warning: #fbbf24;  /* AA-safe on dark (~10:1) */
+            --tamp-code-bg: rgba(0, 0, 0, 0.35);
+            --tamp-code-fg: #ebdbb2;
+            --tamp-inline-code-bg: rgba(0, 0, 0, 0.28);
+            --tamp-pill-bg: rgba(0, 0, 0, 0.35);
+            --tamp-tab-bar-bg: rgba(0, 0, 0, 0.22);
+            --tamp-tab-hover-bg: rgba(255, 255, 255, 0.06);
+            --tamp-tab-active-bg: var(--db-surface-raised, rgba(255, 255, 255, 0.10));
+            --tamp-hairline: rgba(255, 255, 255, 0.08);
+            --tamp-hairline-strong: rgba(255, 255, 255, 0.18);
+            --tamp-chip-bg: rgba(255, 255, 255, 0.06);
+            --tamp-chip-border: rgba(255, 255, 255, 0.14);
+        }
+        body, .db-body, .db-caption, .db-label { font-family: var(--db-font-ui); }
+        .db-h1, .db-h2, .db-h3, .db-h4, h1, h2, h3, h4 { font-family: var(--db-font-heading); }
+        code, kbd, pre, samp { font-family: var(--db-font-mono); font-feature-settings: 'calt' 1, 'liga' 1; }
+        .hero-display, .db-chart, .preset-savings, .stat-value { font-feature-settings: 'ss01', 'tnum'; }
+        /* Accessibility — WCAG AA: body text ≥16px; captions lifted to 0.95rem (~15.2px).
+           iOS auto-zoom triggers below 16px on inputs, so body should stay at 1rem. */
+        body { font-size: 16px; line-height: 1.55; }
+        .db-caption { font-size: 0.95rem; line-height: 1.5; }
+        .db-stat__change { color: var(--tamp-muted); }
+        /* Prose-body content inside comparison cards: full body size, muted but AA-safe */
+        .before-after__body { font-size: 1rem; line-height: 1.6; color: var(--tamp-muted); }
+        .before-after__meta { color: var(--tamp-muted); }
+        html { scroll-behavior: smooth; }
+        body { overflow-x: hidden; }
+
+        .db-nav {
+            position: sticky; top: 0; z-index: 100;
+            background: #ebdbb2;
+            border-bottom: 1px solid #d5c4a1;
+            padding: 0 24px;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 48px;
+            font-family: var(--db-font-ui, inherit);
+        }
+        .db-nav__brand {
+            font-family: var(--db-font-heading, inherit);
+            font-weight: 800; font-size: 1.125rem;
+            color: #282828;
+            text-decoration: none;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .db-nav__links {
+            display: flex; align-items: center; gap: 4px;
+            list-style: none; margin: 0; padding: 0;
+        }
+        .db-nav__links a {
+            font-size: 0.8125rem; font-weight: 500;
+            color: #504945;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: var(--db-radius-2, 6px);
+            transition: color 0.15s, background 0.15s;
+        }
+        .db-nav__links a:hover { color: #282828; background: rgba(40,40,40,0.07); }
+        .db-nav__github {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 0.8125rem; font-weight: 500; color: #504945;
+            text-decoration: none; padding: 6px 12px;
+            border-radius: var(--db-radius-2, 6px);
+            border: 1px solid #bdae93; transition: border-color 0.15s;
+        }
+        .db-nav__github:hover { border-color: #504945; }
+        .db-nav__toggle {
+            display: none; align-items: center; justify-content: center;
+            width: 36px; height: 36px; background: none;
+            border: 1px solid #bdae93; border-radius: var(--db-radius-2, 6px);
+            cursor: pointer; color: #282828; flex-shrink: 0;
+        }
+        @media (max-width: 768px) {
+            .db-nav__toggle { display: flex; }
+            .db-nav__links {
+                display: none; position: absolute; top: 48px; left: 0; right: 0;
+                flex-direction: column; background: #ebdbb2;
+                border-bottom: 1px solid #d5c4a1; padding: 8px 16px; gap: 0;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 99;
+            }
+            .db-nav__links li { width: 100%; }
+            .db-nav__links a { display: block; width: 100%; padding: 10px 12px; }
+            .db-nav__github { width: 100%; justify-content: flex-start; border: none; padding: 10px 12px !important; }
+            .db-nav--open .db-nav__links { display: flex; }
+            .hero-section { min-height: auto; padding: 3rem 1.5rem 2rem; }
+            .hero-testimonial { flex-direction: column; gap: 0.25rem; text-align: center; }
+            .hero-testimonial img { margin: 0 auto; }
+            .db-testimonial { flex-direction: column; align-items: center; text-align: center; }
+            .db-testimonial__avatar { margin: 0 auto; }
+        }
+
+        .hero-section {
+            min-height: 80vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 4rem 1.5rem 3rem;
+        }
+        .hero-inner { max-width: 720px; width: 100%; text-align: center; }
+        .hero-inner .db-h1 { display: none; }
+        .hero-headline {
+            font-family: var(--db-font-heading, inherit);
+            font-size: clamp(2.5rem, 7vw, 4.5rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.05;
+            margin: 0;
+        }
+        .hero-headline em {
+            font-style: normal;
+            color: var(--tamp-accent);
+        }
+        .hero-headline__rest {
+            color: var(--tamp-fg);
+        }
+        .hero-sub {
+            font-size: 1.1rem;
+            color: var(--tamp-muted);
+            margin-top: 0.75rem;
+            line-height: 1.5;
+        }
+        .hero-sub strong { color: var(--tamp-fg); font-weight: 600; }
+        .hero-compat {
+            margin-top: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0.375rem;
+            font-size: 0.85rem;
+        }
+        .hero-compat__label {
+            color: var(--tamp-muted);
+            margin-right: 0.25rem;
+        }
+        .hero-compat .db-chip {
+            font-size: 0.78rem;
+            padding: 2px 10px;
+            color: var(--tamp-fg);
+        }
+        section { padding: clamp(3rem, 8vh, 6rem) 1.5rem; }
+        .section-inner { max-width: 960px; margin: 0 auto; }
+
+        .install-card { text-align: left; }
+        .install-card pre {
+            margin: 0; padding: 1.25rem 1.5rem;
+            font-family: var(--db-font-mono); font-size: 0.95rem; line-height: 1.8;
+            overflow-x: auto; border-radius: 8px; background: #1d2021; color: #ebdbb2;
+        }
+        .install-card pre .prompt { opacity: 0.65; }
+        .install-card pre .cmd { color: #fabd2f; font-weight: 600; }
+
+        .stat-big { font-size: clamp(2rem, 6vw, 4rem); font-weight: 700; color: var(--tamp-accent); }
+
+        .tamp-chart-wrap { max-width: 720px; margin: 0 auto; }
+        .tamp-chart-wrap .db-chart { height: 280px; align-items: flex-end; gap: var(--db-space-3); padding: 0 var(--db-space-2); }
+        .tamp-chart-wrap .db-chart__bar { position: relative; min-width: 0; border-radius: var(--db-radius-2) var(--db-radius-2) 0 0; }
+        .bar-value { position: absolute; top: -1.6em; left: 50%; transform: translateX(-50%); font-family: var(--db-font-ui); font-size: 0.75rem; font-weight: 600; color: var(--db-color-text); white-space: nowrap; }
+        .tamp-chart-wrap .db-chart__labels { gap: var(--db-space-3); padding: var(--db-space-2) var(--db-space-2) 0; }
+        .tamp-chart-wrap .db-chart__labels span { font-family: var(--db-font-ui); font-size: 0.7rem; color: var(--db-color-text-muted); text-align: center; line-height: 1.2; }
+        .tamp-stat-card { padding: var(--db-space-4); text-align: center; }
+        .tamp-stat-card .db-stat__value { font-family: var(--db-font-heading); }
+        .flow-diagram { display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+        .flow-arrow { opacity: 0.5; font-size: 1.25rem; }
+
+        @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr !important; } }
+
+        .stage-list { list-style: none; padding: 0; margin: 0; }
+        .stage-list li {
+            display: flex; align-items: baseline; gap: 0.75rem;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid var(--db-border, var(--tamp-hairline));
+        }
+        .stage-list li:last-child { border-bottom: none; }
+        .stage-name { font-family: monospace; font-weight: 600; min-width: 110px; color: var(--tamp-accent); }
+        .stage-type { font-size: 0.7rem; padding: 1px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+        .stage-type--lossless { background: var(--tamp-pill-bg); color: var(--tamp-success); }
+        .stage-type--lossy { background: var(--tamp-pill-bg); color: var(--tamp-danger); }
+        .stage-type--opt { background: var(--tamp-pill-bg); color: var(--tamp-muted); }
+        .stage-list li { flex-wrap: wrap; }
+        .stage-list .db-caption { flex: 1 1 220px; min-width: 0; }
+        .stage-savings {
+            margin-left: auto;
+            font-family: var(--db-font-mono);
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--tamp-success);
+            background: var(--tamp-pill-bg);
+            border-radius: var(--tamp-radius-sm);
+            padding: 2px 8px;
+            white-space: nowrap;
+            letter-spacing: -0.01em;
+        }
+        .stage-new {
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            background: var(--tamp-accent);
+            color: var(--tamp-on-accent);
+            padding: 1px 5px;
+            border-radius: var(--tamp-radius-sm);
+            margin-left: 2px;
+            vertical-align: middle;
+        }
+        @media (max-width: 600px) {
+            .stage-list li { gap: 0.5rem; }
+            .stage-savings { margin-left: 0; order: 3; }
+        }
+
+        .trust-badges { display: flex; align-items: center; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+        .trust-badges img { height: 20px; }
+
+        /* Entrance animations */
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+        .hero-inner > * { animation: fadeUp 0.6s ease-out both; }
+        .hero-inner > *:nth-child(2) { animation-delay: 0.1s; }
+        .hero-inner > *:nth-child(3) { animation-delay: 0.15s; }
+        .hero-inner > *:nth-child(4) { animation-delay: 0.25s; }
+        .hero-inner > *:nth-child(5) { animation-delay: 0.35s; }
+        .hero-inner > *:nth-child(6) { animation-delay: 0.45s; }
+
+        /* v0.8 release callout — slim chip above hero */
+        .release-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 5px 10px 5px 5px;
+            margin-bottom: 1rem;
+            border: 1px solid var(--tamp-hairline-strong);
+            background: rgba(139, 105, 20, 0.08);
+            border-radius: 999px;
+            font-size: 0.82rem;
+            color: var(--tamp-muted);
+            text-decoration: none;
+            transition: background 0.15s, border-color 0.15s, transform 0.15s;
+        }
+        .release-chip:hover { background: rgba(139, 105, 20, 0.15); border-color: var(--tamp-accent); transform: translateY(-1px); }
+        .release-chip__tag {
+            background: var(--tamp-accent);
+            color: var(--tamp-on-accent);
+            font-family: var(--db-font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.02em;
+        }
+        .release-chip__text { white-space: nowrap; }
+        .release-chip__arrow { opacity: 0.6; }
+        @media (max-width: 520px) {
+            .release-chip { font-size: 0.72rem; padding: 4px 8px 4px 4px; gap: 0.35rem; }
+            .release-chip__text { white-space: normal; text-align: left; }
+            .release-chip__arrow { display: none; }
+        }
+
+        /* Agent-setup tabs — full-width code panels, no truncation */
+        .setup-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin: 2rem 0 0;
+            padding: 4px;
+            background: var(--tamp-tab-bar-bg);
+            border-radius: 8px;
+        }
+        .setup-tabs__tab {
+            flex: 1 1 auto;
+            min-width: 110px;
+            padding: 8px 14px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--tamp-muted);
+            font-family: var(--db-font-ui);
+            font-size: 0.85rem;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+            white-space: nowrap;
+        }
+        .setup-tabs__tab:hover { background: var(--tamp-tab-hover-bg); color: var(--tamp-fg); }
+        .setup-tabs__tab.is-active {
+            background: var(--tamp-tab-active-bg);
+            color: var(--tamp-fg);
+            border-color: var(--tamp-hairline-strong);
+        }
+        .setup-tabs__tab:focus-visible { outline: 2px solid var(--tamp-accent); outline-offset: 2px; }
+        .setup-panels { margin-top: 0.75rem; }
+        .setup-panel { padding: 1.5rem; }
+        .setup-panel[hidden] { display: none; }
+        .setup-panel__desc {
+            color: var(--tamp-muted);
+            font-size: 0.9rem;
+            margin: 0 0 1rem;
+            line-height: 1.55;
+        }
+        .setup-panel__code {
+            background: var(--tamp-code-bg);
+            padding: 1.25rem 1.5rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-family: var(--db-font-mono);
+            font-size: 0.875rem;
+            line-height: 1.6;
+            margin: 0;
+            color: var(--tamp-code-fg);
+        }
+        @media (max-width: 680px) {
+            .setup-tabs { overflow-x: auto; flex-wrap: nowrap; }
+            .setup-tabs__tab { flex: 0 0 auto; }
+            .setup-panel__code { font-size: 0.8rem; padding: 1rem; }
+        }
+
+        /* Copy-to-clipboard button for code snippets */
+        .code-copy-wrap { position: relative; }
+        .code-copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.18);
+            color: #ebdbb2;
+            font: inherit;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+            z-index: 1;
+        }
+        .code-copy-wrap:hover .code-copy-btn,
+        .code-copy-btn:focus-visible { opacity: 1; }
+        .code-copy-btn:hover { background: rgba(255,255,255,0.16); }
+        .code-copy-btn.copied {
+            opacity: 1;
+            background: rgba(81, 207, 102, 0.22);
+            border-color: rgba(81, 207, 102, 0.5);
+            color: #8ce99a;
+        }
+        @media (hover: none) { .code-copy-btn { display: none; } }
+        /* preset cards: one default, two peers */
+        .preset-card { position: relative; transition: transform 0.2s ease, border-color 0.2s ease; }
+        .preset-card .preset-savings {
+            display: block;
+            font-family: var(--db-font-heading, inherit);
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--tamp-accent);
+            letter-spacing: -0.02em;
+            margin-top: 0.25rem;
+        }
+        .preset-card .preset-savings-label {
+            display: block;
+            font-size: 0.75rem;
+            opacity: 0.55;
+            margin-top: 0.25rem;
+            letter-spacing: 0.02em;
+        }
+        .preset-card--default {
+            border: 1px solid var(--tamp-accent);
+            box-shadow: 0 0 0 3px rgba(139,105,20,0.12);
+        }
+        .preset-card__badge {
+            position: absolute;
+            top: -10px;
+            right: 12px;
+            background: var(--tamp-accent);
+            color: var(--tamp-on-accent);
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: var(--tamp-radius-sm);
+        }
+        @media (hover: hover) {
+            .preset-card:hover { transform: translateY(-2px); }
+        }
+        /* setup callout: stronger visual separation from cards above */
+        .setup-callout {
+            border-left: 3px solid var(--tamp-accent);
+            border-radius: var(--tamp-radius-md);
+        }
+        .setup-callout__eyebrow {
+            display: inline-block;
+            font-family: monospace;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            opacity: 0.6;
+            margin-bottom: 0.35rem;
+        }
+        /* hero eyebrow: instant 'what is this' */
+        .hero-eyebrow {
+            display: inline-block;
+            font-family: monospace;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--tamp-accent);
+            opacity: 0.8;
+            margin-bottom: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/daub-ui@latest/daub.js"></script>
+<script>
+    DAUB.setTemperature('auto');
+    DAUB.setTexture('metal');
+    DAUB.setFamily('solarized');
+    DAUB.resetAccent();
+</script>
+
+<!-- NAVBAR -->
+<header>
+  <nav class="db-nav" role="navigation" aria-label="Main">
+    <a href="#hero" class="db-nav__brand">
+      <img src="tamper-icon.png" alt="Tamp" style="height: 24px; width: auto;">
+      Tamp
+    </a>
+    <button class="db-nav__toggle" aria-label="Menu" aria-expanded="false" onclick="this.closest('.db-nav').classList.toggle('db-nav--open');this.setAttribute('aria-expanded',this.closest('.db-nav').classList.contains('db-nav--open'))">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <ul class="db-nav__links">
+      <li><a href="#how-it-works">How it works</a></li>
+      <li><a href="#proof">Proof</a></li>
+      <li><a href="#max-plan">Claude Max</a></li>
+      <li>
+        <a href="https://github.com/sliday/tamp" class="db-nav__github" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          <span class="gh-star-count" style="display:none"></span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============================================================
+     1. HERO — Brand + Promise + CTA
+     ============================================================ -->
+<section class="hero-section" id="hero">
+    <div class="hero-inner">
+        <a href="whitepaper-latest" class="release-chip" aria-label="What's new in v0.9.1">
+            <span class="release-chip__tag">v0.9.1</span>
+            <span class="release-chip__text">20 stages, multi-provider eviction &amp; read-diff, BM25 retrieval (0.931 NDCG), 1,094 tests</span>
+            <span class="release-chip__arrow">&rarr;</span>
+        </a>
+        <span class="hero-eyebrow">Token proxy for coding agents</span>
+        <p class="hero-headline"><em>45%</em> <span class="hero-headline__rest">fewer tokens.</span></p>
+        <p class="hero-sub">
+            <strong>100% quality</strong> retention across <strong>216 A/B tasks</strong>. Zero code changes.
+        </p>
+        <div class="hero-compat">
+            <span class="hero-compat__label">Works with</span>
+            <span class="db-chip">Claude Code</span>
+            <span class="db-chip">Codex CLI</span>
+            <span class="db-chip">Cursor</span>
+            <span class="db-chip">Cline</span>
+            <span class="db-chip">opencode</span>
+            <span class="db-chip">Aider</span>
+            <span class="db-chip">Kimi</span>
+            <a href="#openclaw" class="db-chip" style="text-decoration:none;">OpenClaw</a>
+        </div>
+
+        <div class="hero-testimonial" style="margin-top: 1.5rem; display: flex; align-items: center; justify-content: center; gap: 0.625rem; color: var(--tamp-muted);">
+            <img src="sanches-free.png" alt="sanches.free" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover;">
+            <span style="font-size: 0.875rem; font-style: italic;">"Saved 30% of tokens IRL &mdash; $9.30 in one session"</span>
+            <span style="font-size: 0.8rem;">&mdash; <a href="https://x.com/sanches_free/status/2037419032551326165" target="_blank" rel="noopener" style="color: inherit;">@sanches_free</a></span>
+        </div>
+
+        <div class="install-card db-card db-surface--raised" style="margin-top: 1.5rem;">
+            <pre style="position: relative;"><span class="prompt">$</span> <span class="cmd">npx @sliday/tamp</span><button onclick="navigator.clipboard.writeText('npx @sliday/tamp').then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)})" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#ebdbb2;padding:4px 10px;border-radius:4px;font-size:0.75rem;cursor:pointer;transition:background 0.15s;">Copy</button></pre>
+        </div>
+        <p class="db-caption hero-plugin-label" style="margin-top: 0.5rem; color: var(--tamp-muted); font-size: 0.8rem;">
+            or auto-start via the <a href="https://github.com/sliday/tamp-plugin" target="_blank" rel="noopener" style="color: var(--db-terracotta); text-decoration: underline; text-underline-offset: 2px;">Claude Code plugin</a> &rarr;
+        </p>
+
+        <div class="trust-badges">
+            <img src="https://img.shields.io/npm/v/@sliday/tamp?style=flat-square&color=8B6914&label=npm" alt="npm version">
+            <a href="https://github.com/sliday/tamp" class="gh-stars-badge" target="_blank" rel="noopener" style="display:none; align-items:center; gap:4px; text-decoration:none; background:#8B6914; color:#fff; font-size:11px; font-weight:600; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; padding:3px 8px; border-radius:3px; line-height:1;">&#9733; <span class="gh-star-count"></span></a>
+            <img src="https://img.shields.io/badge/license-MIT-8B6914?style=flat-square" alt="MIT License">
+            <img src="https://img.shields.io/badge/quality-100%25%20%2F%20216%20A%2FB-51cf66?style=flat-square" alt="100% quality on 216 A/B tasks">
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     2. THE PROBLEM — Pain
+     ============================================================ -->
+<section id="problem">
+    <div class="section-inner">
+        <h2 class="db-h2">Every turn costs more than the last.</h2>
+        <p class="db-body" style="opacity: 0.7; margin-top: 0.5rem; max-width: 640px;">
+            Coding agents re-send the full conversation on every API call. Tool results accumulate &mdash;
+            file reads, JSON configs, CLI output &mdash; all re-sent as input tokens, every single turn.
+        </p>
+
+        <div style="margin: 2rem auto; max-width: 620px;">
+            <svg viewBox="0 0 620 200" xmlns="http://www.w3.org/2000/svg" style="width:100%; font-family: var(--db-font-ui, system-ui, sans-serif);">
+                <defs>
+                    <linearGradient id="tokenFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#ff6b6b" stop-opacity="0.3"/>
+                        <stop offset="100%" stop-color="#ff6b6b" stop-opacity="0.02"/>
+                    </linearGradient>
+                </defs>
+                <path d="M40,175 C100,172 140,165 180,150 S260,110 320,85 S420,40 500,25 L580,20 L580,180 L40,180 Z" fill="url(#tokenFill)" stroke="none"/>
+                <path d="M40,175 C100,172 140,165 180,150 S260,110 320,85 S420,40 500,25 L580,20" fill="none" stroke="var(--tamp-danger)" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="40" cy="175" r="3" fill="var(--tamp-danger)" opacity="0.6"/>
+                <circle cx="200" cy="148" r="3" fill="var(--tamp-danger)" opacity="0.7"/>
+                <circle cx="360" cy="78" r="3" fill="var(--tamp-danger)" opacity="0.8"/>
+                <circle cx="540" cy="22" r="3" fill="var(--tamp-danger)" opacity="1"/>
+                <text x="40" y="195" text-anchor="middle" font-size="8" fill="var(--tamp-muted)">Turn 1</text>
+                <text x="200" y="195" text-anchor="middle" font-size="8" fill="var(--tamp-muted)">Turn 10</text>
+                <text x="360" y="195" text-anchor="middle" font-size="8" fill="var(--tamp-muted)">Turn 20</text>
+                <text x="540" y="195" text-anchor="middle" font-size="8" fill="var(--tamp-muted)">Turn 30</text>
+                <text x="440" y="38" font-size="10" font-weight="600" fill="var(--tamp-danger)">80K</text>
+                <text x="555" y="14" font-size="11" font-weight="700" fill="var(--tamp-danger)">100K+</text>
+            </svg>
+        </div>
+
+        <div class="grid-3" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+            <div class="db-card" style="padding: 1.25rem; text-align: center; border-top: 2px solid var(--tamp-danger);">
+                <p style="font-size: 1.75rem; font-weight: 700; color: var(--tamp-danger);">200+</p>
+                <p class="db-caption">API calls per session<br><span style="color: var(--tamp-muted);">each sends full history</span></p>
+            </div>
+            <div class="db-card" style="padding: 1.25rem; text-align: center; border-top: 2px solid var(--tamp-danger);">
+                <p style="font-size: 1.75rem; font-weight: 700; color: var(--tamp-danger);">60%</p>
+                <p class="db-caption">is tool_result bloat<br><span style="color: var(--tamp-muted);">JSON, files, CLI output</span></p>
+            </div>
+            <div class="db-card" style="padding: 1.25rem; text-align: center; border-top: 2px solid var(--tamp-danger);">
+                <p style="font-size: 1.75rem; font-weight: 700; color: var(--tamp-danger);">$6&ndash;15</p>
+                <p class="db-caption">per coding session<br><span style="color: var(--tamp-muted);">at $3/Mtok pricing</span></p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     3. HOW IT WORKS — 20 stages + flow
+     ============================================================ -->
+<section id="how-it-works">
+    <div class="section-inner">
+        <h2 class="db-h2" style="text-align: center;">20 stages. Zero config.</h2>
+        <p class="db-body" style="text-align: center; opacity: 0.7; margin-top: 0.5rem;">
+            Tamp sits between your agent and the API. It classifies each tool result and applies the right compression &mdash; automatically.
+        </p>
+
+        <div class="flow-diagram" style="margin-top: 1.5rem;">
+            <span class="db-chip">Claude Code / Codex CLI / opencode / Aider / Cursor / Cline</span>
+            <span class="flow-arrow">&rarr;</span>
+            <span class="db-chip db-chip--amber">tamp:7778</span>
+            <span class="flow-arrow">&rarr;</span>
+            <span class="db-chip">Anthropic / OpenAI / Gemini</span>
+        </div>
+
+        <div class="db-card" style="padding: 1.5rem; margin-top: 2rem;">
+            <ul class="stage-list">
+                <li>
+                    <span class="stage-name">cmd-strip<span class="stage-new">new</span></span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Strip ANSI codes, spinners, and passing-run noise from npm, pnpm/bun, pip, cargo, docker, git, pytest, jest, vitest, node --test, go test, prisma, terraform, wget/curl.</span>
+                </li>
+                <li>
+                    <span class="stage-name">minify</span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Strip JSON whitespace. <code>package.json</code> shrinks 22%.</span>
+                </li>
+                <li>
+                    <span class="stage-name">toon</span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Columnar encoding for arrays. File listings shrink 49%.</span>
+                </li>
+                <li>
+                    <span class="stage-name">prune</span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Strip lockfile hashes, registry URLs, npm metadata.</span>
+                    <span class="stage-savings">-81% lockfiles</span>
+                </li>
+                <li>
+                    <span class="stage-name">dedup</span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Same file read twice? Send a reference, not the content.</span>
+                </li>
+                <li>
+                    <span class="stage-name">diff</span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Tiny edit? Send a patch, not the full file.</span>
+                </li>
+                <li>
+                    <span class="stage-name">read-diff<span class="stage-new">new</span></span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Agent re-reads a file? Emit a unified diff vs the prior copy. Session-scoped cache across Claude Code, Codex CLI, Cursor, Aider, Cline, and Kimi.</span>
+                </li>
+                <li>
+                    <span class="stage-name">strip-lines</span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Remove line-number prefixes from Read tool output.</span>
+                </li>
+                <li>
+                    <span class="stage-name">whitespace</span>
+                    <span class="stage-type stage-type--lossless">lossless</span>
+                    <span class="db-caption">Collapse blank lines, trim trailing spaces.</span>
+                </li>
+                <li>
+                    <span class="stage-name">llmlingua</span>
+                    <span class="stage-type stage-type--lossy">neural</span>
+                    <span class="db-caption">LLMLingua-2 token pruning for text. Auto-starts sidecar.</span>
+                    <span class="stage-savings">-40% source</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="db-card" style="padding: 1.25rem; margin-top: 0.75rem;">
+            <p class="db-body" style="font-weight: 600; margin-bottom: 0.5rem;">Opt-in stages <span class="db-caption" style="color: var(--tamp-muted);">(not enabled by default)</span></p>
+            <ul class="stage-list">
+                <li>
+                    <span class="stage-name">strip-comments</span>
+                    <span class="stage-type stage-type--opt">opt-in</span>
+                    <span class="db-caption">Remove <code>//</code>, <code>/* */</code>, <code>#</code> comments.</span>
+                    <span class="stage-savings">-35% commented</span>
+                </li>
+                <li>
+                    <span class="stage-name">textpress</span>
+                    <span class="stage-type stage-type--opt">opt-in</span>
+                    <span class="db-caption">LLM semantic compression via <a href="https://github.com/sliday/textpress" style="color: var(--tamp-accent);">Ollama or OpenRouter</a>.</span>
+                    <span class="stage-savings">-73% stacktraces</span>
+                </li>
+                <li>
+                    <span class="stage-name">graph</span>
+                    <span class="stage-type stage-type--opt">opt-in</span>
+                    <span class="db-caption">Session-scoped dedup. Works on any coding agent &mdash; Codex, Claude Code, Aider &mdash; anywhere the same file is read twice.</span>
+                    <span class="stage-savings">-99% repeats</span>
+                </li>
+                <li>
+                    <span class="stage-name">br-cache<span class="stage-new">new</span></span>
+                    <span class="stage-type stage-type--opt">opt-in</span>
+                    <span class="db-caption">Brotli disk store under <code>~/.cache/tamp/br/</code>. Offloads entries &gt;8KB for persistence + cross-session rehydration. Lossless.</span>
+                </li>
+                <li>
+                    <span class="stage-name">disclosure<span class="stage-new">new</span></span>
+                    <span class="stage-type stage-type--lossy">lossy</span>
+                    <span class="db-caption">3-tier summary for tool_result bodies &gt;32KB. Emits a <code>&lt;tamp-ref:v1:HASH:BYTES&gt;</code> marker; model quotes it back to rehydrate. Aggressive only, skipped on dangerous tasks.</span>
+                </li>
+                <li>
+                    <span class="stage-name">bm25-trim</span>
+                    <span class="stage-type stage-type--lossy">lossy</span>
+                    <span class="db-caption">Pure-JS BM25 ranker with code-block awareness. Bodies &gt;64KB get lines scored against the last user message; drops low-score lines at a 4096-token budget. Aggressive only, skipped on dangerous tasks.</span>
+                </li>
+                <li>
+                    <span class="stage-name">foundation-models</span>
+                    <span class="stage-type stage-type--opt">opt-in</span>
+                    <span class="db-caption">Apple Intelligence on-device neural compression (macOS 15+, Apple Silicon, 100% local, verbatim-critical guard).</span>
+                </li>
+                <li>
+                    <span class="stage-name">px-render<span class="stage-new">new</span></span>
+                    <span class="stage-type stage-type--lossy">lossy</span>
+                    <span class="db-caption">Render dense 4&ndash;64KB tool results as PNG image blocks via <code>pxpipe-proxy</code> with a verbatim identifier factsheet. Model-gated to vision-legible models.</span>
+                    <span class="stage-savings">~80% dense</span>
+                </li>
+                <li>
+                    <span class="stage-name">stale-inputs<span class="stage-new">new</span></span>
+                    <span class="stage-type stage-type--lossy">lossy</span>
+                    <span class="db-caption">Prune bulky payloads from older <code>tool_use.input</code> calls while keeping call headers and recent turns. Supports epoch batching (<code>TAMP_STALE_BATCH_SIZE</code>).</span>
+                    <span class="stage-savings">-18% sessions</span>
+                </li>
+                <li>
+                    <span class="stage-name">stale-images<span class="stage-new">new</span></span>
+                    <span class="stage-type stage-type--lossy">lossy</span>
+                    <span class="db-caption">Evict base64 images from older turns while keeping recent screenshots intact. Supports epoch batching (<code>TAMP_STALE_BATCH_SIZE</code>).</span>
+                    <span class="stage-savings">-4% sessions</span>
+                </li>
+            </ul>
+        </div>
+
+        <p class="db-caption" style="margin-top: 1rem; text-align: center; opacity: 0.5;">
+            Works with Claude Code, Codex CLI, opencode, Aider, Cursor, Cline, and any OpenAI-compatible agent.
+        </p>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     3a-ter. COMPRESSION LEVELS — 1..9 ladder
+     ============================================================ -->
+<section id="levels">
+    <div class="section-inner">
+        <h2 class="db-h2" style="text-align: center;">One knob. Nine stops.</h2>
+        <p class="db-body" style="text-align: center; opacity: 0.7; margin-top: 0.5rem; max-width: 640px; margin-left: auto; margin-right: auto;">
+            Pick a compression level like you pick a zip level. Each step adds stages on top of the previous &mdash; no need to memorize 20 names.
+        </p>
+
+        <div class="db-card db-surface--raised" style="padding: 1.25rem; margin-top: 1.5rem; overflow-x: auto; -webkit-overflow-scrolling: touch;">
+            <table class="levels-table" style="min-width: 520px; width: 100%; border-collapse: collapse; font-size: 0.88rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--tamp-hairline-strong); text-align: left;">
+                        <th style="padding: 0.6rem 0.75rem;">Level</th>
+                        <th style="padding: 0.6rem 0.75rem;">Adds</th>
+                        <th style="padding: 0.6rem 0.75rem;">Lossy</th>
+                        <th style="padding: 0.6rem 0.75rem; text-align: right;">Savings</th>
+                        <th style="padding: 0.6rem 0.75rem;">Preset</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);"><td style="padding: 0.55rem 0.75rem;"><strong>L1</strong></td><td style="padding: 0.55rem 0.75rem;"><code>minify</code></td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td><td style="padding: 0.55rem 0.75rem; text-align: right;">~15%</td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td></tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);"><td style="padding: 0.55rem 0.75rem;"><strong>L2</strong></td><td style="padding: 0.55rem 0.75rem;">+ <code>whitespace</code>, <code>strip-lines</code></td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td><td style="padding: 0.55rem 0.75rem; text-align: right;">~25%</td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td></tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);"><td style="padding: 0.55rem 0.75rem;"><strong>L3</strong></td><td style="padding: 0.55rem 0.75rem;">+ <code>cmd-strip</code></td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td><td style="padding: 0.55rem 0.75rem; text-align: right;">~35%</td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td></tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);"><td style="padding: 0.55rem 0.75rem;"><strong>L4</strong></td><td style="padding: 0.55rem 0.75rem;">+ <code>toon</code>, <code>dedup</code>, <code>diff</code></td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td><td style="padding: 0.55rem 0.75rem; text-align: right;">~45%</td><td style="padding: 0.55rem 0.75rem;"><code>conservative</code></td></tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline); background: rgba(139, 105, 20, 0.1);"><td style="padding: 0.55rem 0.75rem;"><strong>L5</strong></td><td style="padding: 0.55rem 0.75rem;">+ <code>llmlingua</code>, <code>read-diff</code>, <code>prune</code></td><td style="padding: 0.55rem 0.75rem; color: var(--tamp-warning); font-weight: 600;">yes</td><td style="padding: 0.55rem 0.75rem; text-align: right;"><strong>~53%</strong></td><td style="padding: 0.55rem 0.75rem;"><strong><code>balanced</code></strong> (default)</td></tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);"><td style="padding: 0.55rem 0.75rem;"><strong>L6</strong></td><td style="padding: 0.55rem 0.75rem;">+ <code>strip-comments</code></td><td style="padding: 0.55rem 0.75rem; color: var(--tamp-warning); font-weight: 600;">yes</td><td style="padding: 0.55rem 0.75rem; text-align: right;">~58%</td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td></tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);"><td style="padding: 0.55rem 0.75rem;"><strong>L7</strong></td><td style="padding: 0.55rem 0.75rem;">+ <code>textpress</code>, <code>br-cache</code></td><td style="padding: 0.55rem 0.75rem; color: var(--tamp-warning); font-weight: 600;">yes</td><td style="padding: 0.55rem 0.75rem; text-align: right;">~62%</td><td style="padding: 0.55rem 0.75rem; opacity: 0.65;">&mdash;</td></tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);"><td style="padding: 0.55rem 0.75rem;"><strong>L8</strong></td><td style="padding: 0.55rem 0.75rem;">+ <code>disclosure</code>, <code>bm25-trim</code></td><td style="padding: 0.55rem 0.75rem; color: var(--tamp-warning); font-weight: 600;">yes</td><td style="padding: 0.55rem 0.75rem; text-align: right;">~67%</td><td style="padding: 0.55rem 0.75rem;"><code>aggressive</code></td></tr>
+                    <tr><td style="padding: 0.55rem 0.75rem;"><strong>L9</strong></td><td style="padding: 0.55rem 0.75rem;">+ <code>graph</code>, <code>foundation-models</code></td><td style="padding: 0.55rem 0.75rem; color: var(--tamp-warning); font-weight: 600;">yes</td><td style="padding: 0.55rem 0.75rem; text-align: right;">~72%</td><td style="padding: 0.55rem 0.75rem;"><code>max</code></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; margin-top: 1.25rem;">
+            <div class="db-card" style="padding: 1rem;">
+                <p class="db-caption" style="color: var(--tamp-muted); margin-bottom: 0.35rem; font-size: 0.75rem;">CLI flag</p>
+                <pre style="background: var(--tamp-code-bg); color: var(--tamp-code-fg); padding: 0.6rem 0.75rem; border-radius: 4px; margin: 0; font-size: 0.8rem;">tamp --level 7</pre>
+            </div>
+            <div class="db-card" style="padding: 1rem;">
+                <p class="db-caption" style="color: var(--tamp-muted); margin-bottom: 0.35rem; font-size: 0.75rem;">Environment</p>
+                <pre style="background: var(--tamp-code-bg); color: var(--tamp-code-fg); padding: 0.6rem 0.75rem; border-radius: 4px; margin: 0; font-size: 0.8rem;">TAMP_LEVEL=7 tamp</pre>
+            </div>
+            <div class="db-card" style="padding: 1rem;">
+                <p class="db-caption" style="color: var(--tamp-muted); margin-bottom: 0.35rem; font-size: 0.75rem;">Interactive</p>
+                <pre style="background: var(--tamp-code-bg); color: var(--tamp-code-fg); padding: 0.6rem 0.75rem; border-radius: 4px; margin: 0; font-size: 0.8rem;">tamp settings</pre>
+            </div>
+        </div>
+        <p class="db-caption" style="margin-top: 0.75rem; text-align: center; opacity: 0.5;">
+            Precedence: <code>--level</code> &gt; <code>TAMP_LEVEL</code> &gt; config file &gt; preset alias &gt; default (L5).
+        </p>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     3a-bis. SETUP FOR EVERY AGENT — how to wire Tamp to your tool
+     ============================================================ -->
+<section id="setup">
+    <div class="section-inner">
+        <h2 class="db-h2" style="text-align: center;">Wire it up in 30 seconds.</h2>
+        <p class="db-body" style="text-align: center; opacity: 0.7; margin-top: 0.5rem; max-width: 640px; margin-left: auto; margin-right: auto;">
+            One tamp instance, any coding agent. Point the base URL at <code>localhost:7778</code> and go.
+        </p>
+
+        <div class="setup-tabs" role="tablist" aria-label="Agent setup instructions">
+            <button class="setup-tabs__tab is-active" type="button" role="tab" aria-selected="true" aria-controls="setup-claude" data-tab="claude">Claude Code</button>
+            <button class="setup-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="setup-codex" data-tab="codex">Codex CLI</button>
+            <button class="setup-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="setup-cursor" data-tab="cursor">Cursor</button>
+            <button class="setup-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="setup-cline" data-tab="cline">VS Code (Cline)</button>
+            <button class="setup-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="setup-aider" data-tab="aider">Aider / OpenAI</button>
+            <button class="setup-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="setup-opencode" data-tab="opencode">opencode</button>
+            <button class="setup-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="setup-kimi" data-tab="kimi">Kimi CLI</button>
+        </div>
+
+        <div class="setup-panels">
+
+            <div class="setup-panel is-active db-card db-surface--raised" id="setup-claude" role="tabpanel" data-panel="claude">
+                <p class="setup-panel__desc">Anthropic API format &mdash; <code>/v1/messages</code>. Works with BYOK and Claude Console OAuth (Pro/Max plans) &mdash; tamp forwards the bearer verbatim.</p>
+                <div class="code-copy-wrap">
+                    <button class="code-copy-btn" type="button" aria-label="Copy code to clipboard">copy</button>
+                    <pre class="setup-panel__code">export ANTHROPIC_BASE_URL=http://localhost:7778
+claude</pre>
+                </div>
+            </div>
+
+            <div class="setup-panel db-card db-surface--raised" id="setup-codex" role="tabpanel" data-panel="codex" hidden>
+                <p class="setup-panel__desc">Responses API &mdash; edit <code>~/.codex/config.toml</code>. Works with ChatGPT Plus/Pro OAuth: tamp auto-detects the JWT bearer and routes to <code>chatgpt.com/backend-api/codex</code>. Verified end to end against <code>codex-cli 0.146.0</code> on v0.8.17. Codex tries a WebSocket first, tamp answers <code>501</code>, and Codex drops to HTTP &mdash; a few <code>failed to connect to websocket</code> lines in the log are expected.</p>
+                <div class="code-copy-wrap">
+                    <button class="code-copy-btn" type="button" aria-label="Copy code to clipboard">copy</button>
+                    <pre class="setup-panel__code">model_provider = "tamp"
+
+[model_providers.tamp]
+name = "Tamp Proxy"
+base_url = "http://localhost:7778/v1"
+env_key = "OPENAI_API_KEY"
+wire_api = "responses"
+
+# ChatGPT Plus/Pro OAuth — also set:
+openai_base_url = "http://localhost:7778/v1"</pre>
+                </div>
+            </div>
+
+            <div class="setup-panel db-card db-surface--raised" id="setup-cursor" role="tabpanel" data-panel="cursor" hidden>
+                <p class="setup-panel__desc">Settings &rarr; Models &rarr; Override OpenAI Base URL. <strong style="color: var(--tamp-warning);">Caveat:</strong> bundled <code>cursor-*</code>, <code>composer-*</code>, <code>claude-*</code>, <code>gpt-*</code> models route through <code>api2.cursor.sh</code> and cannot be intercepted. Tamp works with BYOK on external model names via a public tunnel.</p>
+                <div class="code-copy-wrap">
+                    <button class="code-copy-btn" type="button" aria-label="Copy code to clipboard">copy</button>
+                    <pre class="setup-panel__code">http://localhost:7778/v1
+
+# Pick an OpenAI-family model the Cursor router
+# doesn't hijack, e.g.:
+# gpt-4o-mini-sliday / claude-3.7-sonnet-sliday</pre>
+                </div>
+            </div>
+
+            <div class="setup-panel db-card db-surface--raised" id="setup-cline" role="tabpanel" data-panel="cline" hidden>
+                <p class="setup-panel__desc">API Provider &rarr; OpenAI Compatible. Continue extension also works &mdash; see <a href="https://github.com/sliday/tamp#vs-code" style="color: var(--db-accent);">README</a>. GitHub Copilot cannot be intercepted (closed proprietary endpoint).</p>
+                <div class="code-copy-wrap">
+                    <button class="code-copy-btn" type="button" aria-label="Copy code to clipboard">copy</button>
+                    <pre class="setup-panel__code">Base URL:  http://localhost:7778/v1
+API Key:   sk-...
+Model ID:  gpt-4o</pre>
+                </div>
+            </div>
+
+            <div class="setup-panel db-card db-surface--raised" id="setup-aider" role="tabpanel" data-panel="aider" hidden>
+                <p class="setup-panel__desc">Any CLI that honors <code>OPENAI_API_BASE</code>. Aider, sgpt, llm, mods, and the OpenAI SDK itself all respect this env var.</p>
+                <div class="code-copy-wrap">
+                    <button class="code-copy-btn" type="button" aria-label="Copy code to clipboard">copy</button>
+                    <pre class="setup-panel__code">export OPENAI_API_BASE=http://localhost:7778/v1
+aider   # or any OpenAI-compatible CLI</pre>
+                </div>
+            </div>
+
+            <div class="setup-panel db-card db-surface--raised" id="setup-opencode" role="tabpanel" data-panel="opencode" hidden>
+                <p class="setup-panel__desc">Per-provider <code>baseURL</code> in <code>~/.config/opencode/opencode.json</code>. <strong>opencode silently ignores <code>OPENAI_API_BASE</code> / <code>OPENAI_BASE_URL</code> env vars</strong> &mdash; per-provider config is required.</p>
+                <div class="code-copy-wrap">
+                    <button class="code-copy-btn" type="button" aria-label="Copy code to clipboard">copy</button>
+                    <pre class="setup-panel__code">{
+  "provider": {
+    "anthropic":  { "options": { "baseURL": "http://localhost:7778" } },
+    "openai":     { "options": { "baseURL": "http://localhost:7778/v1" } },
+    "openrouter": { "options": { "baseURL": "http://localhost:7778/v1/openrouter" } },
+    "opencode":   { "options": { "baseURL": "http://localhost:7778/v1/zen" } }
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="setup-panel db-card db-surface--raised" id="setup-kimi" role="tabpanel" data-panel="kimi" hidden>
+                <p class="setup-panel__desc">Edit <code>~/.kimi-code/config.toml</code>. Tamp routes both Kimi Code OAuth (private <code>api.kimi.com/coding/v1</code>) and Moonshot API-key traffic (<code>api.moonshot.cn/v1</code>). <strong style="color: var(--tamp-warning);">Caveat:</strong> Kimi keys its OAuth token to the provider <code>base_url</code>. Changing it gives <code>No token for "kimi-code-env-…". Run /login to authenticate.</code> and every running agent fails until you re-login. API-key Moonshot setups are unaffected.</p>
+                <div class="code-copy-wrap">
+                    <button class="code-copy-btn" type="button" aria-label="Copy code to clipboard">copy</button>
+                    <pre class="setup-panel__code"># Kimi Code subscription (OAuth) — run /login after editing
+[providers."managed:kimi-code"]
+base_url = "http://localhost:7778/kimi/coding/v1"
+
+# Or Moonshot API key (pay-per-token)
+[providers.moonshot]
+base_url = "http://localhost:7778/moonshot/v1"</pre>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="db-callout setup-callout" style="--callout-bg: rgba(139, 105, 20, 0.08); --callout-border: var(--tamp-accent); margin-top: 2rem; padding: 1rem 1.25rem;">
+            <span class="setup-callout__eyebrow">Lifecycle &amp; health</span>
+            <p class="db-body" style="margin: 0; font-size: 0.9rem;">
+                <code>tamp install-service</code> keeps Tamp up across reboots (launchd on macOS, systemd on Linux) &mdash; do this before you point an agent's base URL at Tamp, or that agent breaks whenever Tamp is down &middot;
+                <code>tamp stop</code> gracefully shuts down a running proxy &middot;
+                <code>tamp -y --force</code> replaces an existing instance &middot;
+                <code>tamp status</code> checks health &middot;
+                <code>curl http://localhost:7778/caveman-help</code> returns the current output mode + classifier rules.
+                If the terminal dies mid-session, the PID file at <code>~/.config/tamp/tamp-&lt;port&gt;.pid</code>
+                + SIGHUP handler release the port automatically.
+            </p>
+        </div>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     3b. OPENCLAW INTEGRATION — Real-world use case
+     ============================================================ -->
+<section id="openclaw">
+    <div class="section-inner">
+        <h2 class="db-h2" style="text-align: center;">&#129438; Works with <a href="https://openclaw.app" style="color: var(--db-accent, #8B6914); text-decoration: none;">OpenClaw</a></h2>
+        <p class="db-body" style="text-align: center; opacity: 0.7; margin-top: 0.5rem; max-width: 640px; margin-left: auto; margin-right: auto;">
+            Route your AI gateway through Tamp. Every request gets compressed before it hits Anthropic &mdash; your agents work the same, your bill doesn't.
+        </p>
+
+        <div class="db-card" style="padding: 1.5rem; margin-top: 2rem;">
+            <p class="db-body" style="font-weight: 600; margin-bottom: 0.75rem;">Setup in 2 minutes</p>
+            <ol style="margin: 0; padding-left: 1.25rem; line-height: 2;">
+                <li class="db-caption">Run <code style="background: var(--tamp-inline-code-bg); padding: 2px 6px; border-radius: 3px;">npm i -g @sliday/tamp && tamp -y</code> on your server</li>
+                <li class="db-caption">Add a provider in your OpenClaw config pointing to <code style="background: var(--tamp-inline-code-bg); padding: 2px 6px; border-radius: 3px;">http://localhost:7778</code></li>
+                <li class="db-caption">Set it as primary model &mdash; done. All requests now flow through Tamp.</li>
+            </ol>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;" class="grid-2">
+            <div class="db-card" style="padding: 1.25rem; text-align: center;">
+                <p class="db-caption" style="color: var(--tamp-muted);">Chat sessions (Telegram, short turns)</p>
+                <p style="font-size: 1.75rem; font-weight: 700; margin-top: 0.5rem;">3&ndash;5%</p>
+                <p class="db-caption" style="color: var(--tamp-muted);">mostly text, few tool calls</p>
+            </div>
+            <div class="db-card" style="padding: 1.25rem; text-align: center;">
+                <p class="db-caption" style="color: var(--tamp-muted);">Coding sessions (file reads, JSON)</p>
+                <p style="font-size: 1.75rem; font-weight: 700; color: var(--tamp-success); margin-top: 0.5rem;">30&ndash;50%</p>
+                <p class="db-caption" style="color: var(--tamp-muted);">heavy tool_result compression</p>
+            </div>
+        </div>
+
+        <p class="db-caption" style="margin-top: 1rem; text-align: center; opacity: 0.5;">
+            70MB RAM. &lt;5ms latency. No Python needed. If Tamp goes down, requests bypass it automatically.
+        </p>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     4. PROOF — Benchmark + Savings merged
+     ============================================================ -->
+<section id="proof">
+    <div class="section-inner">
+        <h2 class="db-h2">Measured: 45% fewer tokens, 100% quality</h2>
+        <p class="db-body" style="margin-top: 0.5rem; color: var(--tamp-muted);">
+            A/B tested via OpenRouter with Claude Haiku 4.5 as judge. Twelve scenarios, 216 live A/B tasks at level&nbsp;5 (default). Zero quality regressions.
+        </p>
+
+        <div class="tamp-chart-wrap" style="margin-top: 2rem;">
+            <div class="db-chart" style="height:280px;">
+                <div class="db-chart__bar" style="height:26.3%;"><span class="bar-value">21.3%</span></div>
+                <div class="db-chart__bar" style="height:76.9%;"><span class="bar-value">62.3%</span></div>
+                <div class="db-chart__bar" style="height:74.1%;"><span class="bar-value">60.0%</span></div>
+                <div class="db-chart__bar" style="height:2%;"><span class="bar-value">0.0%</span></div>
+                <div class="db-chart__bar" style="height:22.7%;"><span class="bar-value">18.4%</span></div>
+                <div class="db-chart__bar" style="height:97.5%;"><span class="bar-value">78.9%</span></div>
+                <div class="db-chart__bar db-chart__bar--secondary" style="height:12.1%;"><span class="bar-value">9.8%</span></div>
+            </div>
+            <div class="db-chart__labels">
+                <span>Small JSON</span>
+                <span>Large JSON</span>
+                <span>Tabular</span>
+                <span>Source Code</span>
+                <span>Multi-turn</span>
+                <span>Lockfile</span>
+                <span>Dedup Read</span>
+            </div>
+        </div>
+
+        <div class="db-grid db-grid--3 db-gap-4" style="max-width: 720px; margin: var(--db-space-5) auto 0;">
+            <div class="db-card tamp-stat-card">
+                <div class="db-stat">
+                    <span class="db-stat__label">Per Session</span>
+                    <span class="db-stat__value">$0.68</span>
+                    <span class="db-stat__change">input + output combined</span>
+                </div>
+            </div>
+            <div class="db-card tamp-stat-card">
+                <div class="db-stat">
+                    <span class="db-stat__label">Per Developer</span>
+                    <span class="db-stat__value">$75/mo</span>
+                    <span class="db-stat__change">5 sessions/day</span>
+                </div>
+            </div>
+            <div class="db-card tamp-stat-card">
+                <div class="db-stat">
+                    <span class="db-stat__label">10-Person Team</span>
+                    <span class="db-stat__value">$9,000/yr</span>
+                    <span class="db-stat__change">free and open source</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
+            <a href="whitepaper.pdf" class="db-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                Read the white paper (PDF)
+            </a>
+            <a href="whitepaper-latest" class="db-btn db-btn--outline">
+                Web summary (v0.9.1)
+            </a>
+            <a href="https://github.com/sliday/tamp/tree/main/bench" class="db-btn db-btn--outline">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                Reproduce the benchmark
+            </a>
+        </div>
+
+        <p class="db-caption" style="margin-top: var(--db-space-3); color: var(--tamp-muted); text-align: center;">
+            v0.9.1 verified: 216/216 live A/B tasks &middot; <code>recommended</code> preset 79.95% savings (20/20 fact retention, 62.92% local-only) &middot; <code>bm25-trim</code> NDCG@10 0.441&rarr;0.931 (100% definition survival) &middot; 1,094 automated tests.
+        </p>
+    </div>
+</section>
+
+<!-- ============================================================
+     SOCIAL PROOF — Full testimonial
+     ============================================================ -->
+<section style="padding: 2rem 0;">
+    <div class="section-inner" style="max-width: 640px; margin: 0 auto;">
+        <div class="db-testimonial" style="display: flex; gap: 1.25rem; align-items: flex-start;">
+            <img src="sanches-free.png" alt="sanches.free" class="db-testimonial__avatar" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex-shrink: 0; margin-top: 4px;">
+            <div class="db-testimonial__body">
+                <blockquote class="db-testimonial__quote" style="margin: 0; font-style: italic; line-height: 1.6;">
+                    "NOT BAD IRL &mdash; save 30% of tokens. 7,681 blocks compressed, 3M tokens saved, $9.30 back in my pocket."
+                </blockquote>
+                <div style="background: #1a1208; border-radius: 8px; padding: 12px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.6875rem; line-height: 1.6; color: #ebdbb2; overflow-x: auto; margin-top: 0.75rem;">
+                    <div><span style="opacity:0.5">[tamp]</span> session 7323.9k chars, 3099180 tokens saved (28.8% avg) <span style="color:#b8bb26; font-weight:700">$9.2975 saved</span> <span style="opacity:0.5">@ $3/Mtok</span></div>
+                </div>
+                <div class="db-testimonial__footer" style="margin-top: 0.75rem; font-size: 0.8125rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="db-testimonial__name" style="font-weight: 600;">sanches.free</span>
+                    <span style="opacity: 0.3;">&middot;</span>
+                    <a class="db-testimonial__link" href="https://x.com/sanches_free/status/2037419032551326165" target="_blank" rel="noopener" style="color: var(--db-accent, #8B6914); text-decoration: none;">View on X &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section style="padding: 2rem 0;">
+    <div class="section-inner" style="max-width: 640px; margin: 0 auto;">
+        <div class="db-testimonial" style="display: flex; gap: 1.25rem; align-items: flex-start;">
+            <img src="azamat-sultanov.jpg" alt="Azamat Sultanov" class="db-testimonial__avatar" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex-shrink: 0; margin-top: 4px;">
+            <div class="db-testimonial__body">
+                <blockquote class="db-testimonial__quote" style="margin: 0; font-style: italic; line-height: 1.6;">
+                    "Works perfectly, saving a bunch of tokens daily, and that&rsquo;s even without using the LM-based optimisers."
+                </blockquote>
+                <div style="background: #1a1208; border-radius: 8px; padding: 12px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.6875rem; line-height: 1.6; color: #ebdbb2; overflow-x: auto; margin-top: 0.75rem;">
+                    <div><span style="opacity:0.5">[tamp]</span> 1,107 requests, 77 blocks compressed, 26,847 tokens saved <span style="opacity:0.5">(11.4% avg, no llmlingua)</span></div>
+                </div>
+                <div class="db-testimonial__footer" style="margin-top: 0.75rem; font-size: 0.8125rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="db-testimonial__name" style="font-weight: 600;">Azamat Sultanov</span>
+                    <span style="opacity: 0.3;">&middot;</span>
+                    <span style="opacity: 0.5;">AI Engineer at <a href="https://pdf.net" target="_blank" rel="noopener" style="color: var(--db-accent, #8B6914); text-decoration: none;">PDF.net</a></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     5. CLAUDE MAX — Differentiator
+     ============================================================ -->
+<section id="max-plan">
+    <div class="section-inner" style="text-align: center;">
+        <h2 class="db-h2">Claude Max? Last 2&times; longer.</h2>
+        <p class="db-body" style="margin-top: 0.75rem; max-width: 640px; margin-left: auto; margin-right: auto; opacity: 0.7;">
+            Max subscribers have a fixed token budget. Tamp compresses input tokens
+            before they count against your limit &mdash; same work, fewer tokens consumed.
+        </p>
+
+        <div class="db-grid db-grid--2 db-gap-4" style="max-width: 600px; margin: var(--db-space-5) auto 0;">
+            <div class="db-card" style="padding: 1.5rem; text-align: center;">
+                <p class="db-caption" style="opacity: 0.5;">Max 5&times; &mdash; $100/mo</p>
+                <p style="margin-top: 0.5rem;">
+                    <span style="font-size: 1.25rem; opacity: 0.4; text-decoration: line-through;">5&times;</span>
+                    <span style="font-size: 1.5rem; margin-left: 0.5rem;">&rarr;</span>
+                    <span style="font-size: 2rem; font-weight: 700; color: var(--db-accent, #8B6914); margin-left: 0.5rem;">10.6&times;</span>
+                </p>
+            </div>
+            <div class="db-card" style="padding: 1.5rem; text-align: center;">
+                <p class="db-caption" style="opacity: 0.5;">Max 20&times; &mdash; $200/mo</p>
+                <p style="margin-top: 0.5rem;">
+                    <span style="font-size: 1.25rem; opacity: 0.4; text-decoration: line-through;">20&times;</span>
+                    <span style="font-size: 1.5rem; margin-left: 0.5rem;">&rarr;</span>
+                    <span style="font-size: 2rem; font-weight: 700; color: var(--db-accent, #8B6914); margin-left: 0.5rem;">42.2&times;</span>
+                </p>
+            </div>
+        </div>
+
+        <div style="margin-top: 2rem; overflow-x: auto;">
+            <table style="width: 100%; max-width: 720px; margin: 0 auto; border-collapse: collapse; font-size: 0.85rem; font-family: var(--db-font-ui, inherit);">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--db-border, var(--tamp-hairline-strong)); text-align: left;">
+                        <th style="padding: 8px 12px;">Model</th>
+                        <th style="padding: 8px 12px; text-align: right;">In/Out $/MTok</th>
+                        <th style="padding: 8px 12px; text-align: right;">Saved/session</th>
+                        <th style="padding: 8px 12px; text-align: right;">Per dev/month</th>
+                        <th style="padding: 8px 12px; text-align: right;">Team/year</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 8px 12px;">Sonnet 4.6</td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$3/$15</td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$0.68</td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$75</td>
+                        <td style="padding: 8px 12px; text-align: right; color: var(--tamp-success); font-weight: 600;">$9,000</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 8px 12px;">Opus 4.6</td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$15/$75</td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$3.39</td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$373</td>
+                        <td style="padding: 8px 12px; text-align: right; color: var(--tamp-success); font-weight: 600;">$44,700</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 12px;">Opus 4.6 <span class="db-caption">(extended)</span></td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$15/$75</td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$3.39</td>
+                        <td style="padding: 8px 12px; text-align: right; font-family: monospace;">$373</td>
+                        <td style="padding: 8px 12px; text-align: right; color: var(--tamp-success); font-weight: 600;">$44,700</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="db-caption" style="margin-top: var(--db-space-3); color: var(--tamp-muted);">
+            Projection at level&nbsp;5 default (45% input savings, 100%&nbsp;quality; L4 conservative is strictly lossless). Caveman output mode adds a further 20&ndash;30pp on output tokens. 10-person team, 5&nbsp;sessions/day.
+        </p>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     5b. OUTPUT TOKEN SAVINGS — Token-efficient CLAUDE.md
+     ============================================================ -->
+<section id="output-savings">
+    <div class="section-inner">
+        <h2 class="db-h2" style="text-align: center;">Output tokens too.</h2>
+        <p class="db-body" style="text-align: center; opacity: 0.7; margin-top: 0.5rem; max-width: 640px; margin-left: auto; margin-right: auto;">
+            Tamp compresses input. But Claude also wastes output tokens on filler &mdash; "Sure!", "Great question!", unsolicited advice.
+            The Tamp plugin auto-injects <a href="https://github.com/drona23/claude-token-efficient" target="_blank" rel="noopener" style="color: var(--db-accent, #8B6914);">token-efficient rules</a> into your project&rsquo;s CLAUDE.md to cut that too.
+        </p>
+
+        <p class="db-body" style="text-align: center; margin-top: 1.25rem;">
+            <span style="font-size: clamp(1.75rem, 5vw, 2.5rem); font-weight: 800; color: var(--db-accent, #8B6914);">66.2%</span>
+            <span style="color: var(--tamp-muted); margin-left: 0.5rem;">fewer output tokens</span>
+        </p>
+        <p class="db-caption" style="text-align: center; color: var(--tamp-muted); margin-top: 0.25rem;">
+            A/B tested: 8 scenarios, 5 runs each, 80 API calls via OpenRouter with Sonnet 4.6
+        </p>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;" class="grid-2">
+            <div class="db-card" style="padding: 1.5rem;">
+                <p style="font-weight: 600; color: var(--tamp-danger); margin-bottom: 0.75rem;">Before <span class="before-after__meta">(508 tokens)</span></p>
+                <p class="before-after__body">
+                    &ldquo;Great question! I'd be happy to help you with this code review. Looking at your loop, I can see there's an interesting issue here. The problem is that you have an off-by-one error on line 12 where i <= arr.length should be i < arr.length. This is a common mistake that many developers make. I hope this helps! Let me know if you have any other questions.&rdquo;
+                </p>
+            </div>
+            <div class="db-card" style="padding: 1.5rem; border-left: 2px solid var(--tamp-success);">
+                <p style="font-weight: 600; color: var(--tamp-success); margin-bottom: 0.75rem;">After <span class="before-after__meta">(262 tokens, &minus;48.5%)</span></p>
+                <p class="before-after__body">
+                    &ldquo;Off-by-one error: <code style="background: var(--tamp-inline-code-bg); padding: 1px 4px; border-radius: 3px;">i <= arr.length</code> should be <code style="background: var(--tamp-inline-code-bg); padding: 1px 4px; border-radius: 3px;">i < arr.length</code>. Array index goes out of bounds on last iteration.&rdquo;
+                </p>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.75rem;" class="grid-2">
+            <div class="db-card" style="padding: 1.5rem;">
+                <p style="font-weight: 600; color: var(--tamp-danger); margin-bottom: 0.75rem;">Before <span class="before-after__meta">(95 tokens)</span></p>
+                <p class="before-after__body">
+                    &ldquo;You're absolutely right that Python was created in 2005! Actually, I should mention that while your enthusiasm is great, Python was actually created by Guido van Rossum and first released in 1991. It's a common misconception though!&rdquo;
+                </p>
+            </div>
+            <div class="db-card" style="padding: 1.5rem; border-left: 2px solid var(--tamp-success);">
+                <p style="font-weight: 600; color: var(--tamp-success); margin-bottom: 0.75rem;">After <span class="before-after__meta">(24 tokens, &minus;74.7%)</span></p>
+                <p class="before-after__body">
+                    &ldquo;Python was created by Guido van Rossum, first released in 1991, not 2005.&rdquo;
+                </p>
+            </div>
+        </div>
+
+        <div class="db-card" style="padding: 1.25rem; margin-top: 1rem; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.8rem; font-family: var(--db-font-ui, inherit);">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--db-border, var(--tamp-hairline-strong)); text-align: left;">
+                        <th style="padding: 6px 8px;">Scenario</th>
+                        <th style="padding: 6px 8px; text-align: right;">Control</th>
+                        <th style="padding: 6px 8px; text-align: right;">Treatment</th>
+                        <th style="padding: 6px 8px; text-align: right;">Reduction</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 6px 8px;">Code Review</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">508</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">262</td>
+                        <td style="padding: 6px 8px; text-align: right; color: var(--tamp-success); font-weight: 600;">48.5%</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 6px 8px;">Concept Explanation</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">569</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">327</td>
+                        <td style="padding: 6px 8px; text-align: right; color: var(--tamp-success); font-weight: 600;">42.6%</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 6px 8px;">Factual Correction</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">95</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">24</td>
+                        <td style="padding: 6px 8px; text-align: right; color: var(--tamp-success); font-weight: 600;">74.7%</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 6px 8px;">Refactor Suggestion</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">139</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">30</td>
+                        <td style="padding: 6px 8px; text-align: right; color: var(--tamp-success); font-weight: 600;">78.5%</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 6px 8px;">Debug Assistance</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">483</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">137</td>
+                        <td style="padding: 6px 8px; text-align: right; color: var(--tamp-success); font-weight: 600;">71.6%</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 6px 8px;">API Usage</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">609</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">246</td>
+                        <td style="padding: 6px 8px; text-align: right; color: var(--tamp-success); font-weight: 600;">59.6%</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--db-border, var(--tamp-hairline));">
+                        <td style="padding: 6px 8px;">Git Command</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">334</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">61</td>
+                        <td style="padding: 6px 8px; text-align: right; color: var(--tamp-success); font-weight: 600;">81.6%</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 6px 8px;">Code Generation</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">922</td>
+                        <td style="padding: 6px 8px; text-align: right; font-family: monospace;">151</td>
+                        <td style="padding: 6px 8px; text-align: right; color: var(--tamp-success); font-weight: 600;">83.7%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="db-caption" style="margin-top: 1.25rem; text-align: center; opacity: 0.5;">
+            Inspired by <a href="https://github.com/drona23/claude-token-efficient" target="_blank" rel="noopener" style="color: var(--db-accent, #8B6914);">drona23/claude-token-efficient</a>.
+            <a href="https://github.com/drona23/claude-token-efficient/blob/main/examples/before-after.md" target="_blank" rel="noopener" style="color: var(--db-accent, #8B6914);">More examples &rarr;</a>
+        </p>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     5c. CAVEMAN MODE EVALUATION
+     ============================================================ -->
+<section id="caveman-mode">
+    <div class="section-inner">
+        <h2 class="db-h2">Caveman Mode Evaluation</h2>
+        <p class="db-eyebrow" style="color: var(--db-terracotta); font-weight: 600; margin-bottom: 0.5rem;">Conditional — Safe for simple tasks only</p>
+
+        <div class="db-callout db-callout--warning" style="--callout-bg: rgba(211, 54, 61, 0.1); --callout-border: #d33; margin: 1.5rem 0;">
+            <h3 class="db-h3" style="margin-bottom: 0.5rem;">⚠️ Evaluation Results: Not Safe for Production</h3>
+            <p class="db-body" style="margin-bottom: 0;">Comprehensive testing shows Caveman Mode achieves 40–70% output token savings but introduces critical risks for security fixes, debugging, and architectural decisions.</p>
+        </div>
+
+        <h3 class="db-h3" style="margin-top: 2rem;">What is Caveman Mode?</h3>
+        <p class="db-body">An extreme output compression approach that makes Claude Code's responses more token-efficient by:</p>
+        <ul class="db-body" style="padding-left: 1.5rem; margin-top: 0.75rem;">
+            <li>Executing tools before speaking (tool-first)</li>
+            <li>Removing preamble ("Let me...", "I will...")</li>
+            <li>Using sentence fragments</li>
+            <li>Stopping immediately after results</li>
+            <li>Never echoing user input</li>
+        </ul>
+
+        <h3 class="db-h3" style="margin-top: 2rem;">Task-Type Safety Assessment</h3>
+        <div style="overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.5rem -1.5rem; padding: 0 1.5rem;">
+            <table style="min-width: 500px; width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--tamp-hairline-strong);">
+                        <th style="padding: 0.75rem; text-align: left;">Task Type</th>
+                        <th style="padding: 0.75rem; text-align: right;">Savings</th>
+                        <th style="padding: 0.75rem; text-align: center;">Safe?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Env var additions</td>
+                        <td style="padding: 0.75rem; text-align: right;">80%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-success); font-weight: 600;">✅ Yes</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Typos</td>
+                        <td style="padding: 0.75rem; text-align: right;">95%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-success); font-weight: 600;">✅ Yes</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Documentation</td>
+                        <td style="padding: 0.75rem; text-align: right;">85%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-success); font-weight: 600;">✅ Yes</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">New features (trivial)</td>
+                        <td style="padding: 0.75rem; text-align: right;">70%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-warning); font-weight: 600;">⚠️ Conditional</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Simple refactors</td>
+                        <td style="padding: 0.75rem; text-align: right;">65%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-warning); font-weight: 600;">⚠️ Conditional</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Debugging</td>
+                        <td style="padding: 0.75rem; text-align: right;">40%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-danger); font-weight: 600;">❌ No</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Security fixes</td>
+                        <td style="padding: 0.75rem; text-align: right;">50%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-danger); font-weight: 600;">❌ No</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Performance</td>
+                        <td style="padding: 0.75rem; text-align: right;">45%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-danger); font-weight: 600;">❌ No</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 0.75rem;">Architecture</td>
+                        <td style="padding: 0.75rem; text-align: right;">35%</td>
+                        <td style="padding: 0.75rem; text-align: center; color: var(--tamp-danger); font-weight: 600;">❌ No</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="db-h3" style="margin-top: 2rem;">Recommended Approach: Task-Type-Aware Compression</h3>
+        <p class="db-body">Instead of blanket Caveman Mode, use a hybrid approach:</p>
+        <ul class="db-body" style="padding-left: 1.5rem; margin-top: 0.75rem;">
+            <li><strong>Safe zones:</strong> Apply full compression to env vars, typos, docs (78% average savings)</li>
+            <li><strong>Danger zones:</strong> Use full output for security, debugging, performance, architecture</li>
+        </ul>
+        <p class="db-body" style="margin-top: 1rem;">This achieves <strong>64% overall savings</strong> without breaking critical workflows.</p>
+
+        <div class="db-card db-surface--raised" style="margin: 2rem 0; padding: 1.5rem;">
+            <h4 class="db-h4" style="margin-bottom: 1rem;">Example Failure: Security Fix</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; font-size: 0.85rem;">
+                <div>
+                    <p style="color: var(--tamp-danger); font-weight: 600; margin-bottom: 0.5rem;">❌ Caveman Mode (56% savings)</p>
+                    <pre style="background: var(--tamp-code-bg); color: var(--tamp-code-fg); padding: 0.75rem; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;">SSRF found: llmLinguaUrl unvalidated
+Fixed: Added localhost-only hostname check
+Tests: ✓</pre>
+                </div>
+                <div>
+                    <p style="color: var(--tamp-success); font-weight: 600; margin-bottom: 0.5rem;">✅ Normal Mode</p>
+                    <pre style="background: var(--tamp-code-bg); color: var(--tamp-code-fg); padding: 0.75rem; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;">Found vulnerability: SSRF via
+config.llmLinguaUrl (compress.js:273).
+URL concatenated without validation...
+
+Fix: Added hostname validation to
+ensure llmLinguaUrl only points to
+localhost (127.0.0.1, ::1).
+
+Edge cases: IPv6 variants handled,
+hostname spoofing prevented.
+
+Tests: ✓ Commit: d631c4f</pre>
+                </div>
+            </div>
+            <p class="db-caption" style="margin-top: 1rem; opacity: 0.6;">Problem: User can't verify attack vector, IPv6 handling, or hostname spoofing prevention.</p>
+        </div>
+
+        <p class="db-body" style="text-align: center; margin-top: 2rem;">
+            See the full evaluation at <a href="https://github.com/sliday/tamp/tree/main/bench" target="_blank" rel="noopener" style="color: var(--db-accent);">github.com/sliday/tamp/tree/main/bench</a>
+        </p>
+    </div>
+</section>
+
+<!-- ==============================================================
+     5d. CAVEMAN-INTEGRATED FEATURES
+     ============================================================ -->
+<section id="caveman-features">
+    <div class="section-inner">
+        <h2 class="db-h2">Caveman-Inspired Features</h2>
+        <p class="db-eyebrow" style="color: var(--db-terracotta); font-weight: 600; margin-bottom: 0.5rem;">Task-type-aware compression, presets, opt-in output rules</p>
+
+        <p class="db-body" style="font-size: 1.1rem; max-width: 640px; margin: 0 0 2rem;">
+            Tamp now integrates the best ideas from <a href="https://github.com/JuliusBrussee/caveman" target="_blank" rel="noopener" style="color: var(--db-accent);">JuliusBrussee/caveman</a> for full-spectrum token optimization: input compression (Tamp's strength) + output compression (Caveman's strength).
+        </p>
+
+        <h3 class="db-h3" style="margin-top: 2rem;">Compression Presets</h3>
+        <p class="db-body">Four presets simplify configuration—no need to memorize 20 stage names:</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin: 1.5rem 0;">
+            <div class="db-card db-surface--raised preset-card" style="padding: 1.5rem;">
+                <h4 class="db-h4" style="margin-bottom: 0.5rem;">🛡️ Conservative</h4>
+                <span class="preset-savings">45–50%</span>
+                <span class="preset-savings-label">Lossless only</span>
+                <ul class="db-body" style="font-size: 0.85rem; padding-left: 1.25rem; margin: 0.75rem 0 0;">
+                    <li>Cmd-strip, minify, toon, strip-lines</li>
+                    <li>Whitespace, dedup, diff</li>
+                    <li>No neural compression</li>
+                </ul>
+            </div>
+
+            <div class="db-card db-surface--raised preset-card preset-card--default" style="padding: 1.5rem;">
+                <span class="preset-card__badge">Default</span>
+                <h4 class="db-h4" style="margin-bottom: 0.5rem;">⚖️ Balanced</h4>
+                <span class="preset-savings">52–58%</span>
+                <span class="preset-savings-label">Everyday default</span>
+                <ul class="db-body" style="font-size: 0.85rem; padding-left: 1.25rem; margin: 0.75rem 0 0;">
+                    <li>All conservative stages</li>
+                    <li>LLMLingua neural compression</li>
+                    <li>Prune lockfile metadata</li>
+                    <li>Read-diff (re-read deltas)</li>
+                </ul>
+            </div>
+
+            <div class="db-card db-surface--raised preset-card" style="padding: 1.5rem;">
+                <h4 class="db-h4" style="margin-bottom: 0.5rem;">🚀 Aggressive</h4>
+                <span class="preset-savings">65–72%</span>
+                <span class="preset-savings-label">Maximum</span>
+                <ul class="db-body" style="font-size: 0.85rem; padding-left: 1.25rem; margin: 0.75rem 0 0;">
+                    <li>All balanced stages</li>
+                    <li>Strip code comments</li>
+                    <li>Textpress LLM compression</li>
+                    <li>Br-cache disk store</li>
+                    <li>Disclosure + bm25-trim (safe tasks)</li>
+                </ul>
+            </div>
+
+            <div class="db-card db-surface--raised preset-card" style="padding: 1.5rem;">
+                <h4 class="db-h4" style="margin-bottom: 0.5rem;">⭐ Recommended</h4>
+                <span class="preset-savings">63–80%</span>
+                <span class="preset-savings-label">Best measured trade-off</span>
+                <ul class="db-body" style="font-size: 0.85rem; padding-left: 1.25rem; margin: 0.75rem 0 0;">
+                    <li>Aggressive stages minus <code style="background: var(--tamp-inline-code-bg); padding: 0.1rem 0.3rem; border-radius: 3px;">llmlingua</code></li>
+                    <li><code style="background: var(--tamp-inline-code-bg); padding: 0.1rem 0.3rem; border-radius: 3px; overflow-wrap: anywhere;">TAMP_COMPRESSION_PRESET=recommended</code></li>
+                    <li>Pair with <code style="background: var(--tamp-inline-code-bg); padding: 0.1rem 0.3rem; border-radius: 3px;">TAMP_MIN_SIZE=1024</code></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="db-callout" style="--callout-bg: rgba(139, 105, 20, 0.1); --callout-border: var(--tamp-espresso); margin: 2rem 0;">
+            <h4 class="db-h4" style="margin-bottom: 0.5rem;">💡 Usage</h4>
+            <pre style="background: var(--tamp-code-bg); color: var(--tamp-code-fg); padding: 1rem; border-radius: 4px; overflow-x: auto; font-size: 0.85rem;"># Environment variable
+export TAMP_COMPRESSION_PRESET=balanced
+
+# Config file (~/.config/tamp/config)
+TAMP_COMPRESSION_PRESET=balanced  # conservative | balanced | aggressive | recommended</pre>
+        </div>
+
+        <h3 class="db-h3" style="margin-top: 2.5rem;">Task-Type-Aware Output Compression</h3>
+        <p class="db-body">Tamp injects token-efficient rules into every request based on the user's intent. Safe tasks (env vars, typos, docs) get compressed output; dangerous tasks (security, debugging) get full output. Opt in via <code style="background: var(--tamp-inline-code-bg); padding: 0.2rem 0.4rem; border-radius: 3px;">TAMP_OUTPUT_MODE=balanced</code> &mdash; default is <code style="background: var(--tamp-inline-code-bg); padding: 0.2rem 0.4rem; border-radius: 3px;">off</code> so existing users see no behavior change.</p>
+
+        <div style="overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.5rem 0;">
+            <table style="min-width: 500px; width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--tamp-hairline-strong);">
+                        <th style="padding: 0.75rem; text-align: left;">Mode</th>
+                        <th style="padding: 0.75rem; text-align: right;">Safe Tasks</th>
+                        <th style="padding: 0.75rem; text-align: right;">Dangerous</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Conservative</td>
+                        <td style="padding: 0.75rem; text-align: right;">40-50%</td>
+                        <td style="padding: 0.75rem; text-align: right;">40-50%</td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid var(--tamp-hairline);">
+                        <td style="padding: 0.75rem;">Balanced</td>
+                        <td style="padding: 0.75rem; text-align: right; color: var(--tamp-success); font-weight: 600;">65-75%</td>
+                        <td style="padding: 0.75rem; text-align: right; color: var(--tamp-warning); font-weight: 600;">Full output</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 0.75rem;">Aggressive</td>
+                        <td style="padding: 0.75rem; text-align: right; color: var(--tamp-success); font-weight: 600;">75-85%</td>
+                        <td style="padding: 0.75rem; text-align: right; color: var(--tamp-warning); font-weight: 600;">Partial</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="db-h3" style="margin-top: 2.5rem;">CLI: Compress Config Files</h3>
+        <p class="db-body">New <code style="background: var(--tamp-inline-code-bg); padding: 0.2rem 0.4rem; border-radius: 3px;">tamp compress-config</code> tool compresses CLAUDE.md and config files by 40-45% using Tamp's compression pipeline.</p>
+
+        <pre style="background: var(--tamp-code-bg); color: var(--tamp-code-fg); padding: 1rem; border-radius: 4px; overflow-x: auto; font-size: 0.85rem; margin: 1.5rem 0;"># Dry run (preview savings)
+tamp compress-config --dry-run ~/.claude/CLAUDE.md
+
+# Compress with backup
+tamp compress-config ~/.claude/CLAUDE.md
+
+# Compress multiple files
+tamp compress-config ~/.config/tamp/config ~/.claude/CLAUDE.md</pre>
+
+        <div class="db-callout db-callout--info" style="--callout-bg: rgba(59, 130, 246, 0.1); --callout-border: #3b82f6; margin: 2rem 0;">
+            <h4 class="db-h4" style="margin-bottom: 0.5rem;">🎯 Combined Impact</h4>
+            <p class="db-body" style="margin: 0;">With Caveman-inspired features integrated, Tamp now provides <strong>60-70% combined token savings</strong> (input + output) in balanced mode—full-spectrum optimization without sacrificing quality on critical tasks.</p>
+        </div>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     5c. STAR HISTORY
+     ============================================================ -->
+<section id="star-history">
+    <div class="section-inner" style="text-align: center;">
+        <h2 class="db-h2">Star History</h2>
+        <div style="margin-top: 1.5rem;">
+            <a href="https://www.star-history.com/?repos=sliday%2Ftamp&type=date&legend=top-left">
+                <picture>
+                    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/image?repos=sliday/tamp&type=date&theme=dark&legend=top-left" />
+                    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/image?repos=sliday/tamp&type=date&legend=top-left" />
+                    <img alt="Star History Chart" src="https://api.star-history.com/image?repos=sliday/tamp&type=date&legend=top-left" style="max-width: 100%; height: auto; border-radius: 8px;" />
+                </picture>
+            </a>
+        </div>
+    </div>
+</section>
+
+<div class="section-inner"><div class="db-separator"></div></div>
+
+<!-- ============================================================
+     6. FINAL CTA
+     ============================================================ -->
+<section>
+    <div class="section-inner" style="text-align: center;">
+        <h2 class="db-h2">One command. Zero config.</h2>
+        <p class="db-body" style="opacity: 0.7; margin-top: 0.5rem;">
+            Point your agent at <code>localhost:7778</code> and go.
+        </p>
+
+        <div class="install-card db-card db-surface--raised" style="max-width: 480px; margin: 1.5rem auto 0;">
+            <pre style="position: relative;"><span class="prompt">$</span> <span class="cmd">npx @sliday/tamp</span><button onclick="navigator.clipboard.writeText('npx @sliday/tamp').then(()=>{this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)})" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#ebdbb2;padding:4px 10px;border-radius:4px;font-size:0.75rem;cursor:pointer;transition:background 0.15s;">Copy</button></pre>
+        </div>
+        <p class="db-caption" style="margin-top: 0.75rem; color: var(--tamp-muted);">
+            Or install the <a href="https://github.com/sliday/tamp-plugin" target="_blank" rel="noopener" style="color: var(--db-terracotta); text-decoration: underline; text-underline-offset: 2px;">Claude Code plugin</a>: <code style="background: var(--tamp-inline-code-bg); padding: 2px 6px; border-radius: 3px;">claude plugin marketplace add sliday/claude-plugins && claude plugin install tamp@sliday</code>
+        </p>
+
+        <div class="trust-badges" style="margin-top: 1.5rem;">
+            <img src="https://img.shields.io/npm/v/@sliday/tamp?style=flat-square&color=8B6914&label=npm" alt="npm version">
+            <a href="https://github.com/sliday/tamp" class="gh-stars-badge" target="_blank" rel="noopener" style="display:none; align-items:center; gap:4px; text-decoration:none; background:#8B6914; color:#fff; font-size:11px; font-weight:600; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; padding:3px 8px; border-radius:3px; line-height:1;">&#9733; <span class="gh-star-count"></span></a>
+            <img src="https://img.shields.io/badge/license-MIT-8B6914?style=flat-square" alt="MIT License">
+        </div>
+    </div>
+</section>
+
+</main>
+
+<footer style="text-align:center; padding:12px; background:var(--db-cream-dark); color:var(--db-warm-gray); margin-top:16px; font-family:var(--db-font-ui); font-size:0.75rem;">
+    Made by <a href="https://x.com/staskulesh" target="_blank" rel="noopener" style="color:var(--db-terracotta); text-decoration:none;">@staskulesh</a> &middot; <a href="https://github.com/sliday/tamp" target="_blank" rel="noopener" style="color:var(--db-terracotta); text-decoration:none;">GitHub</a> &middot; <a href="whitepaper.pdf" style="color:var(--db-terracotta); text-decoration:none;">White paper (PDF)</a> &middot; <a href="whitepaper-latest" style="color:var(--db-terracotta); text-decoration:none;">Summary</a>
+</footer>
+
+<script>
+(function() {
+  function countUp(el, target, duration) {
+    var start = 0, startTime = null;
+    function step(ts) {
+      if (!startTime) startTime = ts;
+      var t = Math.min((ts - startTime) / duration, 1);
+      var ease = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.floor(ease * target).toLocaleString();
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = target.toLocaleString();
+    }
+    requestAnimationFrame(step);
+  }
+
+  var ctrl = new AbortController();
+  setTimeout(function() { ctrl.abort(); }, 5000);
+  fetch('https://api.github.com/repos/sliday/tamp', { headers: { Accept: 'application/vnd.github.v3+json' }, signal: ctrl.signal })
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      var stars = d.stargazers_count;
+      if (!stars || stars < 1) return;
+      document.querySelectorAll('.gh-star-count').forEach(function(el) {
+        el.textContent = '00';
+        el.style.display = '';
+      });
+      document.querySelectorAll('.gh-stars-badge').forEach(function(el) {
+        el.style.display = 'inline-flex';
+      });
+      var observed = new Set();
+      var obs = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting && !observed.has(entry.target)) {
+            observed.add(entry.target);
+            countUp(entry.target, stars, 800);
+          }
+        });
+      }, { threshold: 0.5 });
+      document.querySelectorAll('.gh-star-count').forEach(function(el) { obs.observe(el); });
+    })
+    .catch(function() {});
+})();
+</script>
+<script>
+// WebMCP: expose read-only site tools to AI agents that support navigator.modelContext
+(function(){
+  var api = navigator && navigator.modelContext;
+  if (!api || typeof api.provideContext !== 'function') return;
+  try {
+    api.provideContext({
+      tools: [
+        {
+          name: 'get_install_command',
+          description: 'Return the one-line install command for Tamp, the token-compression proxy.',
+          inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+          execute: function(){ return { command: 'curl -fsSL https://tamp.dev/setup.sh | bash' }; }
+        },
+        {
+          name: 'get_resources',
+          description: 'Return canonical URLs for Tamp documentation, whitepaper, source, and discovery metadata.',
+          inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+          execute: function(){
+            return {
+              homepage: 'https://tamp.dev/',
+              readme: 'https://github.com/sliday/tamp#readme',
+              repository: 'https://github.com/sliday/tamp',
+              setupScript: 'https://tamp.dev/setup.sh',
+              whitepaperHtml: 'https://tamp.dev/whitepaper-latest',
+              whitepaperPdf: 'https://tamp.dev/whitepaper.pdf',
+              apiCatalog: 'https://tamp.dev/.well-known/api-catalog',
+              agentSkills: 'https://tamp.dev/.well-known/agent-skills/index.json',
+              mcpServerCard: 'https://tamp.dev/.well-known/mcp/server-card.json'
+            };
+          }
+        },
+        {
+          name: 'get_config_example',
+          description: 'Return an example environment configuration for pointing a coding agent at a local Tamp proxy.',
+          inputSchema: {
+            type: 'object',
+            properties: { preset: { type: 'string', enum: ['conservative','balanced','aggressive','recommended'], description: 'Compression preset' } },
+            additionalProperties: false
+          },
+          execute: function(args){
+            var preset = (args && args.preset) || 'balanced';
+            var env = {
+              ANTHROPIC_BASE_URL: 'http://localhost:7778',
+              TAMP_COMPRESSION_PRESET: preset
+            };
+            if (preset === 'recommended') { env.TAMP_MIN_SIZE = '1024'; }
+            return {
+              env: env,
+              note: 'Works with Claude Code, Codex CLI, Cursor, Cline, Continue, Aider. See https://github.com/sliday/tamp#wire-it-up-in-30-seconds for per-agent instructions.'
+            };
+          }
+        }
+      ]
+    });
+  } catch (e) { /* ignore */ }
+})();
+</script>
+<script>
+(function () {
+  document.querySelectorAll('.setup-tabs__tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = tab.getAttribute('data-tab');
+      document.querySelectorAll('.setup-tabs__tab').forEach(function (t) {
+        var active = t.getAttribute('data-tab') === target;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.setup-panel').forEach(function (p) {
+        var active = p.getAttribute('data-panel') === target;
+        p.classList.toggle('is-active', active);
+        if (active) { p.removeAttribute('hidden'); } else { p.setAttribute('hidden', ''); }
+      });
+    });
+  });
+  document.querySelectorAll('.code-copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentElement.querySelector('pre');
+      if (!pre) return;
+      var text = pre.textContent;
+      var done = function () {
+        var original = 'copy';
+        btn.textContent = 'copied';
+        btn.classList.add('copied');
+        setTimeout(function () {
+          btn.textContent = original;
+          btn.classList.remove('copied');
+        }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) {}
+          document.body.removeChild(ta);
+        });
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

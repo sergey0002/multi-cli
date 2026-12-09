@@ -1,0 +1,15 @@
+scenario: 'vcs_svn_plugin 测试：svn diff --git 格式差异，插件应保留 Index 和 hunk 头，压缩长路径和代码行。'
+target_capability: 'SVN diff 路径压缩与变更保留'
+expected_keep: 'svn diff --git, Index: src/core/doctor_workspace/methods.rs, @@ -1417,6 +1417,12 @@'
+expected_compress: 'src/core/doctor_workspace/methods.rs (长路径), +    // VCS Plugin Config Guidance, +    if let Some(config) = load_vcs_config(root) {'
+source: 'llm'
+generated_at: '2026-06-09T08:05:14Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: '02157c42310423d28c1238407fb345d0dd375a5a4e0fe68b568acedace370fa0'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:12:33.675523'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false
