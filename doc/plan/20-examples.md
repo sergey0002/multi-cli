@@ -11,14 +11,11 @@
 ```
 multi_cli/
   plugins/
-    __init__.py                 # публичный API: Plugin, load_manifests, manifest_errors, ...
+    __init__.py                 # публичный API: Plugin, load_plugins, ...
     _pyplugin.py                # базовый класс Plugin (P3)
-    _manifest.py                # загрузчик: обе формы + drop-in + валидация (P0 готов, P3 — папки)
+    _manifest.py                # загрузчик: папки plugin.py + drop-in + валидация атрибутов
     _dispatch.py                # specificity-диспетчер по argv_prefix
     _engine.py                  # стадии движка; точка вызова Plugin (P3)
-    _lineops.py                 # 12 line-операций (совместимость YAML)
-    _state.py                   # state_machine (совместимость YAML)
-    _generic.py _critical.py _dedup.py _git.py _pre.py _treegroup.py _metrics.py
     tools/                      # общий реестр операций (P1/P2)
       __init__.py
       base.py                   # Op (Protocol), REGISTRY
@@ -26,17 +23,17 @@ multi_cli/
       group.py                  # group_by, treegroup, group_files
       table.py                  # parse/filter/sort/topk/aggregate/to_text
       text.py                   # ansi, json_compact, regex_extract, replace
-      scan.py                   # critical, success-диагностика, state machine
+      scan.py                   # critical, success-диагностика
       rank.py                   # BM25 + дерево (перенос из search.py)
     tokens/                     # план 19
       __init__.py
       cl100k_base.tiktoken
     build_ops/ docker/ gh/ git/ lint/ pkg/ read/ search/ test/
       <name>/
-        manifest.yml            # метаданные, match, answers, on_empty, original, tests, children
-        plugin.py               # опционально: class X(Plugin)
-      <name>.yml                # legacy-форма 1 (один YAML) — остаётся поддерживаемой
+        plugin.py               # class X(Plugin): name, argv_prefix, transform, tests, children
 ```
+
+YAML-манифестов после P4 нет: метаданные — атрибуты класса.
 
 ### 1.2. Drop-in каталоги (пользователь и проект)
 
@@ -44,19 +41,17 @@ multi_cli/
 <cwd>/.multi-cli/plugins/
   my-domain/
     my-plugin/
-      manifest.yml
       plugin.py
 
 ~/.config/multi-cli/plugins/
   my-domain/
     my-plugin/
-      manifest.yml
       plugin.py
 ```
 
 Приоритет: `MULTI_CLI_PLUGINS` → проектный → пользовательский → встроенные.
 Одинаковый `name` — старший перекрывает, в отчёте `shadowed: <name>`.
-Формы внутри каталогов те же: одиночный `*.yml` или папка `manifest.yml` + `plugin.py`.
+Форма внутри каталогов одна: папка `plugin.py` (класс-наследник `Plugin`).
 
 ### 1.3. Тесты и документация
 
@@ -78,56 +73,56 @@ doc/
 
 ## 2. Анатомия плагина
 
-### 2.1. YAML-манифест (полный пример)
+### 2.1. Python-плагин (полный пример)
 
-```yaml
-name: test/pytest
-caption: "pytest: totals plus first error lines"   # ASCII English, <= 80 chars
-match:
-  argv_prefix: [pytest]
-  exclude_argv: ["--collect-only"]                 # явный «машинный» режим — не трогать
-answers: verdict_failures                         # вопрос из 6.18
-on_empty:
-  policy: warn                                    # ok | warn | error | original | message
-  message: "pytest produced no output"
-original: on_error                                # never | always | on_error | only
-handles_failure: true                             # error-digest обязан сохранять причины
-streams: both                                     # stdout | stderr | both
-capabilities: [lines, table, critical]            # закрытый список (§2.7)
-tests:
-  - name: pass
-    input: |
-      ============================= test session starts ==============================
-      platform linux -- Python 3.12.0
-      collected 3 items
-      tests/test_a.py ..                                                   [100%]
-      ============================== 3 passed in 0.02s ==============================
-    expect_answer:
-      verdict: ok
-      counts: "passed=3 failed=0 skipped=0 errors=0"
-  - name: fail
-    input: |
-      ================================== FAILURES ==================================
-      ______________________________ test_bad _______________________________
-      E       assert 1 == 2
-      =========================== 1 failed, 2 passed in 0.03s ===========================
-    expect_answer:
-      verdict: failed
-      counts: "passed=2 failed=1 skipped=0 errors=0"
-children:
-  - name: test/pytest/errors
-    when: { status: error }
-    plugin: errors.py
-  - name: test/pytest/ci
-    when: { attrs: { mode: ci }, status: ok }
-    plugin: ci.py
+```python
+# multi_cli/plugins/test/pytest/plugin.py
+from multi_cli.plugins import Plugin
+
+
+class Pytest(Plugin):
+    name = "test/pytest"
+    caption = "pytest: totals plus first error lines"   # ASCII English, <= 80 chars
+    argv_prefix = ("pytest",)
+    exclude_argv = ("--collect-only",)                  # явный «машинный» режим — не трогать
+    answers = "verdict_failures"                        # вопрос из 6.18
+    on_empty = {"policy": "warn", "message": "pytest produced no output"}
+    original = "on_error"                               # never | always | on_error | only
+    handles_failure = True                              # error-digest обязан сохранять причины
+    streams = "both"                                    # stdout | stderr | both
+    capabilities = ("lines", "table", "critical")       # закрытый список (§2.7)
+
+    tests = (
+        {"name": "pass",
+         "input": "============================= test session starts ==============================\n"
+                  "platform linux -- Python 3.12.0\ncollected 3 items\n"
+                  "tests/test_a.py ..                                                   [100%]\n"
+                  "============================== 3 passed in 0.02s ==============================\n",
+         "expect_answer": {"verdict": "ok",
+                           "counts": "passed=3 failed=0 skipped=0 errors=0"}},
+        {"name": "fail",
+         "input": "================================== FAILURES ==================================\n"
+                  "______________________________ test_bad _______________________________\n"
+                  "E       assert 1 == 2\n"
+                  "=========================== 1 failed, 2 passed in 0.03s ===========================\n",
+         "expect_answer": {"verdict": "failed",
+                           "counts": "passed=2 failed=1 skipped=0 errors=0"}},
+    )
+
+    children = (
+        {"name": "test/pytest/errors", "when": {"status": "error"}, "plugin": "errors.py"},
+        {"name": "test/pytest/ci", "when": {"attrs": {"mode": "ci"}, "status": "ok"},
+         "plugin": "ci.py"},
+    )
+
+    def transform(self, doc):
+        ...   # анализ — см. §2.2
 ```
 
-Поля `caption`, `answers`, `on_empty`, `original`, `handles_failure`, `streams`,
-`capabilities`, `children` — целевые (P3/P4); сегодня движок знает только часть
-из них, неизвестный ключ попадает в отчёт `manifest_errors()` (P0).
+Метаданные — атрибуты класса; движок читает их при загрузке и валидирует
+(неизвестный атрибут — ошибка загрузки, как раньше неизвестный ключ YAML в P0).
 
-### 2.2. Python-плагин (папка)
+### 2.2. Логика `transform` (пример)
 
 ```python
 # multi_cli/plugins/test/pytest/plugin.py
@@ -345,10 +340,10 @@ original only — ~600 токенов. Выбор формы — политик�
 
 ## 7. Чек-лист автора плагина
 
-- [ ] Форма: один YAML или папка `manifest.yml` + `plugin.py`.
-- [ ] `name`, `match.argv_prefix`, `answers` (если отвечает), `caption` (English).
+- [ ] Форма: папка `plugin.py` с классом-наследником `Plugin` (YAML нет).
+- [ ] `name`, `argv_prefix`, `answers` (если отвечает), `caption` (English).
 - [ ] `on_empty` — строка или `{policy, message}`; `original` — осознанно.
-- [ ] `handles_failure: true` для error-digest + тест «failure retention».
-- [ ] Golden `tests:` на каждую форму вывода; `expect_answer` для отвечающих.
+- [ ] `handles_failure = True` для error-digest + тест «failure retention».
+- [ ] Golden `tests` на каждую форму вывода; `expect_answer` для отвечающих.
 - [ ] Никакого I/O, времени, случайности, сети; только `OutputDoc`.
 - [ ] Усечение — маркером; `where` указывает на полные данные.
