@@ -1,0 +1,171 @@
+# 21. Реализация плана 20 без базы Kilo (декомпозиция)
+
+**Статус:** план, не начато · **Дата:** 2026-12-09 · **Зависимости:**
+[20-plugin-tools.md](20-plugin-tools.md), [19-token-accounting.md](19-token-accounting.md),
+`doc/constitution.md` 6.17–6.36.
+**Граница:** всё, что **не требует** `kilo.db`. База Kilo — отдельный checkpoint
+(§5), который уточняет ассортимент, но не блокирует реализацию.
+
+## 0. Что отделяем
+
+| Без базы Kilo (этот план) | С базой Kilo (checkpoint) |
+|---|---|
+| P1–P5: `OutputDoc`, `tools/`, `Table`, `Plugin`, loader, `children`, `answers`, миграция 51 | финальные приоритеты семей по `calls`/`tokens` |
+| ассортимент v0 на бенчмарке + research/06 | точные наборы атрибутов и их частоты |
+| A/B-бенчмарк, включая ошибочные кейсы | калибровка `realized` и `original.min_raw_tokens` |
+| Kilo-скрипт: redact, стабильный JSON, синтетический fixture | один прогон на реальной базе и пересборка таблицы |
+
+Kilo **уточняет**, а не разрешает: без него реализация идёт на оценках
+`benchmark/15`, `research/01`/`06` и снапшота реального использования.
+
+## 1. Принципы
+
+1. **Контракт — сначала, код — потом:** `OutputDoc`, ключи манифеста, `answers`,
+   `original`/`on_empty` зафиксированы планом 20 и конституцией.
+2. **Kilo — уточнение:** ассортимент v0 собирается без базы; v1 — после прогона.
+3. **Byte-for-byte golden:** до включения новой стадии поведение не меняется.
+4. **Каждая задача — тест и критерий приёмки.**
+5. **Никаких trust-флагов:** полный доступ; допускается только rollback-переключатель
+   в конфиге (не про доверие).
+
+## 2. Данные, доступные без Kilo
+
+| Источник | Что даёт | Где используем |
+|---|---|---|
+| `benchmark/15-benchmark-report.json` | 13 задач, raw/view по каждой; `large-read` доминирует | A/B-бенчмарк, негативные кейсы |
+| `benchmark/multicli-usage-report.md` | снапшот реального использования: 296 вызовов, `net_saved`, `realized` | модель потенциала, ratchet |
+| `research/01-commands-statistics.md`, `01b` | частоты команд и намерений | приоритеты семей |
+| `research/06-plugin-candidates.md` | Tier A/B/C, `argv_prefix`, view, ожидания | реестр кандидатов |
+| 51 манифест + `tests/samples` | готовые golden-фикстуры | миграция, новые digest |
+| `references/rivals/*` | механики rtk/Snip/token-saver/agentgrep/lean-ctx | сверка решений |
+| синтетический fixture Kilo | маленькая SQLite-БД с `session`/`part` | e2e тест скрипта без реальной базы |
+
+## 3. Декомпозиция
+
+### Workstream A — контракт (P1)
+
+| ID | Задача | Файлы | Зависит | Критерий | Размер |
+|---|---|---|---|---|---|
+| A1 | Каркас `tools/`: `Op` (Protocol), `REGISTRY`, регистрация | `multi_cli/tools/{__init__,base}.py` | — | unit-тесты; 100% coverage | S |
+| A2 | `OutputDoc`: command/attrs/text/raw_text/original/streams/exit/status/budget/settings/provenance; `tokens/chars/bytes`; `replace`/`with_original`/`clear_original` | `multi_cli/plugins/_doc.py` | A1 | unit-тесты; fallback `n//4`; детерминизм | M |
+| A3 | Интеграция в `process()`: построить `OutputDoc` из row без смены поведения; вызывать Python-стадию только при `plugin.py` | `_engine.py`, `_pyplugin.py` | A2 | golden byte-for-byte; YAML-only не изменился | M |
+| A4 | Guard `plugin.max_input_bytes` → `skipped_plugin_input` | `_engine.py`, config | A3 | тест на 2 МБ raw; raw сохранён | S |
+
+### Workstream B — таблицы и инструменты (P2)
+
+| ID | Задача | Файлы | Зависит | Критерий | Размер |
+|---|---|---|---|---|---|
+| B1 | `Table`: `parse/filter/sort/topk/aggregate/to_text`; детерминизм | `tools/table.py` | A1 | тест порядка колонок/tie-break/ASCII | M |
+| B2 | Реестр `table.*`; YAML-сахар `parse/sort/topk/to_text` | `tools/table.py`, `_lineops.py` | B1 | YAML и Python дают один текст | M |
+| B3 | `group_files`, `stats` в токенах (`count/min/max/avg/p50/p95`) | `tools/group.py` | A2 | golden «лог → таблица»; токены | M |
+| B4 | Бенчмарк: добавить ошибочные кейсы и per-family отчёт | `scripts/bench_representative.py`, `benchmark/` | B1 | `test-fail`/`build-error` ≥ 0 | M |
+
+### Workstream C — плагин, загрузчик, ответы, дети (P3)
+
+| ID | Задача | Файлы | Зависит | Критерий | Размер |
+|---|---|---|---|---|---|
+| C1 | Базовый `Plugin`: `transform`, `lines/group_by/treegroup/table/sort/topk/stats/critical/keep_raw/with_original` | `_pyplugin.py` | A2 | unit-тесты; 100% coverage | M |
+| C2 | Loader: папки `sub/*/manifest.yml` + drop-in (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`), приоритет, `shadowed` | `_manifest.py` | C1 | обе формы грузятся; shadowing в отчёте | M |
+| C3 | Починить `builtin_snapshot`: генератор видит папки, `builtin_data.json`, ratchet, verify_docs | `scripts/generate_builtin_snapshot.py`, `builtin_data.json`, `tests/` | C2 | `test_builtin_snapshot_in_sync_and_no_yaml` зелёный | S |
+| C4 | Реализовать 6.17–6.26: `answers`, `expect_answer`, `view.format=answer`, `skipped_no_answer`, byte-gate | `_engine.py`, `_state.py`, `rowview.py` | A3 | golden ответа; ответ достаточен без stdout | L |
+| C5 | `children`: `when` (`status/exit/attrs/attrs_not/streams/match/raw_match/tokens`), first/all, `default`, depth/cycle, `chain[]`, fail-open, budget | `_pyplugin.py`, `_engine.py` | C4 | тесты всех веток; цикл/глубина — ошибка | L |
+| C6 | `streams`, `match.exclude_argv`, `handles_failure` + failure-retention тест | `_dispatch.py`, `_manifest.py`, `_engine.py` | C5 | `--porcelain` пропускается; stderr читается | M |
+
+### Workstream D — миграция и документация (P4/P5)
+
+| ID | Задача | Файлы | Зависит | Критерий | Размер |
+|---|---|---|---|---|---|
+| D1 | Миграция 51 манифеста на папки по доменам, byte-for-byte | `multi_cli/plugins/**`, `tests/**` | C3, C4 | 51 golden совпадают | L |
+| D2 | `on_empty`-строки → `{policy: message}`; `original`-политики per-plugin | manifests | C4 | `git/add` и тесты проходят | S |
+| D3 | Обновить `doc/state/05`, `06`, `11`, README, CHANGELOG; `verify_docs` | docs | D1 | `verify_docs` без ошибок | M |
+| D4 | Покрытие 100% новых модулей; полный набор зелёный | tests | D1 | `--cov-fail-under=100` | M |
+
+### Workstream E — ассортимент без Kilo
+
+| ID | Задача | Файлы | Зависит | Критерий | Размер |
+|---|---|---|---|---|---|
+| E1 | Реестр кандидатов: семья, `argv_prefix`, attrs, caption, evidence | `research/plugin-assortment.yml` | — | 51 манифест + Tier A/B покрыты | M |
+| E2 | Скрипт выбора: `impact/volume/spread/risk/size`, `priority`, топ-N attrs ≥95% | `scripts/plugin_assortment.py` | E1 | работает на benchmark/research | M |
+| E3 | Ассортимент v0: ранжирование без Kilo, с пометкой confidence | `benchmark/assortment-v0.md` | E2 | таблица + обоснование | S |
+| E4 | Бенчмарк негативных кейсов и `original.min_raw_tokens` | `scripts/bench_representative.py` | B4 | отрицательное сжатие исправлено | M |
+| E5 | **Kilo checkpoint (заблокирован):** прогон на реальной базе, пересборка v1 | `benchmark/kilo-history-stats.*` | F1–F3 | v1 vs v0: дельты объяснены | M |
+
+### Workstream F — готовность к Kilo (без базы)
+
+| ID | Задача | Файлы | Зависит | Критерий | Размер |
+|---|---|---|---|---|---|
+| F1 | `--redact` по умолчанию: маскировать `token=`, `Bearer`, `api_key`, `password` | `scripts/kilo_history_stats.py` | — | тест на секретах; `--no-redact` для локального анализа | S |
+| F2 | Стабильный JSON-schema для `plugin_assortment.py` | `scripts/kilo_history_stats.py` | F1 | версия схемы; обратная совместимость | S |
+| F3 | Синтетический fixture Kilo + e2e без реальной базы | `tests/fixtures/kilo/*.db` | F2 | прогон на fixture = отчёт | M |
+| F4 | Документация запуска и приватности | `doc/kilo-code-logs.md`, `20-examples.md` | F1 | команда и предупреждение | S |
+
+## 4. Вехи
+
+| Веха | Включает | Результат |
+|---|---|---|
+| **M1 — контракт** | A1–A4 | `OutputDoc` и tools без смены поведения |
+| **M2 — таблицы** | B1–B4 | digest-таблицы, негативные кейсы ≥ 0 |
+| **M3 — плагин** | C1–C6 | Python-плагины, drop-in, `answers`, дети |
+| **M4 — миграция** | D1–D4 | 51 манифест, docs, coverage |
+| **M5 — ассортимент v0** | E1–E4 | ранжирование без Kilo |
+| **M6 — Kilo checkpoint** | F1–F4, E5 | v1 на реальной базе (когда она появится) |
+
+M1–M4 можно делать последовательно; B и E/F — параллельно после A2.
+
+## 5. Kilo checkpoint (когда появится база)
+
+```bash
+python3 scripts/kilo_history_stats.py \
+  --db ~/.local/share/kilo/kilo.db --redact --progress \
+  --json benchmark/kilo-history-stats.json \
+  --md benchmark/kilo-history-stats.md
+
+python3 scripts/plugin_assortment.py \
+  --kilo benchmark/kilo-history-stats.json \
+  --candidates research/plugin-assortment.yml \
+  --out benchmark/assortment-v1.md
+```
+
+Что уточняет прогон:
+
+| Решение | Как меняется |
+|---|---|
+| Приоритет семей | по фактическим `calls`/`tokens`, а не по оценкам |
+| Наборы атрибутов | топ-N с покрытием ≥95% реальных вызовов |
+| `original.min_raw_tokens` | по распределению размеров ошибочных выводов |
+| `on_empty` default | по доле пустых выводов по семьям |
+| Новые кандидаты | семьи выше порога, которых нет в v0 |
+
+Приватность: `--redact` обязателен; `benchmark/kilo-history-stats.*` в `.gitignore`;
+перед публикацией — ручная проверка.
+
+## 6. Подготовка (что сделать до кода)
+
+- [x] Контракты зафиксированы: план 20, конституция 6.27–6.36.
+- [x] Валидация манифестов (P0) — `c6c8f07d`, 51/51.
+- [x] Kilo-скрипт и синтетический тест — `4ab3d554`.
+- [ ] Починить `builtin_snapshot` (C3) — сейчас тест падает.
+- [ ] Собрать golden-фикстуры из `tests/samples` для новых digest.
+- [ ] Добавить `--redact` и JSON-schema (F1/F2).
+- [ ] Добавить ошибочные кейсы в бенчмарк (B4/E4).
+- [ ] Определить rollback-переключатель Python-стадии (конфиг, не trust).
+- [ ] Обновить индекс `doc/plan/README.md`.
+
+## 7. Риски
+
+| Риск | Митигация |
+|---|---|
+| Kilo нет — приоритеты ошибочны | v0 на benchmark/research; checkpoint E5 пересобирает |
+| Миграция 51 сломает golden | сначала C3 (snapshot), затем домены с byte-for-byte |
+| `answers` не реализован | C4 — блокер C5/D1 |
+| Отрицательное сжатие на ошибках | B4/E4; `original.min_raw_tokens` |
+| Приватность Kilo | F1 `--redact`, `.gitignore`, ручная проверка |
+| Новые модули без покрытия | D4 `--cov-fail-under=100` |
+
+## 8. Definition of Done
+
+- A1–A4, B1–B4, C1–C6, D1–D4, E1–E4, F1–F4 выполнены.
+- E5 заблокирован базой; критерий — v1 и объяснённые дельты.
+- Полный набор тестов зелёный; coverage новых модулей 100%.
+- 51 манифест мигрирован byte-for-byte; `verify_docs` зелёный.
+- Ассортимент v0 и Kilo-скрипт готовы к прогону.
