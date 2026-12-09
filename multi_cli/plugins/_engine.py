@@ -618,10 +618,24 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                     applied.append("treegroup_capped")
                 row["_explicit_view"] = True
 
+    # --- Python-плагин (план 20 §2.3, план 21 A3): стадия до YAML-операций ---
+    plugin_doc = None
+    if (not pcfg.get("lossless") and not protected and not strict_source_filter
+            and not json_passthrough and not preserve_list_rows and summarized_diff is None
+            and tg_nodes is None):
+        from . import _pyplugin
+        plugin_doc = _pyplugin.apply(
+            _pyplugin.build_doc(row, text, orig, err_text, cfg, pcfg),
+            cfg, pcfg, applied)
+        if plugin_doc is not None:
+            text = plugin_doc.text
+            row["_explicit_view"] = True  # явное решение плагина — мимо gate
+
     # --- манифест: state_machine → line_ops → on_empty ---
     # Сработавшее правило state_machine ЗАМЕНЯЕТ base line_ops (семантика
     # «этот вывод уже разобран»); без срабатывания — обычная конвейерная обработка.
-    if (manifest and not pcfg.get("lossless") and not protected and not strict_source_filter
+    if (manifest and plugin_doc is None
+            and not pcfg.get("lossless") and not protected and not strict_source_filter
             and not json_passthrough and not preserve_list_rows and summarized_diff is None
             and tg_nodes is None):
         text, sm_fired = _state.run_state_machine(
