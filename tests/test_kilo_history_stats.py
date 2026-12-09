@@ -45,6 +45,9 @@ def db(tmp_path: Path) -> Path:
                                        "state": {"input": {"filePath": "a.py"}}})),
         ("p8", "s1", 1700, _part("bash -c 'git log --oneline'", "q" * 200)),
         ("p9", "s1", 1800, _part("python3 -m pytest -x", "w" * 200)),
+        ("p10", "s1", 1900, _part("git apply <<'EOF'\n--- a\n+++ b\nEOF", "n" * 500)),
+        ("p11", "s1", 2000, _part("pytest --attr patch=abc123 --attr mode=ci --color",
+                                  "m" * 200)),
     ]
     con.executemany("insert into part values (?, ?, ?, ?)", rows)
     con.commit()
@@ -71,6 +74,22 @@ def test_attrs_of_flags_and_attr_keys():
     assert khs.attrs_of("ls") == ()
 
 
+def test_attrs_of_filters_noise_values_and_flags():
+    assert khs.attrs_of("pytest --attr patch=abc123 --attr mode=ci --color") == (
+        "attr:mode",
+    )
+    assert khs.attrs_of("pytest --attr build=deadbeefdeadbeefdeadbeef") == ()
+    assert khs.attrs_of("git status --short --no-color") == ("--short",)
+
+
+def test_is_noise_command():
+    assert khs.is_noise_command("git apply <<'EOF'\n--- a\n+++ b\nEOF")
+    assert khs.is_noise_command("python3 -c 'print(1)'")
+    assert khs.is_noise_command("sed -i 's/a/b/' file.py")
+    assert not khs.is_noise_command("git status --short")
+    assert not khs.is_noise_command("pytest -q")
+
+
 def test_build_stats_aggregates(db: Path):
     con = khs.open_db(str(db))
     try:
@@ -81,15 +100,17 @@ def test_build_stats_aggregates(db: Path):
     assert fam["git status"]["calls"] == 2
     assert fam["git status"]["unique_commands"] == 1
     assert fam["git status"]["unique_attr_sets"] == 1
-    assert fam["pytest"]["calls"] == 2
+    assert fam["pytest"]["calls"] == 3
     assert fam["pytest"]["errors"] == 1
     assert fam["pytest"]["p50"] == 200
-    assert fam["pytest"]["unique_attr_sets"] == 2
+    assert fam["pytest"]["unique_attr_sets"] == 3
     assert fam["ls"]["empty"] == 1
-    assert stats["totals"]["calls"] == 7
+    assert stats["totals"]["calls"] == 8
     assert stats["totals"]["sessions"] == 2
     assert stats["totals"]["empty"] == 1
-    assert stats["tools"]["bash"] == 7
+    assert stats["totals"]["noise_calls"] == 1
+    assert stats["totals"]["raw_calls"] == 9
+    assert stats["tools"]["bash"] == 8
 
 
 def test_build_stats_repeats_and_signatures(db: Path):
@@ -104,6 +125,7 @@ def test_build_stats_repeats_and_signatures(db: Path):
     sig = {(r["family"], tuple(r["attrs"])): r for r in stats["signatures"]}
     assert sig[("pytest", ("-q",))]["calls"] == 1
     assert sig[("pytest", ("-q", "attr:mode"))]["errors"] == 1
+    assert sig[("pytest", ("attr:mode",))]["calls"] == 1
 
 
 def test_render_markdown_and_json(db: Path, tmp_path: Path, capsys: pytest.CaptureFixture):
@@ -121,7 +143,8 @@ def test_render_markdown_and_json(db: Path, tmp_path: Path, capsys: pytest.Captu
     rc = khs.main(["--db", str(db), "--json", str(out_json), "--md", str(out_md)])
     assert rc == 0
     data = json.loads(out_json.read_text(encoding="utf-8"))
-    assert data["totals"]["calls"] == 7
+    assert data["totals"]["calls"] == 8
+    assert data["totals"]["noise_calls"] == 1
     assert out_md.exists()
     assert "Статистика команд" in capsys.readouterr().out
 

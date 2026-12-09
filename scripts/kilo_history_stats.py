@@ -2,12 +2,17 @@
 """kilo_history_stats.py — статистика команд из истории сессий Kilo Code.
 
 Читает ``kilo.db`` (SQLite, строго read-only) одним проходом и агрегирует
-вызовы инструментов с командой по всем сессиям:
+**все** вызовы инструментов с командой (не только multi-cli): любой bash/shell
+вызов агента попадает в статистику. По всем сессиям считает:
 
 * уникальные команды и их повторы;
 * уникальные наборы атрибутов (флаги + ``--attr key=value``);
 * размеры вывода (символы, байты, оценка токенов ``bytes // 4``);
 * долю ошибок и пустых выводов.
+
+Шум отфильтровывается: патчи, heredoc, inline-код и атрибуты-«пустышки»
+(значения-хеши/пути/длинные тексты) не попадают в наборы атрибутов —
+они не несут ценности для выбора плагинов.
 
 Результат — таблица для выбора плагинов: какие семейства команд реально
 запускают агенты и где сосредоточены токены вывода. Схема БД и рецепты
@@ -43,6 +48,39 @@ NODE_RUNNERS = {"npx", "npm", "pnpm", "yarn", "bunx", "bun", "node"}
 SUBCMD_RE = re.compile(r"^[a-z][a-z0-9:_-]*$")
 ENV_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 ATTR_RE = re.compile(r"^--attr$")
+
+#: Ключи `--attr`, значения которых — полезная нагрузка, а не семантика вызова.
+NOISE_ATTR_KEYS = {
+    "patch", "diff", "content", "body", "text", "data", "value", "code",
+    "script", "cmd", "command", "sql", "query", "json", "payload", "input",
+    "output", "file", "path", "url", "msg", "message",
+}
+#: Флаги, которые не меняют ответ команды (только оформление вывода).
+NOISE_FLAGS = {"--color", "--no-color", "--ansi", "--no-ansi",
+               "--progress", "--no-progress"}
+#: Маркеры команд, бесполезных для выбора плагинов (патчи, inline-код, правки).
+NOISE_COMMAND_MARKERS = (
+    "git apply", "patch -p", "sed -i", "perl -", "awk ", "base64",
+    "python -c", "python3 -c", "import subprocess", "exec(", "<<",
+)
+HASH_RE = re.compile(r"^[0-9a-fA-F]{16,}$")
+
+
+def is_noise_command(command: str) -> bool:
+    """Патч/heredoc/inline-код — не команда, а полезная нагрузка."""
+    low = command.lower()
+    if any(marker in low for marker in NOISE_COMMAND_MARKERS):
+        return True
+    return len(command) > 400
+
+
+def _noisy_value(value: str) -> bool:
+    """Значение атрибута — хеш/путь/URL/длинный текст: семантики не несёт."""
+    if not value or len(value) > 80 or "\n" in value:
+        return True
+    if HASH_RE.match(value) or value.startswith(("/", "~", "./")) or "://" in value:
+        return True
+    return False
 
 
 def open_db(path: str) -> sqlite3.Connection:
@@ -122,22 +160,30 @@ def family_of(command: str) -> str:
 
 
 def attrs_of(command: str) -> tuple[str, ...]:
-    """Канонический набор атрибутов: флаги + ключи `--attr key=value`."""
+    """Канонический набор атрибутов: флаги + ключи `--attr key=value`.
+
+    Шум отбрасывается: ключи-«пустышки» (`--attr patch=...`, `content=...`) и
+    значения-хеши/пути/длинные тексты; флаги оформления (`--color`, `-v`).
+    """
     argv = _unwrap(argv_of(command))
     out: set[str] = set()
     i = 0
     while i < len(argv):
         tok = argv[i]
         if ATTR_RE.match(tok) and i + 1 < len(argv):
-            key = argv[i + 1].split("=", 1)[0].strip()
-            if key:
+            key, _, value = argv[i + 1].partition("=")
+            key = key.strip()
+            if key and key.lower() not in NOISE_ATTR_KEYS and not _noisy_value(value):
                 out.add(f"attr:{key}")
             i += 2
             continue
         if tok.startswith("--") and len(tok) > 2:
-            out.add(tok.split("=", 1)[0])
+            name = tok.split("=", 1)[0]
+            if name not in NOISE_FLAGS:
+                out.add(name)
         elif tok.startswith("-") and len(tok) > 1:
-            out.add(tok)
+            if tok not in NOISE_FLAGS:
+                out.add(tok)
         i += 1
     return tuple(sorted(out))
 
@@ -226,9 +272,13 @@ def build_stats(calls) -> dict:
     per_sig: dict[tuple[str, tuple[str, ...]], dict] = {}
     tools: collections.Counter = collections.Counter()
     sessions: set[str] = set()
+    noise_calls = 0
     total = {"calls": 0, "errors": 0, "empty": 0, "chars": 0, "bytes": 0, "tokens": 0}
 
     for c in calls:
+        if is_noise_command(c["command"]):
+            noise_calls += 1
+            continue
         command = c["command"]
         family = family_of(command)
         attrs = attrs_of(command)
@@ -309,7 +359,9 @@ def build_stats(calls) -> dict:
         key=lambda r: (-r["tokens"], -r["calls"], r["family"]),
     )
     return {
-        "totals": {**total, "sessions": len(sessions), "unique_families": len(fam)},
+        "totals": {**total, "sessions": len(sessions), "unique_families": len(fam),
+                   "noise_calls": noise_calls,
+                   "raw_calls": total["calls"] + noise_calls},
         "tools": dict(tools.most_common()),
         "families": families,
         "commands": commands,
@@ -321,7 +373,8 @@ def _pct(x: int, y: int) -> str:
     return f"{(100.0 * x / y):.1f}" if y else "0.0"
 
 
-def render_markdown(stats: dict, meta: dict, top: int = 25, big: int = 1000) -> str:
+def render_markdown(stats: dict, meta: dict, top: int = 25, big: int = 1000,
+                    min_sig_calls: int = 2) -> str:
     t = stats["totals"]
     lines = [
         "# Статистика команд из истории Kilo",
@@ -330,6 +383,8 @@ def render_markdown(stats: dict, meta: dict, top: int = 25, big: int = 1000) -> 
         f"- Окно: {meta['window']}",
         f"- Сессий: {t['sessions']}; вызовов с командой: {t['calls']}; "
         f"семейств: {t['unique_families']}",
+        f"- Отфильтровано шума (патчи/heredoc/inline-код): {t['noise_calls']} "
+        f"из {t['raw_calls']}",
         f"- Токены вывода (оценка bytes//4): {t['tokens']:,}; "
         f"символов: {t['chars']:,}",
         f"- Ошибок: {t['errors']} ({_pct(t['errors'], t['calls'])}%); "
@@ -357,7 +412,8 @@ def render_markdown(stats: dict, meta: dict, top: int = 25, big: int = 1000) -> 
         "| Семейство | Атрибуты | Вызовов | Уник. команд | Токены |",
         "|---|---|---:|---:|---:|",
     ]
-    big_rows = [r for r in stats["signatures"] if r["tokens"] >= big][:top]
+    big_rows = [r for r in stats["signatures"]
+                if r["tokens"] >= big and r["calls"] >= min_sig_calls][:top]
     if not big_rows:
         lines.append("| — | — | 0 | 0 | 0 |")
     for row in big_rows:
@@ -390,6 +446,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--until", default=None, help="YYYY-MM-DD (UTC, не включительно)")
     ap.add_argument("--top", type=int, default=25, help="строк в таблицах")
     ap.add_argument("--big", type=int, default=1000, help="порог крупного вызова, токенов")
+    ap.add_argument("--min-sig-calls", type=int, default=2,
+                    help="минимум вызовов набора атрибутов в таблице")
     ap.add_argument("--json", dest="json_out", default=None, help="куда писать JSON")
     ap.add_argument("--md", dest="md_out", default=None, help="куда писать Markdown")
     ap.add_argument("--progress", action="store_true", help="прогресс в stderr")
@@ -410,7 +468,8 @@ def main(argv: list[str] | None = None) -> int:
     window = f"{args.since or '...'} — {args.until or '...'} (UTC)"
     meta = {"db": str(Path(args.db).expanduser()), "window": window,
             "project": args.project}
-    md = render_markdown(stats, meta, top=args.top, big=args.big)
+    md = render_markdown(stats, meta, top=args.top, big=args.big,
+                         min_sig_calls=args.min_sig_calls)
 
     if args.json_out:
         Path(args.json_out).write_text(
