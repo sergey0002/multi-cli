@@ -28,7 +28,7 @@ KNOWN_MANIFEST_KEYS: frozenset[str] = frozenset({
     "hint", "hint_ok", "tests", "caption",
     "defaults", "env", "inject",
     "line_ops", "state_machine", "noise_lines",
-    "on_empty", "always_view", "handles_failure",
+    "on_empty", "original", "always_view", "handles_failure",
     "view", "preview", "preview_head", "preview_tail", "preview_min_lines",
     "attributes", "attrs", "filter", "chain",
     "capabilities", "children", "table",

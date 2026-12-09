@@ -71,6 +71,7 @@ caption: "краткая подпись для модели"
 capabilities: [lines, table]
 children: []
 table: {columns: [a]}
+original: on_error
 """)
     manifests = load_manifests(force=True)
     assert len(manifests) == 1
