@@ -71,7 +71,7 @@ def test_render_answer_line_limit():
 
 def test_engine_answer_view(tmp_path):
     spill = tmp_path / "out.txt"
-    spill.write_text("1 failed\n", encoding="utf-8")
+    spill.write_text("1 failed\n" * 40, encoding="utf-8")
     row = {"id": "a1", "cmd": "ans run", "status": "ok", "exit": 0,
            "stdout": {"path": str(spill)}, "attrs": {}}
     _pyplugin.register(Answerer)
@@ -93,3 +93,16 @@ def test_engine_skipped_no_answer(tmp_path):
     assert result["processing"]["state"] == "skipped_no_answer"
     assert "view" not in result
     assert "answer unavailable" in result.get("hint", "")
+
+
+def test_answer_byte_gate_prefers_raw(tmp_path):
+    """Ответ больше исходника — view не публикуется (6.24, байтовый gate)."""
+    spill = tmp_path / "out.txt"
+    spill.write_text("1 failed\n", encoding="utf-8")
+    row = {"id": "a3", "cmd": "ans run", "status": "ok", "exit": 0,
+           "stdout": {"path": str(spill)}, "attrs": {}}
+    _pyplugin.register(Answerer)
+    result = process(row, {})
+    assert result["processing"]["state"] == "skipped_not_smaller"
+    assert "answer_byte_gate" in result["processing"]["applied"]
+    assert "view" not in result

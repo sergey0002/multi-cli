@@ -29,7 +29,7 @@ CHILD = textwrap.dedent("""
 
         def transform(self, doc):
             return doc.replace(
-                f"{doc.verdict}|{doc.raw_text}|{doc.depth}|{'>'.join(doc.chain)}")
+                f"C:{doc.verdict}:{doc.depth}:{'>'.join(doc.chain)}")
 """)
 
 
@@ -49,7 +49,7 @@ def _make_plugin(tmp_path, parent=PARENT, child=CHILD):
     return classes[0]
 
 
-def _row(tmp_path, text="hello\n", status="ok", exit_code=0):
+def _row(tmp_path, text="hello\n" * 100, status="ok", exit_code=0):
     spill = tmp_path / "out.txt"
     spill.write_text(text, encoding="utf-8")
     return {"id": "c1", "cmd": "p run", "status": status, "exit": exit_code,
@@ -61,8 +61,8 @@ def test_child_receives_contract(tmp_path):
     result = process(_row(tmp_path), {})
     assert "child:t/child" in result["processing"]["applied"]
     text = open(result["view"]["path"], encoding="utf-8").read()
-    assert text.startswith("failed|hello")
-    assert "|1|t/parent" in text
+    assert text.startswith("C:failed")
+    assert ":1:t/parent" in text
 
 
 def test_child_not_matched_keeps_parent(tmp_path):

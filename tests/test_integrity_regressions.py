@@ -1314,10 +1314,12 @@ def test_gain_and_processing_ratio_include_filtered_read(capsys, tmp_path):
 
 def test_processing_ratio_uses_final_view_including_error_summary():
     from multi_cli.plugins import process
-    text = 'ERROR: serious failure\n' + 'ordinary line\n' * 20
+    text = 'ordinary line\n' * 20
+    # Ошибка только в stderr: view обязан дописать summary (и ratio его учитывает).
     row = process({'id':'ratio-error','cmd':'pytest -q','status':'error','exit':1,
                    'stdout':store.spill('ratio-error','stdout',text),
-                   'stderr':store.spill('ratio-error','stderr','')}, {})
+                   'stderr':store.spill('ratio-error','stderr',
+                                        'ERROR: serious failure\n')}, {})
     assert 'errors_section' in row['processing']['applied']
     assert row['processing']['ratio'] == round(row['view']['bytes'] / row['stdout']['bytes'], 3)
 
@@ -1692,10 +1694,13 @@ def test_exec_error_diagnostic_reference_is_in_emitted_row(capsys):
 
 def test_ratio_gate_uses_final_candidate_after_error_summary():
     from multi_cli.plugins import process
-    text='ERROR: first\n'+'\n'*30
+    text='visible\n'
+    # Итоговый кандидат = stdout + диагностика stderr: он больше исходника,
+    # поэтому gate обязан смотреть на финальный текст, а не на промежуточный.
     row=process({'id':'ratio-final-gate','cmd':'other', 'status':'error','exit':1,
                  'stdout':store.spill('ratio-final-gate','stdout',text),
-                 'stderr':store.spill('ratio-final-gate','stderr','')}, {})
+                 'stderr':store.spill('ratio-final-gate','stderr',
+                                      'ERROR: first\n')}, {})
     assert not row.get('view') and row['processing']['state']=='skipped_not_smaller'
     assert row['processing']['ratio']==1.0 and 'ratio_gate' in row['processing']['applied']
     assert 'ERROR: first' in Path(row['errors']['file']).read_text()

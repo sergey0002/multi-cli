@@ -17,6 +17,41 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from multi_cli import bench_ab, config  # noqa: E402
 
+FAMILY_PREFIXES = (
+    ('git-', 'git'), ('test-', 'test'), ('build-', 'build'),
+    ('edit-', 'edit'), ('large-', 'read'), ('read', 'read'), ('search', 'search'),
+)
+
+
+def family_of(ident):
+    for prefix, family in FAMILY_PREFIXES:
+        if ident.startswith(prefix):
+            return family
+    return 'other'
+
+
+def family_report(results):
+    """Per-family агрегат: токены, экономия, отрицательные кейсы (B4)."""
+    families = {}
+    for result in results:
+        entry = families.setdefault(family_of(result['id']), {
+            'trials': 0, 'passed': 0, 'tokens_raw': 0, 'tokens_with': 0,
+            'savings': 0, 'negative': []})
+        entry['trials'] += 1
+        entry['passed'] += int(result['ok'])
+        entry['tokens_raw'] += result['tokens_raw']
+        entry['tokens_with'] += result['tokens_with']
+        saving = result['tokens_raw'] - result['tokens_with']
+        entry['savings'] += saving
+        if saving < 0:
+            entry['negative'].append({'id': result['id'], 'run': result['run'],
+                                      'saving': saving})
+    for entry in families.values():
+        raw = entry['tokens_raw']
+        entry['savings_pct'] = round(100 * entry['savings'] / raw, 1) if raw else 0.0
+    return families
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--runs', type=int, default=1, choices=range(1, 6))
 parser.add_argument('--diagnose-pytest-parity', action='store_true',
@@ -92,6 +127,11 @@ with tempfile.TemporaryDirectory(prefix='multi-bench-ab-') as directory:
     else:
         report = bench_ab.run_ab(tasks, args.runs)
 
+report['families'] = family_report(report['results'])
+report['error_cases'] = {
+    ident: {'saving': sum(r['tokens_raw'] - r['tokens_with']
+                         for r in report['results'] if r['id'] == ident)}
+    for ident in ('test-fail', 'build-error')}
 out = ROOT/('benchmark/15-benchmark-diagnostic-pytest.json' if args.diagnose_pytest_parity
             else 'benchmark/15-benchmark-report.json')
 out.write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')

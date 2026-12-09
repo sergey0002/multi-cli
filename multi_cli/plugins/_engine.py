@@ -742,7 +742,11 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             diagnostic = _generic.noise_filter(diagnostic, [
                 r"^\s+(?:Compiling|Checking|Finished|Blocking|Downloading|Downloaded|Updating) ",
             ])
-        text = text.rstrip("\n") + "\n[multi-cli] stderr:\n" + diagnostic
+        if orig.strip() or text.strip():
+            text = text.rstrip("\n") + "\n[multi-cli] stderr:\n" + diagnostic
+        else:
+            # Пустой stdout: view = stderr без маркера (не раздуваем вывод, B4).
+            text = diagnostic
         applied.append("stderr_diagnostics")
 
     # Write the complete sidecar before deciding what to display inline.
@@ -776,8 +780,14 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         # A strict filter must not reintroduce unmatched source lines or
         # summary text. The complete critical sidecar remains addressable.
         if not filt and not json_passthrough and not preserve_list_rows:
-            text = text.rstrip("\n") + "\n" + section + "\n"
-            applied.append("errors_section")
+            # B4/E4: секция дублирует уже видимые critical-строки — не раздуваем
+            # view (sidecar остаётся адресуемым через row.errors).
+            if (_critical.missing_critical(text, orig)
+                    or _critical.missing_critical(text, err_text)):
+                text = text.rstrip("\n") + "\n" + section + "\n"
+                applied.append("errors_section")
+            else:
+                applied.append("errors_section_skipped")
 
     # Recovery and error summaries can introduce raw source text after the
     # first safe-list pass. Reapply it before publication; retain an empty
@@ -837,6 +847,16 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         fmt = "lines"
     if tg_nodes is not None:
         fmt = "tree"
+    # --- байтовый gate плагина (B4/E4): digest не раздувает маленький вывод ---
+    if (plugin_doc is not None and orig_bytes
+            and "failure_retention" not in applied
+            and not plugin_doc.provenance.get("keep_raw")
+            and plugin_doc.original is None
+            and len(text.encode("utf-8")) > orig_bytes):
+        proc["state"] = "skipped_not_smaller"
+        applied.append("answer_byte_gate" if fmt == "answer" else "plugin_byte_gate")
+        _finish(row, proc, applied, ratio=1.0, view=None)
+        return row
     view_meta = _write_view(row, text, proc["plugin"], fmt,
                             based_on, list(applied))
     row["view"] = view_meta
