@@ -1,171 +1,249 @@
-# 20. Инструменты вывода: какой API нужен плагинам
+# 20. Архитектура плагинов: Python-класс + YAML + инструменты вывода
 
-**Статус:** разбор + предложение, не начато · **Дата:** 2026-12-09
-**Предмет:** можно ли плагинами анализировать вывод (группировка, таблицы, сортировка,
-фильтрация) и как перестроить модули по ООП.
+**Статус:** план v2, не начато · **Дата:** 2026-12-09 · **Замена:** v1 (только tools-API)
+**Связанные:** [19-token-accounting.md](19-token-accounting.md) (токены — ортогонально),
+`doc/constitution.md` 2.8 (без тяжёлых зависимостей), 6.1 (декларативность), 6.4 (детерминизм)
 
-## 0. Короткие ответы
+## 0. Решение (что меняется)
 
-| Вопрос | Ответ |
+Плагин перестаёт быть «только YAML» и становится **папкой**:
+
+```
+multi_cli/plugins/git/status/
+  manifest.yml     # метаданные: name, match, defaults, hint, tests, capabilities
+  plugin.py        # class Status(Plugin): анализ и решение
+```
+
+- **YAML** отвечает за соответствие команде, подстановку аргументов, подсказки и golden-тесты.
+- **Python-класс** наследует базовый `Plugin` и получает инструменты работы с выводом
+  (линии, группировка, таблицы, сортировка, top-k, критические строки).
+- Плагин **анализирует и принимает решение**: может вернуть изменённый текст, оставить
+  исходный, вернуть таблицу или отказаться от обработки (`keep_raw`).
+- YAML-ONLY плагины (сегодняшние 51 манифест) **продолжают работать без изменений**.
+
+## 1. Текущее состояние (факты)
+
+| Факт | Значение |
 |---|---|
-| Есть группировка **файлов** с множеством строк? | **Нет.** Группировка есть только по строкам одного вывода: `group_by` (regex → `label (count)`) и `treegroup` (иерархия уровней со счётчиками). Дерево файлов строит `multi-search --tree` (`search.py:_build_tree`), но это CLI, плагинам недоступно. |
-| Есть API для плагинов по анализу вывода? | **Есть DSL, нет API.** Плагин — YAML-манифест; движок применяет `line_ops` / `state_machine` / `treegroup` / `attributes`. Произвольный код плагина невозможен. |
-| Плагин может полностью модифицировать вывод? | **Да, в рамках DSL.** `state_machine` первым сработавшим правилом заменяет `line_ops` целиком; `chain` подключает до 2 плагинов. Но выразительности не хватает: нет таблиц, сортировки, top-k, статистик, окна по строкам. |
-| Где сейчас инструменты анализа? | `_lineops.py` (12 операций), `_treegroup.py`, `_state.py`, `_generic.py`, `_critical.py`, `_dedup.py`. Анализ: `search.py` (BM25, дерево, лимиты), `exec.py` (`--symbols`, `--expand`), `bench.py`. |
-| Можно ли давать плагинам универсальные инструменты? | Да — см. §3. Ядро должно остаться реестром + контрактом, а инструменты — чистыми `Op` без I/O. |
+| Манифестов | 51 (`multi_cli/plugins/*/manifests/*.yml`) |
+| Python-плагинов | 0 |
+| Валидация манифеста | 2 поля: `name`, `match.argv_prefix` (`_manifest.py:_load_file`) |
+| `process()` движка | 874 строки, порядок стадий захардкожен |
+| Операций `line_ops` | 12 (`_lineops.py`): keep/remove/strip/from_marker/truncate_line_at/dedup/aggregate/group_by/regex_extract/replace/head+tail/truncate_bytes |
+| Группировка строк | есть: `group_by` (плоско) и `treegroup` (иерархия) |
+| Группировка файлов | нет (только `multi-search --tree`) |
+| Таблицы / sort / top-k / stats | нет |
 
-## 1. Карта текущих возможностей
+## 2. Целевая модель
 
-| Возможность | Где | Плагину из YAML | Из CLI |
-|---|---|---|---|
-| `keep_lines`, `remove_lines`, `strip_lines_matching`, `from_marker` | `_lineops.py` | да | нет |
-| `truncate_line_at`, `truncate_bytes`, `head`/`tail` | `_lineops.py` | да | нет |
-| `dedup` (`×N`), `aggregate` (счётчики), `group_by` (regex) | `_lineops.py` | да | нет |
-| `regex_extract`, `replace` | `_lineops.py` | да | нет |
-| `state_machine` (первое совпадение → ops) | `_state.py` | да | нет |
-| `treegroup` (иерархия уровней, счётчики, байтовые диапазоны) | `_treegroup.py` | да (`--attr treegroup.N`) | нет |
-| `attributes` (параметры из `--attr`) | `exec.py:498` → `row.attrs` | частично | да |
-| generic: `ansi_strip`, `noise_filter`, `json_compact`, `preview` | `_generic.py` | автоматически | нет |
-| critical lines + recovery | `_critical.py` | автоматически | нет |
-| BM25-ранжирование, дерево файлов, лимиты | `search.py` | **нет** | да |
-| `--symbols` (оглавление символов) | `exec.py:870` | **нет** | да |
-| `--expand` (байты/view), `multi-bench` | `exec.py`, `bench.py` | **нет** | да |
-
-## 2. Проблемы (взгляд ООП)
-
-1. **Бог-функция.** `_engine.process()` — 874 строки; порядок стадий и ветки
-   (`protected`/`json_passthrough`/`lossless`/`filter`/`treegroup`/`min_input_length`)
-   захардкожены. Новую стадию нельзя добавить, не поправив монолит.
-2. **Нет контракта.** `_manifest._load_file()` проверяет только `name` и
-   `match.argv_prefix`. Опечатка в `line_ops` или неизвестный ключ **молча игнорируется** —
-   плагин «работает», но ничего не делает.
-3. **`line_ops` — if-chain.** Одна функция на 12 операций; добавление операции = правка
-   монолита и риск сломать порядок существующих.
-4. **Данные — голая строка.** По конвейеру ходит `text: str`; линии, байты, exit-код,
-   потоки, attrs и бюджет живут в разных местах. Плагин не получает «документ», он получает
-   строку и словарь настроек.
-5. **Два мира.** `search.py` умеет BM25 и дерево, `plugins/` умеет трансформацию — код не
-   переиспользуется, хотя это одни и те же операции над строками.
-6. **Нет структур данных.** Кроме списка строк: нет таблицы (колонки), нет сортировки,
-   нет top-k, нет статистик (min/max/avg/percentile), нет скользящего окна.
-7. **Нет группировки по файлам.** `treegroup` группирует строки одного спилла; собрать
-   «все `git status` за день по файлам» плагин не может.
-8. **Плагины не бывают кодом.** Для сложных алгоритмов (цепочки traceback, парсинг
-   многострочных записей) YAML-выразительности не хватает — приходится городить
-   `state_machine` с regex.
-
-## 3. Целевая архитектура
+### 2.1. Раскладка плагина
 
 ```
-multi_cli/
-  tools/                     # чистые функции, без I/O и без состояния
-    base.py                  # Op (Protocol), Registry, params-схема
-    lines.py                 # keep/remove/strip/truncate/dedup/head/tail/from_marker
-    group.py                 # group_by (строки), treegroup (иерархия), group_files (новое)
-    table.py                 # parse_table → select/filter/sort/topk/aggregate/to_text
-    text.py                  # ansi, json_compact, regex_extract, replace
-    scan.py                  # critical, success-диагностика, state machine, patterns
-    rank.py                  # BM25 + дерево (перенос из search.py, один код)
-  plugin/
-    model.py                 # OutputDoc: text, lines, exit, streams, attrs, budget, provenance
-    contract.py              # Manifest (dataclass) + валидация ключей/типов
-    pipeline.py              # Pipeline = list[Op]; собирается из YAML
-    runtime.py               # исполнение, applied/ratio/state, fail-open
+multi_cli/plugins/<domain>/<name>/
+  manifest.yml
+  plugin.py
 ```
 
-### 3.1. `Op` — единый интерфейс
+Обратная совместимость: старая раскладка `manifests/<name>.yml` (+ необязательный
+`manifests/<name>.py`) поддерживается. Новые плагины — только папкой.
 
-```python
-class Op(Protocol):
-    name: str
-    def run(self, doc: OutputDoc, params: dict) -> OutputDoc: ...
-```
-
-- Чистая функция: `doc → doc`, без I/O, без глобального состояния, детерминирована.
-- Реестр: `REGISTRY["keep_lines"] = KeepLines()`. Манифест ссылается по имени.
-- `line_ops` становится **сахаром** над списком `{op: name, ...params}` — старые
-  манифесты работают без изменений.
-
-### 3.2. `OutputDoc` — вместо голой строки
+### 2.2. `OutputDoc` — документ вместо строки
 
 ```python
 @dataclass
 class OutputDoc:
     text: str
-    lines: list[str]
     exit: int | None
-    streams: dict[str, str]        # stdout / stderr
-    attrs: dict                    # из --attr
-    budget: int                    # байтовый потолок
-    provenance: dict               # sha256, путь, плагин
+    streams: dict[str, str]      # stdout / stderr
+    attrs: dict                  # из --attr
+    budget: int                  # байтовый потолок
+    settings: dict               # per-plugin конфиг
+    provenance: dict             # sha256, путь, плагин
+
+    @property
+    def lines(self) -> list[str]: ...
+    def replace(self, text: str) -> "OutputDoc": ...
 ```
 
-Плагин работает с документом: может читать линии, потоки, attrs, менять текст и
-фиксировать, что применил. Это и есть «файл или переменная» из твоего вопроса —
-но в виде объекта с контрактом, а не строки.
+Плагин получает и возвращает документ. Никакого I/O внутри плагина: файлы уже прочитаны
+движком, исходник доступен через `streams` и `provenance`.
 
-### 3.3. `table` — то, чего не хватает
+### 2.3. Базовый класс `Plugin`
 
-```yaml
-line_ops:
-  - op: table.parse
-    params: {regex: "(?P<file>[^:]+):(?P<line>\d+): (?P<msg>.*)"}
-  - op: table.filter
-    params: {where: "msg contains 'error'"}
-  - op: table.sort
-    params: {by: "file", desc: false}
-  - op: table.topk
-    params: {by: "count", k: 20}
-  - op: table.to_text
-    params: {columns: [file, count, msg], header: true}
+```python
+class Plugin:
+    name: str = ""
+    capabilities: tuple[str, ...] = ()     # объявляет, какие инструменты нужны
+
+    def __init__(self, manifest: dict, cfg: dict): ...
+
+    # точка решения — единственный обязательный метод
+    def transform(self, doc: OutputDoc) -> OutputDoc:
+        raise NotImplementedError
+
+    # --- наследуемые инструменты анализа ---
+    def lines(self, doc: OutputDoc) -> list[str]: ...
+    def group_by(self, lines, pattern) -> dict[str, list[str]]: ...
+    def treegroup(self, lines, levels) -> "Node": ...
+    def table(self, lines, regex) -> "Table": ...
+    def sort(self, rows, by, desc=False) -> list[dict]: ...
+    def topk(self, rows, k, by) -> list[dict]: ...
+    def stats(self, values) -> dict: ...          # count/min/max/avg/p50/p95
+    def critical(self, text) -> list[str]: ...    # reuse _critical.py
+    def keep_raw(self, doc) -> OutputDoc: ...     # осознанный отказ
 ```
 
-Даёт: таблицы из логов, топ файлов по ошибкам, сортировку, агрегаты — без нового кода.
+### 2.4. `Table` — то, чего не хватает
 
-### 3.4. Контракт манифеста
+```python
+@dataclass
+class Table:
+    columns: list[str]
+    rows: list[dict]
 
-- Схема ключей: обязательные (`name`, `match.argv_prefix`), допустимые (`line_ops`,
-  `state_machine`, `attributes`, `treegroup`, `chain`, `on_empty`, `hint`, …).
-- Неизвестный ключ → **ошибка при загрузке** (не молчание), с указанием файла.
-- `capabilities: [table, scan]` — плагин объявляет, какие инструменты нужны; движок
-  проверяет, что они доступны.
-- `tests:` в манифесте — golden-кейсы, уже есть в схеме, но не обязательны.
+    def filter(self, **where) -> "Table": ...
+    def sort(self, by: str, desc: bool = False) -> "Table": ...
+    def topk(self, k: int, by: str) -> "Table": ...
+    def aggregate(self, by: str, **funcs) -> "Table": ...
+    def to_text(self, header: bool = True) -> str: ...
+```
 
-## 4. Регламент для плагинов (что зафиксировать)
+Пример плагина «лог → топ файлов по ошибкам»:
 
-1. Плагин = **данные + pipeline**, не код. Детерминизм: одинаковый вход → одинаковый view.
-2. Вход — `OutputDoc`, выход — `OutputDoc`. Никаких I/O внутри `Op` (файлы читает движок).
-3. `view.bytes <= source.bytes` — обязательно; `ratio_gate` и critical recovery —
-   стадии ядра, их нельзя обойти из манифеста.
-4. Маркеры потери данных — только стандартные: `… [N lines omitted]`, `…[cut]`,
-   `×N`, `other (N unmatched)`.
-5. `on_empty` — обязательная семантика пустого результата.
-6. Fail-open: ошибка `Op` → raw + `failed_fail_open`, никогда не падать.
-7. Golden-тест: минимум один кейс `input → expected` на плагин.
+```python
+class ErrorTop(Plugin):
+    name = "logs/error-top"
+
+    def transform(self, doc):
+        t = self.table(doc.lines, r"(?P<file>[^:]+):(?P<line>\d+): (?P<msg>.*)")
+        t = t.filter(msg=lambda m: "error" in m.lower())
+        t = t.aggregate(by="file", count="count")
+        return doc.replace(t.sort("count", desc=True).topk(20, "count").to_text())
+```
+
+### 2.5. `tools/` — общий реестр операций
+
+Инструменты, которые использует и `Plugin`, и YAML-манифест, и CLI:
+
+```
+multi_cli/tools/
+  base.py      # Op (Protocol), REGISTRY
+  lines.py     # keep/remove/strip/truncate/dedup/head/tail/from_marker
+  group.py     # group_by, treegroup, group_files (новое)
+  table.py     # parse/filter/sort/topk/aggregate/to_text
+  text.py      # ansi, json_compact, regex_extract, replace
+  scan.py      # critical, success-диагностика, state machine
+  rank.py      # BM25 + дерево (перенос из search.py — один код)
+```
+
+`Op` — чистая функция `doc → doc`, без I/O, детерминированная. `line_ops` в YAML
+становится сахаром над списком `{op: name, params}`.
+
+### 2.6. Что именно задаёт YAML
+
+| Поле | Назначение |
+|---|---|
+| `name`, `match.argv_prefix` | идентификация и диспетчер |
+| `defaults`, `env`, `inject` | pre-rewrite (безопасные подстановки) |
+| `hint`, `hint_ok` | подсказки агенту |
+| `on_empty` | семантика пустого результата |
+| `tests` | golden-кейсы `input → expected` |
+| `capabilities` | какие инструменты нужны плагину |
+| `line_ops` / `state_machine` | только для YAML-ONLY плагинов; **игнорируются**, если рядом есть `plugin.py` |
+
+### 2.7. Контракт и модель доверия
+
+- **Валидация:** неизвестный ключ манифеста = ошибка при загрузке (сейчас молчит).
+- **`capabilities`** проверяются при загрузке: нет инструмента → плагин не загружается,
+  в отчёте причина.
+- **Доверие:** Python-плагин — это произвольный код.
+  - встроенные (внутри пакета) — доверяют по умолчанию;
+  - внешние (`MULTI_CLI_PLUGINS`) — только при `MULTI_CLI_PYTHON_PLUGINS=1`
+    (или `plugins.python: true` в конфиге);
+  - в документации: «код плагина исполняется с правами пользователя».
+
+## 3. Жизненный цикл вызова
+
+```
+load_manifests (обе раскладки)
+  → pre_rewrite (defaults/inject/env)
+  → subprocess + spill
+  → generic: ansi → noise → json_compact
+  → treegroup
+  → Python-плагин: transform(doc)      ← новая стадия
+      • иначе: state_machine → line_ops
+  → on_empty → filter → chain
+  → preview → safe-list → ratio-gate → critical recovery → errors-sidecar
+  → metrics
+```
+
+- Ошибка `transform` → `failed_fail_open`, raw остаётся доступен (конституция 6.9).
+- `ratio_gate`, critical recovery, sidecar — стадии ядра, плагин их не обходит.
+- `view.bytes <= source.bytes` — обязательно.
+
+## 4. Регламент для авторов плагинов
+
+1. Плагин = **папка** `manifest.yml` + `plugin.py` (класс-наследник `Plugin`).
+2. Вход и выход — `OutputDoc`; никакого I/O внутри `transform`.
+3. Детерминизм: никаких `time`/`random`/сети; одинаковый вход → одинаковый view.
+4. Отказ — явный: `keep_raw(doc)` или `NotImplementedError` (плагин не загружается).
+5. Потеря данных — только стандартными маркерами: `… [N lines omitted]`, `×N`, `…[cut]`.
+6. `on_empty` — обязательная семантика пустого результата.
+7. Минимум один golden-тест в `manifest.yml` (`tests:`).
+8. Покрытие — 100% (`pyproject.toml: --cov-fail-under=100`).
 
 ## 5. Миграция
 
-| Фаза | Что | Критерий |
+| Фаза | Что | Критерий готовности |
 |---|---|---|
-| **P0** | Валидация манифестов (неизвестный ключ = ошибка) + отчёт по 51 манифесту | опечатки находятся на загрузке; существующие проходят |
-| **P1** | `tools/` + реестр; перенос `line_ops`, `state_machine`, `treegroup` на `Op` | поведение байт-в-байт, golden-тесты зелёные |
-| **P2** | `table.*`: parse/filter/sort/topk/aggregate/to_text | новый golden-кейс «лог → таблица» |
-| **P3** | `OutputDoc` + `Pipeline`; `process()` = оркестратор | покрытие 100%, старые манифесты без изменений |
-| **P4** | Python-плагины (opt-in, `Op`-подкласс) для сложных алгоритмов | флаг + песочница + детерминизм-тест |
-| **P5** | Документация для авторов плагинов + `verify_docs` | регламент §4 в `doc/state/05-plugin-engine.md` |
+| **P0** | Валидация манифестов + отчёт по 51 файлу | опечатки находятся при загрузке; существующие проходят |
+| **P1** | `tools/` + `OutputDoc` (без смены поведения) | golden-тесты байт-в-байт; покрытие 100% |
+| **P2** | `Table` + `table.*`, `sort`, `topk`, `stats`, `group_files` | golden-кейс «лог → таблица» |
+| **P3** | Базовый `Plugin`, загрузчик `plugin.py`, стадия в движке | фичу можно включить/выключить; YAML-ONLY не изменился |
+| **P4** | Пилот: 1–2 плагина папкой (pytest, git/status) | поведение совпадает со старым; тесты зелёные |
+| **P5** | Миграция остальных по частоте (см. research/06) | 51 манифест → N папок, счётчики в `verify_docs` обновлены |
+| **P6** | Документация автора плагина + `verify_docs` | регламент §4 в `doc/state/05-plugin-engine.md` |
 
-P0–P1 обязательны до P2: без контракта новые инструменты не проверить.
+P0–P1 раньше P3: без контракта и `OutputDoc` Python-плагины не проверить.
 
-## 6. Что не меняем
+## 6. Тесты и приёмка
 
-- YAML остаётся основным способом описания плагина (конституция 6.1).
-- Spill и сырые каналы не трогаем: `Op` работает с текстом, исходник всегда доступен.
-- `ratio_gate`, critical recovery, errors-sidecar — стадии ядра, не `Op`.
-- Модели/эмбеддинги не появляются: все `Op` — чистые строки/regex/арифметика.
+- **Golden:** `input → expected` на каждый плагин; для таблиц — отдельные кейсы.
+- **Детерминизм:** два прогона = одинаковый view (как trimhook TH-30).
+- **Fail-open:** исключение в `transform` → raw, статус `failed_fail_open`, ошибок нет.
+- **Доверие:** внешний плагин без флага не загружается; с флагом — загружается.
+- **Контракт:** неизвестный ключ → ошибка; `capabilities` без инструмента → не грузится.
+- **Совместимость:** все 51 YAML-манифест проходят старые тесты без изменений.
+- **Покрытие:** 100% на новых модулях.
 
-## 7. Ожидаемый эффект
+## 7. Риски
 
-- Новый плагин — 10 строк YAML вместо правки движка.
-- Логи и тесты превращаются в таблицы/топ-к без внешних инструментов.
-- Один код BM25/дерева для `multi-search` и плагинов.
-- Опечатки в манифестах перестают быть молчаливыми.
+| Риск | Митигация |
+|---|---|
+| Произвольный код плагина | модель доверия §2.7; встроенные — доверие, внешние — opt-in |
+| +время на импорт модуля | загрузка один раз, кэш по `path+mtime`; в `--help` не импортировать |
+| Нарушение детерминизма | запрет `time`/`random`/сети; тест двух прогонов |
+| Поломка 51 манифеста | YAML-ONLY путь не меняется; P4 — пилот с байт-в-байт сравнением |
+| Счётчики в `verify_docs` (заhardcode 51) | обновить в P5 вместе с миграцией |
+| Рост сложности движка | `process()` slim-down: стадия Python-плагина — 10 строк, логика в `Plugin` |
+
+## 8. Что не меняем
+
+- YAML остаётся обязательной частью плагина (метаданные, match, defaults, tests).
+- Spill и сырые каналы не трогаем; исходник всегда доступен.
+- `ratio_gate`, critical recovery, errors-sidecar — стадии ядра.
+- Модели/эмбеддинги не появляются: все инструменты — строки/regex/арифметика.
+- Токен-учёт (план 19) — отдельная работа, не блокирует эту.
+
+## 9. Открытые вопросы (нужны решения)
+
+1. **Доверие:** внешние Python-плагины — только `MULTI_CLI_PYTHON_PLUGINS=1`, или
+   отдельный реестр доверенных каталогов?
+2. **I/O плагина:** разрешать ли читать другие файлы (например, соседние спиллы) или
+   строго только `OutputDoc`?
+3. **Миграция:** переводить ли все 51 манифеста на папки или только новые и самые
+   сложные (pytest, git/status)?
+4. **Table DSL:** дублировать ли `table.*` в YAML (для YAML-ONLY плагинов) или только
+   в Python?
+5. **Имя базового класса:** `Plugin` в `multi_cli/plugin/base.py` или
+   `multi_cli/plugins/_pyplugin.py` (внутреннее, как сейчас у движка)?
