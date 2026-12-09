@@ -257,6 +257,8 @@ class Plugin:
 | `doc.counts(**named) -> dict[str,int]` | именованные счётчики (`passed=r"(\d+) passed"`) | pytest/jest/cargo totals |
 | `doc.extract(pattern, group=1, default=None)` / `doc.findall(...)` / `doc.numbers(pattern)` | первое значение, все значения, числа | версии, счётчики, размеры |
 | `doc.group_by(key_pattern) -> dict[str,list[str]]` | группировка строк по ключу | `group_by` (7) |
+| `doc.tree(levels, mode="counts", max_nodes=20, max_lines=3) -> Node` | **иерархическое дерево со счётчиками**: уровни — упорядоченные regex, один проход (перенос `_treegroup.build` в `tools/group.py`) | дерево логов: session → file → test; `make` → target → step |
+| `doc.tree_files(paths) -> Node` | дерево путей со счётчиками (дедуп каталогов) | `group_files` (B3), топ файлов |
 | `doc.count_by(key_pattern)` / `doc.top(k, key_pattern)` | топ ключей по числу строк | «топ файлов по ошибкам» |
 | `doc.stats(values) -> dict` | count/min/max/avg/p50/p95 — в токенах (§2.9) | метрики |
 | `doc.sub(pattern, repl) -> str` | замена по регэкспу | `replace` (3) |
@@ -281,9 +283,14 @@ class Plugin:
 | `self.render_counts(counts) -> str` | `"passed=3 failed=0 skipped=0"` — одна строка |
 | `self.render_section(title, lines) -> str` | заголовок + строки, детерминированно |
 | `self.table(lines, regex) -> Table` + `Table.filter/sort/topk/aggregate/to_text` | таблица → ASCII `lines` (6.11) |
-| `self.treegroup(lines, levels)` / `self.treegroup(paths, ...)` | дерево путей/групп |
+| `self.render_tree(node) -> str` | ASCII-дерево со счётчиками (`×N`), детерминированный порядок |
 | `self.critical(text) -> list[str]` | строки, меняющие решение (reuse `_critical.py`) |
 | `self.verdict(doc, ok=(), fail=()) -> str` | `ok|failed|partial|unknown` по маркерам |
+
+Дерево для движка и для плагина строит **один и тот же код**: `_treegroup.build`
+переезжает из движка в `tools/group.py`; стадия движка (атрибуты `treegroup.<N>`,
+план 18) продолжает работать для команд без плагина, а плагины вызывают тот же
+builder через `doc.tree(...)`. Дублирования логики нет.
 
 **D. Эмиссия — методы `OutputDoc`**
 
@@ -313,6 +320,14 @@ def transform(self, doc):
     v = self.verdict(doc, fail=(r"^=+ FAILURES =+$",), ok=(r"\d+ passed",))
     return doc.answer(verdict=v, counts=self.render_counts(counts),
                       items=fails[:5], where=doc.where("view"))
+```
+
+**Пример: логи → дерево**
+
+```python
+def transform(self, doc):
+    tree = doc.tree([r"^=+ test session", r"^tests?/[\w/]+\.py", r"^_+ .+ _+$"])
+    return doc.replace(self.render_tree(tree))
 ```
 
 ### 2.4. `Table` — то, чего не хватает
