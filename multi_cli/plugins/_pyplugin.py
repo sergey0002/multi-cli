@@ -18,13 +18,110 @@ PLUGINS: dict[str, type] = {}
 
 DEFAULT_MAX_INPUT_BYTES = 1_000_000
 
+METADATA_TYPES: dict[str, tuple[type, ...]] = {
+    "name": (str,),
+    "argv_prefix": (tuple, list),
+    "on_empty": (str, dict),
+    "original": (str, dict),
+    "caption": (str,),
+    "answers": (str, type(None)),
+    "handles_failure": (bool,),
+    "streams": (str,),
+    "exclude_argv": (tuple, list),
+    "tests": (tuple, list),
+    "children": (tuple, list),
+}
+
+
+class Plugin:
+    """Базовый класс плагина (план 20 §2.3, план 21 C1).
+
+    Метаданные — атрибуты класса; анализ — ``transform(doc)``; рендер и
+    решение — тонкий сахар над ``tools/``. Никакого I/O и недетерминизма.
+    """
+
+    name: str = ""
+    argv_prefix: tuple[str, ...] = ()
+    capabilities: tuple[str, ...] = ()
+    on_empty: str | dict = "warn"          # ok|warn|error|original|message
+    original: str | dict = "never"         # never|always|on_error|only
+    caption: str = ""                      # ASCII English, <= 80
+    answers: str | None = None             # вопрос из закрытого списка 6.18
+    handles_failure: bool = False
+    streams: str = "stdout"                # stdout | stderr | both
+    exclude_argv: tuple[str, ...] = ()
+    tests: tuple[dict, ...] = ()           # golden: input -> expected
+    children: tuple[dict, ...] = ()
+
+    def __init__(self, cfg: dict | None = None) -> None:
+        self.cfg: dict = dict(cfg or {})
+
+    # точка решения — единственный обязательный метод
+    def transform(self, doc: OutputDoc) -> OutputDoc:
+        raise NotImplementedError
+
+    # --- рендер и анализ: сахар над tools/ (§2.3.1) ---
+    def table(self, lines: Any, regex: str):
+        """Таблица из строк по регэкспу с именованными группами."""
+        from ..tools.table import Table
+        return Table.parse(lines, regex)
+
+    def critical(self, text: str) -> list[str]:
+        """Строки, меняющие решение (reuse ``_critical``)."""
+        from . import _critical
+        return _critical.find_critical(text)
+
+    def render_kv(self, mapping: dict) -> str:
+        """``"key: value"`` по строкам, порядок словаря."""
+        return "\n".join(f"{k}: {v}" for k, v in mapping.items())
+
+    def render_counts(self, counts: dict) -> str:
+        """``"passed=3 failed=0"`` — одна строка, фиксированный порядок."""
+        return " ".join(f"{k}={v}" for k, v in counts.items())
+
+    def render_section(self, title: str, lines: Any) -> str:
+        """Заголовок секции + строки (детерминированно)."""
+        body = "\n".join(str(ln) for ln in lines)
+        return f"== {title} ==\n{body}" if body else f"== {title} =="
+
+    def render_tree(self, tree: str) -> str:
+        """ASCII-дерево уже готово — вернуть как есть."""
+        return tree
+
+    def verdict(self, doc: OutputDoc, ok: Any = (), fail: Any = ()) -> str:
+        """Вердикт по маркерам: fail сильнее ok; нет маркеров — unknown."""
+        if any(doc.has(p) for p in fail):
+            return "failed"
+        if any(doc.has(p) for p in ok):
+            return "ok"
+        return "unknown"
+
+    def keep_raw(self, doc: OutputDoc) -> OutputDoc:
+        """Осознанный отказ: выдать исходный вывод."""
+        return doc.with_original()
+
+
+def validate_plugin(cls: type) -> None:
+    """Проверить метаданные класса: типы и обязательный argv_prefix."""
+    name = getattr(cls, "name", None) or cls.__name__
+    for attr, types in METADATA_TYPES.items():
+        value = getattr(cls, attr, None)
+        if value is None:
+            continue  # атрибут не задан — используется значение по умолчанию
+        if not isinstance(value, types):
+            raise TypeError(
+                f"plugin {name}: {attr} must be {'|'.join(t.__name__ for t in types)}")
+    if not tuple(getattr(cls, "argv_prefix", ()) or ()):
+        raise ValueError(f"plugin {name}: argv_prefix is required")
+    streams = getattr(cls, "streams", "stdout")
+    if streams not in ("stdout", "stderr", "both"):
+        raise ValueError(f"plugin {name}: bad streams {streams!r}")
+
 
 def register(cls: type) -> type:
     """Зарегистрировать класс плагина (name + argv_prefix обязательны)."""
+    validate_plugin(cls)
     name = getattr(cls, "name", None) or cls.__name__
-    prefix = tuple(getattr(cls, "argv_prefix", ()) or ())
-    if not prefix:
-        raise ValueError(f"plugin {name}: argv_prefix is required")
     PLUGINS[name] = cls
     return cls
 
@@ -43,6 +140,9 @@ def match(argv: tuple[str, ...] | list[str]) -> type | None:
         if not prefix or len(prefix) > len(argv):
             continue
         if tuple(argv[: len(prefix)]) != prefix:
+            continue
+        exclude = tuple(getattr(cls, "exclude_argv", ()) or ())
+        if exclude and any(tok in exclude for tok in argv):
             continue
         if len(prefix) > best_len:
             best, best_len = cls, len(prefix)
