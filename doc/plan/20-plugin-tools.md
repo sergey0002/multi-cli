@@ -1,32 +1,30 @@
-# 20. Архитектура плагинов: Python-класс + YAML + инструменты вывода
+# 20. Архитектура плагинов: Python-класс + инструменты вывода (YAML удалён)
 
-**Статус:** план v3, P0 выполнен (`c6c8f07d`), остальные фазы не начаты · **Дата:** 2026-12-09 · **Замена:** v1 (только tools-API), v2 (открытые вопросы)
+**Статус:** план v4 (Python-only), P0 выполнен (`c6c8f07d`), остальные фазы не начаты · **Дата:** 2026-12-09 · **Замена:** v1 (только tools-API), v2 (открытые вопросы), v3 (две формы)
 **Связанные:** [19-token-accounting.md](19-token-accounting.md) (токены — интеграция в §2.9),
-`doc/constitution.md` 2.8 (без тяжёлых зависимостей), 6.1 (декларативность), 6.4 (детерминизм)
+`doc/constitution.md` 2.8 (без тяжёлых зависимостей), 6.4 (детерминизм), 6.1 (форма плагина)
 
 ## 0. Решение (что меняется)
 
-Плагин — **одна из двух равноправных форм**:
+Плагин — **единственная форма: Python-класс в папке** (решение 2026-12-09: полный отказ
+от YAML-манифестов; мотивация — одна ветка кода, реальный язык вместо DSL, удаление
+снапшота/валидатора/интерпретатора `line_ops`):
 
 ```
-# форма 1 — один YAML (как сегодня)
-multi_cli/plugins/<domain>/manifests/<name>.yml
-
-# форма 2 — папка с Python-классом
 multi_cli/plugins/<domain>/<name>/
-  manifest.yml     # метаданные: name, match, defaults, hint, tests, capabilities
-  plugin.py        # class Status(Plugin): анализ и решение
+  plugin.py        # class X(Plugin): name, argv_prefix, transform(doc), TESTS, children
 ```
 
-- **YAML** отвечает за соответствие команде, подстановку аргументов, подсказки и golden-тесты.
-- **Python-класс** (опционально) наследует базовый `Plugin` и получает инструменты работы
-  с выводом (линии, группировка, таблицы, сортировка, top-k, критические строки).
+- **Класс** наследует базовый `Plugin`: метаданные — атрибуты класса (`name`,
+  `argv_prefix`, `on_empty`, `original`, `answers`, `caption`, `capabilities`,
+  `TESTS`, `children`), анализ — `transform(doc)`.
 - Плагин **анализирует и принимает решение**: может вернуть изменённый текст, оставить
   исходный, вернуть таблицу или отказаться от обработки (`keep_raw`).
 - Плагин может иметь **дочерние плагины** по условиям (exit, атрибуты, статус, паттерны,
   токены) — цепочка обработки, вплоть до дерева (§2.10).
-- Все 51 существующий манифест мигрирует на папочную раскладку одной фазой (P4);
-  YAML-only форма остаётся поддерживаемой.
+- Все 51 существующий YAML-манифест **конвертируется в классы одной фазой** (P4) под
+  байт-в-байт golden; YAML-DSL (`line_ops`, `state_machine`, `extends`, снапшот,
+  `verify_manifests.py`) после конвертации **удаляется**.
 
 ## 0.1. Решения по открытым вопросам v2
 
@@ -34,8 +32,8 @@ multi_cli/plugins/<domain>/<name>/
 |---|---|---|
 | 1 | Доверие к внешним Python-плагинам | **Полное доверие** — все плагины свои; флаг `MULTI_CLI_PYTHON_PLUGINS` и реестр trusted-dirs не нужны |
 | 2 | I/O плагина | **Только `OutputDoc`**: плагин видит лишь команду (со всеми атрибутами) и её результат, работает только через методы родительского класса; никакого чтения файлов |
-| 3 | Миграция 51 манифеста | **Все сразу**, одной фазой (P4), с байт-в-байт golden-сравнением |
-| 4 | Форма плагина | **Обе формы равноправны**: один YAML или папка `manifest.yml` + `plugin.py`; `table.*` доступен и в YAML, и в Python через общий реестр |
+| 3 | Миграция 51 манифеста | **Все сразу**, одной фазой (P4): YAML → Python-классы, байт-в-байт golden-сравнение; затем YAML-DSL удаляется |
+| 4 | Форма плагина | **Только Python-класс в папке** (`plugin.py`); YAML-манифесты и вторая форма удалены — одна ветка кода, метаданные атрибутами класса |
 | 5 | Базовый класс | Публичный импорт `from multi_cli.plugins import Plugin`; реализация — `multi_cli/plugins/_pyplugin.py`; чистая ООП-иерархия по SOLID (§2.8) |
 | 6 | Единицы учёта | **Токены — основная единица** статистики и расчёта экономии; байты и символы тоже считаются (совместимость/отладка); конфиг — ключи `*_tokens` (план 19) |
 | 7 | Иерархия плагинов | **Да**: у плагина могут быть дочерние плагины по условиям, у тех — свои (рекурсивно); контракт тот же `transform(doc)`; срабатывает первый подходящий; циклы запрещены (§2.10) |
@@ -45,9 +43,9 @@ multi_cli/plugins/<domain>/<name>/
 
 | Факт | Значение |
 |---|---|
-| Манифестов | 51 (`multi_cli/plugins/*/manifests/*.yml`) |
+| Манифестов | 51 (`multi_cli/plugins/*/manifests/*.yml`) — источник для конвертации в классы (P4) |
 | Python-плагинов | 0 |
-| Валидация манифеста | **P0 выполнен:** неизвестный ключ = ошибка в `manifest_errors()`, strict-режим — `ManifestError`; `scripts/verify_manifests.py` (51/51 чистые) |
+| Валидация манифеста | **P0 выполнен:** неизвестный ключ = ошибка в `manifest_errors()`, strict-режим — `ManifestError`; `scripts/verify_manifests.py` (51/51 чистые). После конвертации валидация переносится на атрибуты класса |
 | `process()` движка | 874 строки, порядок стадий захардкожен |
 | Операций `line_ops` | 12 (`_lineops.py`): keep/remove/strip/from_marker/truncate_line_at/dedup/aggregate/group_by/regex_extract/replace/head+tail/truncate_bytes |
 | Группировка строк | есть: `group_by` (плоско) и `treegroup` (иерархия) |
@@ -61,40 +59,35 @@ multi_cli/plugins/<domain>/<name>/
 
 ### 2.1. Раскладка плагина
 
-Две равноправные формы:
+Единственная форма — **папка с Python-классом**:
 
 ```
-# форма 1 — один YAML (как сегодня)
-multi_cli/plugins/<domain>/manifests/<name>.yml
-
-# форма 2 — папка с Python-классом
 multi_cli/plugins/<domain>/<name>/
-  manifest.yml
-  plugin.py        # опционально: class X(Plugin)
+  plugin.py        # class X(Plugin): name, argv_prefix, transform(doc), TESTS, children
 ```
 
-Новые встроенные плагины — папкой; форма 1 остаётся поддерживаемой для совместимости.
-После P4 все встроенные манифесты лежат в папках; YAML-only плагин = папка с одним
-`manifest.yml` (или старый одиночный файл). Полная структура файлов, анатомия
-манифеста/класса и примеры вывода — [`20-examples.md`](20-examples.md).
+Метаданные — атрибуты класса, анализ — `transform(doc)`; YAML-манифестов нет.
+Новые встроенные плагины — только так; после P4 все 51 существующих конвертированы
+в классы, старые YAML-файлы удалены. Полная структура файлов, анатомия класса
+и примеры вывода — [`20-examples.md`](20-examples.md).
 
-**Область действия:** Python-плагины вызываются для **exec-строк** (команда +
+**Область действия:** плагины вызываются для **exec-строк** (команда +
 stdout/stderr). Строки `--read` обрабатываются отдельным контуром `_process_read`
-(`_engine.py:219-300`), манифесты там не применяются — это не дефект, а граница.
+(`_engine.py:219-300`), плагины там не применяются — это не дефект, а граница.
 
 **Каталоги загрузки (drop-in: «закинул в папку — работает»):**
 
 | Приоритет | Каталог | Форма |
 |---:|---|---|
-| 1 | `MULTI_CLI_PLUGINS` (через `:`, как сегодня) | обе |
-| 2 | `<cwd>/.multi-cli/plugins/` | обе |
-| 3 | `${XDG_CONFIG_HOME:-~/.config}/multi-cli/plugins/` | обе |
-| 4 | встроенные `multi_cli/plugins/<domain>/...` | обе |
+| 1 | `MULTI_CLI_PLUGINS` (через `:`, как сегодня) | папка `plugin.py` |
+| 2 | `<cwd>/.multi-cli/plugins/` | папка `plugin.py` |
+| 3 | `${XDG_CONFIG_HOME:-~/.config}/multi-cli/plugins/` | папка `plugin.py` |
+| 4 | встроенные `multi_cli/plugins/<domain>/<name>/` | папка `plugin.py` |
 
 Правила: каталоги 2–3 **автоматические** — никаких флагов, реестров и
 «trusted-dirs»; плагин появляется в следующем процессе (кеш — на процесс).
 Доверие полное (§2.7): код из drop-in исполняется с правами пользователя.
-Валидация общая: неизвестный ключ — ошибка, `capabilities` проверяются.
+Валидация общая: неизвестный атрибут класса — ошибка, `capabilities` проверяются.
 Одинаковый `name` — побеждает каталог с высшим приоритетом, в отчёт пишется
 `shadowed: <name>` (пользователь может переопределить встроенный плагин).
 
@@ -169,10 +162,10 @@ class OutputDoc:
   - `doc.with_original(digest)` — выдать **выжимку + оригинал** (`text = digest`,
     `original = raw_text`).
   `keep_raw(doc)` эквивалентен `doc.with_original()`.
-- **YAML-политика `original`** (per-plugin, §2.6): `never` (по умолчанию), `always`
-  (всегда добавлять оригинал к выжимке), `on_error` (только при `status: error`),
-  `only` (только оригинал, выжимка не строится). Политика применяется движком
-  **после** `transform`, поэтому YAML-плагину не нужен код.
+- **Политика `original`** (атрибут класса, per-plugin, §2.6): `never` (по умолчанию),
+  `always` (всегда добавлять оригинал к выжимке), `on_error` (только при
+  `status: error`), `only` (только оригинал, выжимка не строится). Политика применяется
+  движком **после** `transform`, поэтому отдельный код для неё не нужен.
 - **Сериализация:** если `original` задан, в результат добавляется блок
   `original`; если `text` пуст — блок один, без дублирования.
   Если `original` не задан — блока нет, как сегодня.
@@ -203,10 +196,21 @@ class OutputDoc:
 
 ```python
 class Plugin:
-    name: str = ""
-    capabilities: tuple[str, ...] = ()     # объявляет, какие инструменты нужны
+    # --- метаданные (атрибуты класса; валидируются при загрузке) ---
+    name: str = ""                          # "test/pytest"
+    argv_prefix: tuple[str, ...] = ()       # ("pytest",) — привязка к команде
+    capabilities: tuple[str, ...] = ()      # объявляет, какие инструменты нужны
+    on_empty: str | dict = "warn"           # строка-сообщение или {policy, message}
+    original: str | dict = "never"          # never/always/on_error/only (+min_raw_tokens)
+    caption: str = ""                       # ASCII English, <= 80
+    answers: str | None = None              # вопрос из закрытого списка 6.18
+    handles_failure: bool = False
+    streams: str = "stdout"                 # stdout | stderr | both
+    exclude_argv: tuple[str, ...] = ()
+    tests: tuple[dict, ...] = ()            # golden-кейсы input -> expected
+    children: tuple[dict, ...] = ()         # дочерние плагины с `when`
 
-    def __init__(self, manifest: dict, cfg: dict): ...
+    def __init__(self, cfg: dict): ...
 
     # точка решения — единственный обязательный метод
     def transform(self, doc: OutputDoc) -> OutputDoc:
@@ -226,8 +230,8 @@ class Plugin:
 
 Публичный импорт: `from multi_cli.plugins import Plugin` (реализация — `_pyplugin.py`).
 Дочерние плагины — такие же наследники `Plugin`; движок вызывает их по условиям (§2.10).
-`doc.lines` — свойство документа; `Plugin.lines(doc)` оставлен как sugar для YAML-формы,
-в новом коде предпочтителен `doc.lines` (одно чтение, без дублирования API).
+`doc.lines` — свойство документа; `Plugin.lines(doc)` — sugar, в новом коде
+предпочтителен `doc.lines` (одно чтение, без дублирования API).
 
 ### 2.4. `Table` — то, чего не хватает
 
@@ -259,7 +263,7 @@ class ErrorTop(Plugin):
 
 ### 2.5. `tools/` — общий реестр операций
 
-Инструменты, которые использует и `Plugin`, и YAML-манифест, и CLI:
+Инструменты, которые использует и `Plugin`, и CLI:
 
 ```
 multi_cli/tools/
@@ -268,19 +272,19 @@ multi_cli/tools/
   group.py     # group_by, treegroup, group_files (новое)
   table.py     # parse/filter/sort/topk/aggregate/to_text
   text.py      # ansi, json_compact, regex_extract, replace
-  scan.py      # critical, success-диагностика, state machine
+  scan.py      # critical, success-диагностика
   rank.py      # BM25 + дерево (перенос из search.py — один код)
 ```
 
-`Op` — чистая функция `doc → doc`, без I/O, детерминированная. `line_ops` в YAML
-становится сахаром над списком `{op: name, params}`; `table.*` (sort/topk/aggregate)
-доступен и YAML-плагинам, и Python-плагинам через один реестр.
+`Op` — чистая функция `doc → doc`, без I/O, детерминированная. Операции реестра
+вызываются из Python-плагинов (`self.table(...)`, `self.lines(...)`); отдельного
+YAML-сахара нет — интерпретатор `line_ops` удаляется вместе с YAML (P4).
 
-### 2.6. Что именно задаёт YAML
+### 2.6. Что именно задаёт плагин (атрибуты класса)
 
-| Поле | Назначение |
+| Атрибут | Назначение |
 |---|---|
-| `name`, `match.argv_prefix` | идентификация и диспетчер: плагин **привязан к команде** |
+| `name`, `argv_prefix` | идентификация и диспетчер: плагин **привязан к команде** |
 | `defaults`, `env`, `inject` | pre-rewrite (безопасные подстановки) |
 | `hint`, `hint_ok` | подсказки агенту |
 | `on_empty` | пустой вывод: **строка** — легаси-сообщение (≡ `{policy: message}`); **объект** `{policy: ok\|warn\|error\|original\|message, message: "..."}`. `ok` — пусто ожидаемо; `warn` — default, пустой view + hint; `error` — `verdict: failed`, `state=empty_error`, **exit не меняется** (6.2); `original` — показать пустой оригинал; `message` — синтетическая строка |
@@ -293,13 +297,11 @@ multi_cli/tools/
 | `tests` | golden-кейсы `input → expected`; для каждой формы вывода — отдельный кейс (6.33) |
 | `capabilities` | какие инструменты нужны плагину |
 | `children` | дочерние плагины с условиями `when` (§2.10) |
-| `line_ops` / `state_machine` | операции над строками, включая `table.*`; **игнорируются**, если рядом есть `plugin.py` |
 
 ### 2.7. Контракт и модель доверия
 
-- **Валидация:** неизвестный ключ манифеста = ошибка при загрузке (P0: реализовано —
-  манифест с опечаткой загружается, ошибка попадает в `manifest_errors()`; strict-режим
-  бросает `ManifestError`).
+- **Валидация:** неизвестный атрибут класса = ошибка при загрузке (семантика P0
+  переносится с ключей YAML на атрибуты; strict-режим бросает исключение загрузки).
 - **`capabilities`** проверяются при загрузке: нет инструмента → плагин не загружается,
   в отчёте причина.
 - **Доверие:** все плагины считаются своими (встроенные, drop-in и внешние) —
@@ -358,29 +360,33 @@ tools.Op (Protocol): __call__(doc) -> doc      REGISTRY[name] -> Op
 дочерний по условию и передаёт ему документ; дочерний обрабатывает вывод дальше и сам
 может иметь детей — получается дерево обработки.
 
-```yaml
-# manifest.yml плагина юнит-тестов
-name: pytest
-children:
-  - name: pytest/empty          # тесты не вывели ничего — подозрительно
-    when: { status: empty }
-    plugin: empty.py            # hint: "тесты не запустились?"
-  - name: pytest/errors         # одна или более ошибок
-    when: { status: error }
-    plugin: errors.py           # список фейлов
-    children:                   # у дочернего — свои дети по условиям
-      - name: pytest/errors/one
-        when: { match: "^=+ (FAILURES|ERRORS) =+$", count: 1 }
-        plugin: one_error.py
-      - name: pytest/errors/many
-        when: { match: "^=+ (FAILURES|ERRORS) =+$" }
-        plugin: many_errors.py
-  - name: pytest/ci             # специализация по атрибутам вызова
-    when: { attrs: { mode: ci }, status: ok }
-    plugin: ci.py               # компактный CI-summary
-  - name: pytest/local
-    when: { attrs: { mode: local }, status: ok }
-    plugin: local.py            # подробные фейлы
+```python
+# multi_cli/plugins/test/pytest/plugin.py
+from multi_cli.plugins import Plugin
+
+
+class Pytest(Plugin):
+    name = "test/pytest"
+    children = (
+        # тесты не вывели ничего — подозрительно
+        {"name": "pytest/empty", "when": {"status": "empty"}, "plugin": "empty.py"},
+        # одна или более ошибок — у дочернего свои дети по условиям
+        {"name": "pytest/errors", "when": {"status": "error"}, "plugin": "errors.py",
+         "children": (
+             {"name": "pytest/errors/one", "when": {"match": "^=+ (FAILURES|ERRORS) =+$", "count": 1},
+              "plugin": "one_error.py"},
+             {"name": "pytest/errors/many", "when": {"match": "^=+ (FAILURES|ERRORS) =+$"},
+              "plugin": "many_errors.py"},
+         )},
+        # специализация по атрибутам вызова
+        {"name": "pytest/ci", "when": {"attrs": {"mode": "ci"}, "status": "ok"},
+         "plugin": "ci.py"},        # компактный CI-summary
+        {"name": "pytest/local", "when": {"attrs": {"mode": "local"}, "status": "ok"},
+         "plugin": "local.py"},     # подробные фейлы
+    )
+
+    def transform(self, doc):
+        ...
 ```
 
 Правила:
@@ -398,17 +404,15 @@ children:
 4. **Ни один не подошёл** — документ остаётся таким, каким его вернул родитель;
    опционально `children.default: <name>` задаёт ребёнка по умолчанию.
 5. **Рекурсия и защита:** у дочернего могут быть свои `children`; **циклы запрещены**,
-   глубина ограничена (8 уровней) — проверяется при загрузке манифеста.
+   глубина ограничена (8 уровней) — проверяется при загрузке плагина.
 6. **Общий бюджет:** `budget` (в токенах, default `plugin.budget_tokens`, 0 = без
    лимита) один на всю цепочку; каждый уровень видит остаток.
 7. **Fail-open:** ошибка на любом уровне → сырой вывод для всей цепочки,
    `processing.state=failed_fail_open`, `OutputDoc.status=fail_open`.
-8. **YAML-only дети:** дочерний может быть и без `plugin.py` — тогда его обработка
-   это его `state_machine`/`line_ops`. Путь `plugin:` разрешается относительно
-   папки манифеста.
-9. **`chain` и `children` вместе — ошибка загрузки.** В новых плагинах используется
-   `children`; `chain` (глубина 2, `_engine.py:~660`) сохранён для YAML-only
-   совместимости и не комбинируется с детьми.
+8. **Дочерний — тоже класс `Plugin`** в своём модуле (`plugin: errors.py` разрешается
+   относительно папки родителя); YAML-only детей больше нет.
+9. **`chain` удалён вместе с YAML-DSL.** В новых плагинах используется только
+   `children`; старый `chain` (глубина 2, `_engine.py:~660`) демонтируется в P4.
 10. **Видимость данных:** ребёнок получает `text` = результат родителя и `raw_text` =
     исходный вывод. `original` родителя — **выходное** поле и как вход ребёнку не
     передаётся.
@@ -447,7 +451,7 @@ children:
 4. Атрибуты вызова (`mode=ci`) → выбор ребёнка по `attrs` — без текста.
 5. Маленький вывод (`tokens < min_input_tokens`) → пропуск обработки, view = source.
 6. Бюджет исчерпан → решение об усечении по счётчику токенов.
-7. Команда без манифеста → generic-путь без семантической обработки.
+7. Команда без плагина → generic-путь без семантической обработки.
 8. Таймаут/процесс убит → `status: timeout`, плагин не вызывается.
 9. Бинарный/нераспознанный вывод → generic-детект; плагин может отказаться (`keep_raw`).
 
@@ -548,7 +552,7 @@ children:
 | `counts` | `dict` | если применимо | полные счётчики (`passed/failed/...`) |
 | `items` | `list[str]` | если применимо | только элементы, меняющие решение |
 | `where` | `dict` | если применимо | указатели на полные данные (`full/errors/view`) |
-| `caption` | `str` | всегда (в **полном** row) | metadata из `manifest.caption`; в compact не публикуется |
+| `caption` | `str` | всегда (в **полном** row) | атрибут класса `caption`; в compact не публикуется |
 | `metrics` | `dict` | всегда (в **полном** row) | `tokens`, `chars`, `bytes` по факту; в compact скрыто (4.19) |
 
 Правила:
@@ -576,16 +580,15 @@ children:
 ## 3. Жизненный цикл вызова
 
 ```
-load_manifests (обе формы)
+load_plugins (папки plugin.py + drop-in)
   → pre_rewrite (defaults/inject/env)
   → subprocess + spill
   → статус: ok | empty | error | timeout | fail_open     ← L0, до плагина
   → generic: ansi → noise → json_compact
   → treegroup
-  → Python-плагин: transform(doc)      ← новая стадия
+  → Python-плагин: transform(doc)
       • выбор дочернего по `when` (status → exit → attrs → tokens → match) → рекурсивно
-      • иначе: state_machine → line_ops
-  → on_empty (политика) → filter → chain
+  → on_empty (политика) → filter
   → preview → safe-list → ratio-gate → critical recovery → errors-sidecar
   → metrics (tokens_count/est/source + chars + bytes)
 ```
@@ -596,15 +599,14 @@ load_manifests (обе формы)
 
 ## 4. Регламент для авторов плагинов
 
-1. Плагин — **одна из двух форм**: один YAML или папка `manifest.yml` + `plugin.py`
-   (класс-наследник `Plugin`).
+1. Плагин — **папка с `plugin.py`** (класс-наследник `Plugin`); YAML-манифестов нет.
 2. Вход и выход — `OutputDoc`; никакого I/O внутри `transform`.
 3. Детерминизм: никаких `time`/`random`/сети; одинаковый вход → одинаковый view.
 4. Отказ — явный: `keep_raw(doc)` или `NotImplementedError` (плагин не загружается).
 5. Потеря данных — только стандартными маркерами: `… [N lines omitted]`, `×N`, `…[cut]`.
 6. `on_empty` — обязательная политика пустого результата (`ok/warn/error/original`).
 7. Дочерние плагины — только по детерминированным условиям `when`; циклы запрещены.
-8. Минимум один golden-тест в `manifest.yml` (`tests:`).
+8. Минимум один golden-тест в атрибуте класса `tests` (кейсы `input → expected`).
 9. `original` — политика выдачи оригинала (`never/always/on_error/only`, §2.2.1);
    по умолчанию оригинал в контекст не попадает.
 10. `caption` — короткая подпись для модели (≤ 80 символов): что плагин делает с выводом.
@@ -623,19 +625,20 @@ load_manifests (обе формы)
 |---|---|---|
 | **P0** | Валидация манифестов + отчёт по 51 файлу | **выполнено** (`c6c8f07d`): неизвестный ключ = ошибка, `verify_manifests.py`, 51/51 чистые |
 | **P1** | `tools/` + `OutputDoc` с `command`/`status`/`tokens`/`chars`/`bytes` (без смены поведения) | golden-тесты байт-в-байт; покрытие 100% |
-| **P2** | `Table` + `table.*`, `sort`, `topk`, `stats` (в токенах), `group_files` (доступны и YAML, и Python) | golden-кейс «лог → таблица»; `stats` и `--gain` в токенах |
-| **P3** | Базовый `Plugin`, загрузчик `plugin.py` (папки `sub/*/manifest.yml` + `sub/manifests/*.yml`), **drop-in каталоги** (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`) с приоритетом и shadowing, **иерархия `children`**, `streams`/`exclude_argv`, реализация **6.17–6.26** (`answers`, `view.format=answer`, `skipped_no_answer`), `capabilities`, стадия в движке | фичу можно включить/выключить; YAML-ONLY не изменился; drop-in подхватывается без флагов; `answers`-golden проходит |
-| **P4** | Миграция **всех 51** манифестов на папки одной фазой; `plugin.py` — где нужен Python-анализ; `children` — где полезно (pytest: empty/errors/ci/local); `on_empty`-строки → `{policy: message}`; регенерация `builtin_data.json`, `ratchet_known_plugins.json`, `verify_docs` | байт-в-байт совпадение golden; parity-гейты (exit, stderr, raw exactness); `handles_failure`-тесты; snapshot/ratchet/verify_docs зелёные |
+| **P2** | `Table` + `table.*`, `sort`, `topk`, `stats` (в токенах), `group_files` — Python-вызовы из плагинов | golden-кейс «лог → таблица»; `stats` и `--gain` в токенах |
+| **P3** | Базовый `Plugin`, загрузчик папок `plugin.py` + **drop-in каталоги** (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`) с приоритетом и shadowing, **иерархия `children`**, `streams`/`exclude_argv`, реализация **6.17–6.26** (`answers`, `view.format=answer`, `skipped_no_answer`), `capabilities`, стадия в движке | фичу можно включить/выключить; drop-in подхватывается без флагов; `answers`-golden проходит |
+| **P4** | **Конвертация всех 51** YAML-манифестов в Python-классы одной фазой (домен за доменом); `children` — где полезно (pytest: empty/errors/ci/local); `on_empty`-строки → `{policy: message}`; **демонтаж YAML-DSL**: `_lineops`-интерпретатор, `_state`, `builtin_data.json`, `generate_builtin_snapshot.py`, `verify_manifests.py`, YAML-ветки loader; обновление `ratchet_known_plugins.json`, `verify_docs` | байт-в-байт совпадение golden; parity-гейты (exit, stderr, raw exactness); `handles_failure`-тесты; YAML-файлов не осталось; ratchet/verify_docs зелёные |
 | **P5** | Документация автора плагина + `verify_docs` | регламент §4 в `doc/state/05-plugin-engine.md` |
 
 P0–P1 раньше P3: без контракта и `OutputDoc` Python-плагины не проверить.
 
 **Чек-лист миграции P4 (обязательный, из аудита `20-audit.md`):**
 
-- [ ] `_candidate_dirs` видит обе формы; `generate_builtin_snapshot.py` включает
-      `sub/*/manifest.yml`; `test_builtin_snapshot_in_sync_and_no_yaml` зелёный.
-- [ ] `builtin_data.json` перегенерирован; `tests/ratchet_known_plugins.json`
-      обновлён; `doc/state/verify_docs.py` знает новые ключи.
+- [ ] Все 51 YAML конвертированы в классы; старые YAML-файлы и `manifests/` удалены.
+- [ ] YAML-DSL демонтирован: `_lineops`-интерпретатор, `_state`, `builtin_data.json`,
+      `generate_builtin_snapshot.py`, `verify_manifests.py`, YAML-ветки loader.
+- [ ] `tests/ratchet_known_plugins.json` обновлён; `doc/state/verify_docs.py` знает
+      новые атрибуты.
 - [ ] Все 51 golden совпадают байт-в-байт; `answers`/`expect_answer` у отвечающих.
 - [ ] Parity-гейты: exit-code, stderr, raw exactness (практика agentgrep).
 - [ ] `handles_failure`-тесты для `test/*`, `lint/*`, `build/*`, `pkg/*`.
@@ -652,6 +655,7 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 | §2.12 — ассортимент и алгоритм выбора | 📝 план | — |
 | §2.13 — манифест вывода | 📝 план | — |
 | Конституция 6.27–6.33 — что можно/нельзя выводить | ✅ закреплено | — |
+| Отказ от YAML: Python-only, конвертация 51 в классы (решение пользователя) | ✅ решение 2026-12-09 | — |
 | P1–P5 — реализация | ⏳ ждёт подтверждения | — |
 
 Декомпозиция реализации **без базы Kilo** (задачи A–F, вехи M1–M6, checkpoint)
@@ -666,24 +670,25 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 - **Детерминизм:** два прогона = одинаковый view (как trimhook TH-30).
 - **Fail-open:** исключение в `transform` → raw, статус `failed_fail_open`, ошибок нет.
 - **Загрузка:** и встроенные, и внешние плагины загружаются без флагов; неизвестный
-  ключ → ошибка; `capabilities` без инструмента → не грузится.
+  атрибут класса → ошибка; `capabilities` без инструмента → не грузится.
 - **Токены:** golden-счета (ru/en/json/cli), детерминизм (2 прогона = 1 число), fallback
   на эвристику без `tiktoken`; экономия (`saved`, `saved_pct`) считается на токенах.
 - **Иерархия:** первый подходящий ребёнок; ни один не подошёл → документ родителя;
   `mode: all`; цикл и глубина > 8 → ошибка загрузки; fail-open на любом уровне;
   общий `budget` по цепочке; путь в `processing.applied[]`.
-- **Статус и пусто:** `empty` ≠ `ok`; `on_empty` в обеих формах (строка и
-  `{policy, message}`), политики `ok/warn/error/original/message`; `error` не меняет
+- **Статус и пусто:** `empty` ≠ `ok`; `on_empty` — строка или `{policy, message}`
+  (политики `ok/warn/error/original/message`); `error` не меняет
   exit; ребёнок по `status: empty` выбирается без чтения текста.
 - **Матч и потоки:** `match.exclude_argv` пропускает явный `--porcelain`/`--json`;
   `streams: stderr|both` читает нужный поток; `when.attrs_not` исключает атрибуты.
 - **Таблицы:** детерминизм `Table` (порядок колонок, tie-break, ASCII-числа),
-  `to_text` стабилен между прогонами; YAML-форма `table.*` эквивалентна Python.
+  `to_text` стабилен между прогонами.
 - **Оригинал:** `original` по умолчанию не выдаётся; `doc.with_original()` даёт только
-  оригинал, `doc.with_original(digest)` — выжимку + оригинал; YAML-политики
+  оригинал, `doc.with_original(digest)` — выжимку + оригинал; политики атрибута
   `never/always/on_error/only` дают тот же результат без кода; `original` учитывается
   в бюджете и усекается маркером, а не молча.
-- **Совместимость:** все 51 YAML-манифест проходят старые тесты без изменений.
+- **Совместимость:** после конвертации все 51 класс проходят прежние golden
+  байт-в-байт; YAML-файлы удалены.
 - **Покрытие:** 100% на новых модулях.
 
 ## 7. Риски
@@ -693,7 +698,7 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 | Произвольный код плагина | принято: все плагины свои (полное доверие); защита — валидация, fail-open, запрет недетерминизма |
 | +время на импорт модуля | загрузка один раз, кэш по `path+mtime`; в `--help` не импортировать |
 | Нарушение детерминизма | запрет `time`/`random`/сети; тест двух прогонов |
-| Поломка 51 манифеста при миграции | байт-в-байт golden-сравнение в P4; YAML-only путь не меняется |
+| Поломка 51 плагина при конвертации | байт-в-байт golden-сравнение в P4; домен за доменом, откат — вернуть YAML до удаления |
 | Счётчики в `verify_docs` (заhardcode 51) | обновить в P4 вместе с миграцией |
 | Рост сложности движка | `process()` slim-down: стадия Python-плагина — 10 строк, логика в `Plugin` |
 | Токены: +101 мс загрузки рангов, смена словаря | лениво один раз на процесс, кэш по `sha256`; `tokens_source` в записях (план 19) |
@@ -702,7 +707,8 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 
 ## 8. Что не меняем
 
-- YAML остаётся обязательной частью плагина (метаданные, match, defaults, tests).
+- Метаданные плагина (name, match, defaults, tests) остаются декларативными —
+  атрибутами класса; меняется только носитель (YAML → Python), не состав контракта.
 - Spill и сырые каналы не трогаем; исходник всегда доступен.
 - `ratio_gate`, critical recovery, errors-sidecar — стадии ядра.
 - Модели/эмбеддинги не появляются: все инструменты — строки/regex/арифметика.
