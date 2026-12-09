@@ -172,96 +172,16 @@ def _clip(text: str, limit: int) -> str:
 
 def build(raw: bytes, spec: dict, pointer: str, truncate: int = 0,
           clean: Callable[[str], str] | None = None) -> tuple[str, list[dict], set[int], bool]:
-    """Построить дерево. Возвращает `(text, nodes, levels_used, capped)`.
+    """Построить дерево (обёртка над ``tools.group.build_tree``, B3)."""
+    from ..tools.group import build_tree
 
-    Каждая строка даёт метки для всех совпавших уровней; узел уровня k
-    продолжается, если его метка совпадает с текущей, иначе создаётся новый и
-    более глубокие уровни сбрасываются. Строка, совпавшая только с глубокими
-    уровнями, присоединяется к текущему родителю («до следующего родителя»).
-    Строка без совпадений — tail текущего самого глубокого узла.
-    """
-    spans = line_spans(raw)
-    lines = [raw[start:end].decode("utf-8", errors="replace")
-             for start, end in spans]
-    if clean is not None:
-        lines = [clean(line) for line in lines]
-    lines = [line.rstrip("\r\n") for line in lines]
-
-    nodes: list[dict] = [{
-        "i": 0, "depth": 0, "label": "", "path": [], "tail": 0,
-        "own_lines": [], "first": 0, "last": max(0, len(lines) - 1),
-        "children": [],
-    }]
-    stack: dict[int, int] = {0: 0}
-    used: set[int] = set()
-
-    def touch(index: int) -> None:
-        for ancestor in stack.values():
-            nodes[ancestor]["last"] = index
-
-    for index, line in enumerate(lines):
-        labels: list[tuple[int, str]] = []
-        for number, pattern in enumerate(spec["levels"], start=1):
-            match = pattern.search(line)
-            if match:
-                labels.append((number, _clip(_label(match, pattern), truncate)))
-        if not labels:
-            nodes[stack[max(stack)]]["tail"] += 1
-            touch(index)
-            continue
-        for depth, label in labels:
-            used.add(depth)
-            current = stack.get(depth)
-            if current is not None and nodes[current]["label"] == label:
-                continue
-            for deeper in [d for d in stack if d >= depth]:
-                del stack[deeper]
-            parent_depth = max(d for d in stack if d < depth)
-            parent = nodes[stack[parent_depth]]
-            node = {"i": len(nodes), "depth": depth, "label": label,
-                    "path": parent["path"] + [label], "tail": 0,
-                    "own_lines": [], "first": index, "last": index,
-                    "children": []}
-            parent["children"].append(node["i"])
-            nodes.append(node)
-            stack[depth] = node["i"]
-        deepest = labels[-1][0]
-        # A line without the deeper levels ends the previous deeper context.
-        for deeper in [d for d in stack if d > deepest]:
-            del stack[deeper]
-        touch(index)
-        nodes[stack[deepest]]["own_lines"].append(index)
-
-    for node in nodes:
-        node["count"] = node["last"] - node["first"] + 1
-
-    capped = False
-    out: list[str] = []
-
-    def render(index: int, indent: int) -> None:
-        nonlocal capped
-        node = nodes[index]
-        if index:
-            out.append(f"{'  ' * (indent - 1)}{node['label']} ({node['count']})")
-        elif node["tail"]:
-            out.append(f"other ({node['tail']})")
-        shown = node["children"][:spec["max_nodes"]]
-        hidden = len(node["children"]) - len(shown)
-        if hidden > 0:
-            capped = True
-        for child in shown:
-            render(child, indent + 1)
-        if hidden > 0:
-            out.append(f"{'  ' * indent}… +{hidden} nodes → {pointer}")
-        if spec["mode"] == "lines" and spec["max_lines"]:
-            own = [lines[position] for position in node["own_lines"]]
-            out.extend(f"{'  ' * indent}{_clip(item, truncate)}"
-                       for item in own[:spec["max_lines"]])
-
-    render(0, 0)
-    if not out:
-        raise TreegroupError("empty tree")
-    return "\n".join(out) + "\n", nodes, used, capped
+    try:
+        return build_tree(raw, spec["levels"], mode=spec.get("mode", "counts"),
+                          max_nodes=spec.get("max_nodes", 20),
+                          max_lines=spec.get("max_lines", 3),
+                          pointer=pointer, truncate=truncate, clean=clean)
+    except ValueError as exc:
+        raise TreegroupError(str(exc)) from exc
 
 
 def serialize(nodes: list[dict], raw: bytes, source_sha: str) -> str:

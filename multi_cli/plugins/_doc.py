@@ -358,50 +358,17 @@ class OutputDoc:
         """Иерархическое дерево со счётчиками (reuse ``_treegroup.build``)."""
         if not levels:
             raise ValueError("tree: levels required")
-        spec = {
-            "levels": [re.compile(p) for p in levels],
-            "mode": mode,
-            "max_nodes": max_nodes,
-            "max_lines": max_lines,
-        }
+        from ..tools.group import build_tree
         raw = self.raw_text.encode("utf-8", errors="replace")
-        text, _nodes, _used, _capped = _treegroup.build(raw, spec, "<doc>")
+        text, _nodes, _used, _capped = build_tree(
+            raw, list(levels), mode=mode, max_nodes=max_nodes,
+            max_lines=max_lines, pointer="<doc>")
         return text
 
     def tree_files(self, paths: Sequence[str]) -> str:
-        """Дерево путей со счётчиками (детерминированный ASCII-рендер)."""
-        root: dict = {}
-        for path in paths:
-            parts = [p for p in str(path).replace("\\", "/").split("/") if p]
-            if not parts:
-                continue
-            node = root
-            for part in parts[:-1]:
-                node = node.setdefault(part + "/", {})
-            leaf = parts[-1]
-            node[leaf] = node.get(leaf, 0) + 1 if isinstance(node.get(leaf), int) else 1
-
-        lines: list[str] = []
-
-        def walk(node: dict, prefix: str) -> None:
-            dirs = sorted(k for k in node if k.endswith("/"))
-            files = sorted(k for k in node if not k.endswith("/"))
-            for d in dirs:
-                count = _count_files(node[d])
-                lines.append(f"{prefix}{d} ({count})")
-                walk(node[d], prefix + "  ")
-            for f in files:
-                n = node[f]
-                lines.append(f"{prefix}{f}" + (f" ×{n}" if n > 1 else ""))
-
-        def _count_files(node: dict) -> int:
-            total = 0
-            for key, value in node.items():
-                total += _count_files(value) if isinstance(value, dict) else value
-            return total
-
-        walk(root, "")
-        return "\n".join(lines)
+        """Дерево путей со счётчиками (``tools.group.group_files``)."""
+        from ..tools.group import group_files
+        return group_files(paths)
 
     # --- решение и ответ (6.17–6.26) --------------------------------------
 
