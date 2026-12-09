@@ -1,0 +1,21 @@
+{
+  "case": "progress_without_progress",
+  "base": "bus/message.progress.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/body",
+      "value": {
+        "usage": {
+          "source": "cli_summary",
+          "tasks": 0,
+          "tokens": 64000,
+          "usd_cents": 14
+        }
+      }
+    }
+  ],
+  "expect": {
+    "layer": "schema"
+  }
+}

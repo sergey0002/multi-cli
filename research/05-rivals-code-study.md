@@ -220,7 +220,7 @@ reduced(cap, by)    // underflow-safe уменьшение капа
 ## 7. sqz
 
 - `DanielSaric/sqz` (из research/02) — **удалён**, код недоступен.
-- PyPI `sqz` (ojuschugh1/sqz) — другой проект: pip-обёртка, качает свой Rust-бинарь с GitHub-releases при первом запуске (паттерн distribution, не релевантен). Изучение прекращено.
+- PyPI `sqz` (ojuschugh1/sqz) — **не** «pip-обёртка»: в клоне `references/rivals/sqz` полноценный Rust-движок `sqz_engine/src` (104 `.rs`), MCP-сервер `sqz-mcp/`, пресеты `presets/`. PyPI-пакет лишь доставляет тот же бинарь. Разобрать заново: дедуп-референсы, safe-mode, `expand`.
 
 ## 8. llmlingua — не ставился
 

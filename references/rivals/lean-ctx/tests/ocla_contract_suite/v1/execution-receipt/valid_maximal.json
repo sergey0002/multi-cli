@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "receipt_id": "receipt_01J5XK9R4D7G0K3M6P9S2V5X8Z",
+  "task_id": "task_01J5XK7Q2A6M8N4P0R3S5T7V9W",
+  "plan_id": "plan_01J5XK8H3C6F9J2L5N8Q1S4V7Y",
+  "context_balance": {
+    "original_tokens": 12000,
+    "materialized_tokens": 7000,
+    "delivered_tokens": 5800,
+    "provider_billed_tokens": 6200
+  },
+  "fresh_input_tokens": 4500,
+  "cached_input_tokens": 2500,
+  "output_tokens": 1200,
+  "reasoning_tokens": 600,
+  "requested_model": "model-a",
+  "selected_model": "model-b",
+  "provider": "eu-provider-2",
+  "model_calls": 1,
+  "retries": 0,
+  "latency_ms": 18200,
+  "actual_cost_micros": 150000,
+  "baseline_cost_micros": 230000,
+  "avoided_cost_micros": 80000,
+  "etpao_milli": 340500,
+  "outcome_ref": "outcome://software-change/01J5XKA",
+  "decision_refs": [
+    "decision://policy/01J5XK8H",
+    "decision://scheduler/01J5XK8H"
+  ],
+  "evidence_refs": [
+    {
+      "kind": "ProviderReceipt",
+      "uri": "evidence://receipt/01J5XK9R/provider-usage",
+      "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "signature_status": "Verified"
+    },
+    {
+      "kind": "QualityMeasurement",
+      "uri": "evidence://receipt/01J5XK9R/quality",
+      "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "signature_status": "NotSigned"
+    }
+  ],
+  "signature": "sig_01J5XK9R4D7G0K3M6P9S2V5X8Z",
+  "executor_agent_id": "agent://leanctx/codex",
+  "attempt_id": "attempt-1",
+  "context_plan_id": "context-plan_01J5XK8A2B3C4D5E6F7G8H9J0K",
+  "context_receipt_ref": "context-receipt://01J5XK9R",
+  "capability_bindings": [
+    { "capability_id": "capability://leanctx/code-context", "version": "1.0.0" },
+    { "capability_id": "capability://leanctx/tool-output-optimizer", "version": "1.0.0" }
+  ],
+  "observations": {
+    "model_calls": 1,
+    "retries": 0,
+    "latency_ms": 18200,
+    "actual_cost_micros": 150000
+  }
+}

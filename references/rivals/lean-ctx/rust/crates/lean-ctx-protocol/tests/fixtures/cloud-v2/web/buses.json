@@ -1,0 +1,32 @@
+{
+  "route": "W35",
+  "method": "GET",
+  "path": "/api/v1/orgs/acme/buses",
+  "request": null,
+  "response": {
+    "status": 200,
+    "body": [
+      {
+        "kind": "v",
+        "ws": "acme",
+        "id": "payments",
+        "address": "#acme/payments",
+        "name": "payments",
+        "unread": 2,
+        "present": 1,
+        "control": "none"
+      },
+      {
+        "kind": "v",
+        "ws": "acme",
+        "id": "card-vault",
+        "address": "#acme/card-vault",
+        "name": "card-vault",
+        "unread": 0,
+        "present": 0,
+        "control": "held"
+      }
+    ]
+  },
+  "errors": []
+}

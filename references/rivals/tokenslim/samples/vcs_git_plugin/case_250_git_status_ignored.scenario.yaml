@@ -1,0 +1,15 @@
+scenario: 'vcs_git_plugin 测试：git status --ignored 显示忽略文件，插件应保留文件状态和忽略列表，压缩提示文本。'
+target_capability: 'Git 状态输出压缩'
+expected_keep: 'new file:   src/core/dictionary_manager/mod.rs, modified:   src/core/text_slicer/methods.rs, Ignored files:'
+expected_compress: "use \"git restore --staged <file>...\" to unstage, use \"git add <file>...\" to update what will be committed"
+source: 'llm'
+generated_at: '2026-06-09T08:05:14Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: '51caaecb70ca2936892acd6e5fe0a9cd2e5f82777dac0cea74c1d17fd1a7cd86'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:11:58.659245'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false

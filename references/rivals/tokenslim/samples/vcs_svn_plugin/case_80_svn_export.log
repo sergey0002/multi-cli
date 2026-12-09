@@ -1,0 +1,5 @@
+svn export https://svn.example.com/repo/branches/release-2.0 /tmp/release-2.0
+A    /tmp/release-2.0/app.py
+A    /tmp/release-2.0/manage.py
+A    /tmp/release-2.0/requirements.txt
+Exported revision 15700.

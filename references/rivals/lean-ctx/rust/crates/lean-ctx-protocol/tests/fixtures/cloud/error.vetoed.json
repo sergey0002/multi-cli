@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "forbidden_right",
+    "message": "A veto holds this agent.",
+    "reason": "vetoed"
+  }
+}

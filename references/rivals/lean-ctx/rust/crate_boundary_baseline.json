@@ -1,0 +1,65 @@
+{
+  "core::agent_identity": [
+    "core::data_dir"
+  ],
+  "core::canonical": [],
+  "core::chunks_ts": [],
+  "core::config": [
+    "config_io",
+    "core::bm25_index",
+    "core::context_admission",
+    "core::data_dir",
+    "core::editor_registry",
+    "core::error",
+    "core::file_lock",
+    "core::firewall",
+    "core::hasher",
+    "core::home",
+    "core::hook_mode",
+    "core::hybrid_search",
+    "core::layout_pin",
+    "core::mcp_catalog",
+    "core::memory_boundary",
+    "core::memory_policy",
+    "core::paths",
+    "core::pathutil",
+    "core::policy",
+    "core::rules_canonical",
+    "core::sensitivity",
+    "core::session",
+    "core::solution_tracker",
+    "core::telemetry_consent",
+    "core::workspace_trust",
+    "rules_inject",
+    "test_env"
+  ],
+  "core::data_dir": [
+    "core::paths",
+    "test_env"
+  ],
+  "core::grammar_usage": [
+    "core::paths"
+  ],
+  "core::paths": [
+    "core::data_dir",
+    "core::layout_pin",
+    "test_env"
+  ],
+  "core::pathutil": [
+    "core::data_dir",
+    "core::home",
+    "core::io_health",
+    "core::paths",
+    "core::tcc_guard_sandbox",
+    "test_env"
+  ],
+  "core::project_hash": [
+    "core::data_dir",
+    "core::pathutil"
+  ],
+  "core::signatures": [
+    "core::grammar_usage"
+  ],
+  "inbound:hook_handlers": [],
+  "inbound:hooks": []
+}

@@ -1,0 +1,14 @@
+{
+  "case": "proof_subject_of_other_kind",
+  "base": "consent/proof.p256_ecdsa_sha256.link_vault.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/kind",
+      "value": "api_key_set"
+    }
+  ],
+  "expect": {
+    "layer": "schema"
+  }
+}

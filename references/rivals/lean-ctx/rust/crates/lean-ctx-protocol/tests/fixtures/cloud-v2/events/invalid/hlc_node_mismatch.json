@@ -1,0 +1,17 @@
+{
+  "case": "hlc_node_mismatch",
+  "base": "events/node.add.fact.json",
+  "patch": [
+    {
+      "op": "replace",
+      "path": "/hlc/node",
+      "value": "8e3c0d5f-2b4e-4f60-9b8c-1d2e3f4a5b6c"
+    }
+  ],
+  "expect": {
+    "layer": "hlc_node",
+    "code": "invalid_event",
+    "reason": "hlc_node"
+  },
+  "resign_with": "instance_a"
+}

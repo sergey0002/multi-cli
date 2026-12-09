@@ -1,0 +1,12 @@
+svn diff src/core/text_slicer/methods.rs
+Index: src/core/text_slicer/methods.rs
+===================================================================
+--- src/core/text_slicer/methods.rs	(revision 200)
++++ src/core/text_slicer/methods.rs	(working copy)
+@@ -45,7 +45,9 @@
+ pub fn split_token(input: &str) -> Vec<String> {
+     input.split_whitespace().map(String::from).collect()
+ }
++
++// 新增：按分隔符拆分的并行入口
++pub fn split_split_parallel(input: &str) -> Vec<String> {

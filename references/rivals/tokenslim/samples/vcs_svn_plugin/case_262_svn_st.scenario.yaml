@@ -1,0 +1,15 @@
+scenario: 'SVN status 命令输出，显示工作副本中修改、新增和未跟踪的文件状态。'
+target_capability: 'SVN 状态输出压缩'
+expected_keep: 'M, A, ?'
+expected_compress: 'src/core/text_slicer/methods.rs, src/core/dictionary_manager/mod.rs, samples/vcs/'
+source: 'llm'
+generated_at: '2026-06-09T08:05:14Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: 'aff88e63f215cb0cf13bf6a757b697e6c2f5f299bc4d543eba6aaa678259ed5a'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:12:33.675523'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false

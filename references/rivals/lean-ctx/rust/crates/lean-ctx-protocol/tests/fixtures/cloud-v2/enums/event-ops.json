@@ -1,0 +1,56 @@
+{
+  "name": "event-ops",
+  "values": [
+    {
+      "value": "node.add",
+      "writers": [
+        "worker",
+        "person",
+        "server",
+        "legacy_import"
+      ]
+    },
+    {
+      "value": "field.set",
+      "writers": [
+        "worker",
+        "person",
+        "server",
+        "legacy_import"
+      ]
+    },
+    {
+      "value": "edge.add",
+      "writers": [
+        "worker",
+        "person",
+        "server",
+        "legacy_import"
+      ]
+    },
+    {
+      "value": "retract",
+      "writers": [
+        "worker",
+        "person",
+        "server",
+        "legacy_import"
+      ]
+    },
+    {
+      "value": "restore",
+      "writers": [
+        "worker",
+        "person",
+        "server",
+        "legacy_import"
+      ]
+    },
+    {
+      "value": "purge",
+      "writers": [
+        "server"
+      ]
+    }
+  ]
+}

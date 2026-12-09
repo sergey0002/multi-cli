@@ -1,0 +1,5 @@
+svn diff --summarize
+M        src/api/client.py
+A        src/api/models.py
+D        src/legacy/old_client.py
+R        src/util/helper.py

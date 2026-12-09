@@ -1,0 +1,33 @@
+{
+  "kind": "manifest",
+  "manifest": {
+    "schema_version": 1,
+    "capability_id": "capability://leanctx/remote-restricted",
+    "provider": "leanctx",
+    "kind": "tool",
+    "version": "1.0.0",
+    "surfaces": ["mcp"],
+    "support_matrix": {"mcp": {"supported": true}},
+    "local": false,
+    "remote": true,
+    "reversibility": "conditional",
+    "determinism": "deterministic",
+    "data_movement": "remote",
+    "supported_classifications": ["Restricted"],
+    "measurement_support": {"latency": true, "tokens": false, "quality": false},
+    "conformance_version": 1
+  },
+  "expected": {
+    "capability_id": "capability://leanctx/remote-restricted",
+    "version": "1.0.0",
+    "checks_passed": 0,
+    "checks_failed": 1,
+    "failures": [
+      {
+        "check": "manifest_contract",
+        "expected": "valid canonical capability contract",
+        "actual": "Restricted data is incompatible with Remote data movement"
+      }
+    ]
+  }
+}

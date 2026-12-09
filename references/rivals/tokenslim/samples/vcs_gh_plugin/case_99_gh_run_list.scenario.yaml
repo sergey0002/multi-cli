@@ -1,0 +1,15 @@
+scenario: 'vcs_gh_plugin 测试：gh run list 列出 GitHub Actions workflow 运行状态，插件应保留工作流名称和状态，压缩重复元数据。'
+target_capability: 'GitHub CLI 输出结构化数据压缩'
+expected_keep: 'gh run list, WF:ci-build ST:success, WF:ci-test ST:in_progress'
+expected_compress: 'workflow: ci-build, status: success, run: #5678'
+source: 'llm'
+generated_at: '2026-06-09T08:05:13Z'
+
+# === audit 字段（自动维护，请勿手填内容字段）===
+audit:
+  content_hash: '7575f1b5e66fa6f51f51dc4944e1fc78695855e335ac3268c480851fb6455e64'
+  final_status: 'valid'
+  llm_invoked: false
+  llm_verified_at: '2026-09-11T14:11:44.332742'
+  last_audit_tool: 'audit_sample_case_quality@incremental'
+  skip: false

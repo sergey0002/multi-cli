@@ -1,0 +1,14 @@
+{
+  "case": "proof_isolation_in_subject",
+  "base": "consent/proof.p256_ecdsa_sha256.link_vault.json",
+  "patch": [
+    {
+      "op": "add",
+      "path": "/subject/isolation",
+      "value": "full"
+    }
+  ],
+  "expect": {
+    "layer": "schema"
+  }
+}

@@ -1,0 +1,536 @@
+# Workspace root. The Apache Rust embedding research crate is opt-in; it is not
+# the separately governed Production SDK. `default-members` keeps ordinary
+# build/test/clippy commands scoped to the Engine and the crates split out of it
+# (lean-ctx-patterns, lean-ctx-compress, lean-ctx-workgraph, lean-ctx-fs,
+# lean-ctx-syntax, lean-ctx-doc, lean-ctx-activity, lean-ctx-tasks, lean-ctx-tripwires, lean-ctx-apps, lean-ctx-engine-ext, lean-ctx-time) and the `lean-ctx` binary package above it,
+# so their tests stay in every default run.
+[workspace]
+members = [
+  ".",
+  "crates/lean-ctx",
+  "crates/lean-ctx-hooks",
+  "crates/lean-ctx-shell-policy",
+  "crates/lean-ctx-cloud",
+  "crates/lean-ctx-server",
+  "crates/lean-ctx-proxy",
+  "crates/lean-ctx-ocla",
+  "crates/lean-ctx-patterns",
+  "crates/lean-ctx-compress",
+  "crates/lean-ctx-fs",
+  "crates/lean-ctx-protocol",
+  "crates/lean-ctx-syntax",
+  "crates/lean-ctx-workgraph",
+  "crates/leanctx-native-storage",
+  "crates/lean-ctx-embed",
+  "crates/lean-ctx-doc",
+  "crates/lean-ctx-activity",
+  "crates/lean-ctx-tasks",
+  "crates/lean-ctx-tripwires",
+  "crates/lean-ctx-apps",
+  "crates/lean-ctx-engine-ext",
+  "crates/lean-ctx-time",
+]
+default-members = [".", "crates/lean-ctx", "crates/lean-ctx-hooks", "crates/lean-ctx-shell-policy", "crates/lean-ctx-cloud", "crates/lean-ctx-server", "crates/lean-ctx-proxy", "crates/lean-ctx-fs", "crates/lean-ctx-patterns", "crates/lean-ctx-compress", "crates/lean-ctx-syntax", "crates/lean-ctx-workgraph", "crates/lean-ctx-doc", "crates/lean-ctx-activity", "crates/lean-ctx-tasks", "crates/lean-ctx-tripwires", "crates/lean-ctx-apps", "crates/lean-ctx-engine-ext", "crates/lean-ctx-time"]
+
+# The Engine library. The `lean-ctx` binary (and the published crate name users
+# install) lives in crates/lean-ctx, which depends on this package, so crates
+# split upward out of the Engine can sit between the two.
+[package]
+name = "lean-ctx-engine"
+version = "3.12.16"
+edition = "2024"
+autobins = false
+# Integration tests are listed below: one binary instead of one per
+# tests/*.rs file (each links the whole Engine).
+autotests = false
+description = "LeanCTX | OSS library: the open-source runtime for the Context Gateway for AI agents behind the lean-ctx CLI, MCP server and proxy integrations."
+license = "Apache-2.0"
+repository = "https://github.com/yvgude/lean-ctx"
+homepage = "https://leanctx.com"
+readme = "README.md"
+keywords = ["context-gateway", "mcp", "llm", "ai-agents", "context"]
+categories = ["development-tools"]
+exclude = ["examples/", "tests/", "crates/", "fuzz/"]
+
+[lib]
+name = "lean_ctx"
+path = "src/lib.rs"
+
+# The Engine's integration tests: tests/engine.rs holds them as modules,
+# including those that need a process of their own (crates/lean-ctx-shell-policy/tests/fresh_process.rs).
+[[test]]
+name = "engine"
+path = "tests/engine.rs"
+
+[[example]]
+name = "gen_tdd_schema"
+path = "src/bin/gen_tdd_schema.rs"
+required-features = ["dev-tools"]
+
+[[example]]
+name = "gen_registry"
+path = "src/bin/gen_registry.rs"
+required-features = ["dev-tools"]
+
+[[example]]
+name = "gen_rules"
+path = "src/bin/gen_rules.rs"
+required-features = ["dev-tools"]
+
+[[example]]
+name = "bench_cross_agent_cache"
+path = "src/bin/bench_cross_agent_cache.rs"
+required-features = ["dev-tools"]
+
+[features]
+enterprise = []
+# Test helpers for the composition root's unit tests (crate lean_ctx_cli in
+# crates/lean-ctx, enabled there as a dev-dependency feature only): the test
+# env helpers, the isolated data dir, the policy test override and a few
+# fixtures. Behaviour-neutral for the binary: the data sandbox applies only to
+# the lean_ctx_cli unit-test harness (core::test_mode).
+test-support = ["lean-ctx-fs/test-support"]
+default = [
+  "tree-sitter",
+  "embeddings",
+  "http-server",
+  # Cross-shape routing Anthropic→OpenAI (enterprise#16): org model aliases
+  # (`acme/fast` → Foundry/vLLM/Ollama) must work from Claude-shaped clients
+  # with the shipped binary, so the pilot path needs no custom build
+  # (enterprise#63; Local-Free Invariant — compile-gated only, no license gate).
+  "shape-xlat",
+  "secure-update",
+  "jemalloc",
+  # Remote dense backends ship in release binaries so LEANCTX_QDRANT_URL /
+  # LEANCTX_PGVECTOR_URL work out of the box (both are env-gated at runtime).
+  "qdrant",
+  "pgvector",
+  # Extensions must load from the shipped binary or the channel does not exist:
+  # an author who packages a WASM addon cannot ask every user for a custom
+  # build. Measured cost of enabling it on aarch64-apple-darwin, release
+  # profile: 83_065_536 -> 83_815_584 bytes, +750 KB (+0.90%).
+  "wasm",
+]
+jemalloc = ["dep:tikv-jemallocator", "dep:tikv-jemalloc-ctl"]
+dev-tools = []
+no-jail = []
+onnx = ["dep:ort", "dep:ndarray", "dep:libloading"]
+# Backwards-compatible feature name for existing local builds.
+embeddings = ["dep:ort", "dep:ndarray", "dep:libloading"]
+ort-cuda = ["ort?/cuda"]
+ort-webgpu = ["ort?/webgpu"]
+ort-rocm = ["ort?/rocm"]
+ort-directml = ["ort?/directml"]
+ort-coreml = ["ort?/coreml"]
+http-server = [
+  "dep:axum",
+  "dep:tower-http",
+  "dep:tokio-tungstenite",
+  "dep:rustls",
+]
+qdrant = ["embeddings"]
+pgvector = ["embeddings"]
+# N×M shape translation (enterprise#16): Claude clients on OpenAI-shape
+# upstreams (Foundry, vLLM, Ollama…). LOCAL_OPTIONAL: compile-gated only.
+shape-xlat = ["http-server"]
+# Release-signature checks run in-process (updater/sigstore.rs) with the
+# rustls crypto provider; no external `cosign` binary is required.
+secure-update = ["dep:rustls"]
+# The grammars live in lean-ctx-syntax. The engine keeps `tree-sitter` itself
+# (cyclomatic, code health, read_symbol, the jemalloc allocator hook) and the
+# bash grammar (proxy_setup shell parsing).
+tree-sitter = [
+  "lean-ctx-syntax/tree-sitter",
+  "dep:tree-sitter",
+  "dep:tree-sitter-bash",
+]
+# Long-tail grammars with the largest parse tables (focus analysis
+# 2026-10-15: OCaml 6.5, Julia 6.2, Haskell 3.7 MB of grammar archive).
+# Opt-in since focus decision 2 (2026-10-15); without them these languages
+# fall back to the regex signature extractors (docs/migration/focus-2026-10.md).
+grammars-long-tail = ["grammar-ocaml", "grammar-haskell", "grammar-julia"]
+grammar-ocaml = ["tree-sitter", "lean-ctx-syntax/grammar-ocaml"]
+grammar-haskell = ["tree-sitter", "lean-ctx-syntax/grammar-haskell"]
+grammar-julia = ["tree-sitter", "lean-ctx-syntax/grammar-julia"]
+wasm = ["dep:wasmi"]
+
+[dependencies]
+lean-ctx-ocla = { path = "crates/lean-ctx-ocla", version = "10.0.0" }
+lean-ctx-protocol = { path = "crates/lean-ctx-protocol", version = "0.10.1" }
+lean-ctx-workgraph = { path = "crates/lean-ctx-workgraph", version = "0.6.0" }
+lean-ctx-patterns = { path = "crates/lean-ctx-patterns", version = "0.1.1" }
+lean-ctx-compress = { path = "crates/lean-ctx-compress", version = "0.1.1" }
+lean-ctx-fs = { path = "crates/lean-ctx-fs", version = "0.2.2" }
+lean-ctx-syntax = { path = "crates/lean-ctx-syntax", version = "0.1.2" }
+lean-ctx-doc = { path = "crates/lean-ctx-doc", version = "0.2.2" }
+lean-ctx-activity = { path = "crates/lean-ctx-activity", version = "0.2.0" }
+rmcp = { version = "3", features = [
+  "server",
+  "client",
+  "transport-io",
+  "transport-streamable-http-server",
+  "transport-child-process",
+  "transport-streamable-http-client-reqwest",
+  # OAuth 2.1 for HTTP MCP servers that require a browser login (#1391):
+  # discovery, dynamic client registration, PKCE, code exchange, refresh.
+  "auth",
+  # Form elicitation: ctx_shell asks the user to approve a command the shell
+  # allowlist does not name (server/shell_approval.rs).
+  "elicitation",
+] }
+# Header types for the gateway's downstream HTTP MCP client (already in the tree via rmcp/reqwest).
+http = "1.4"
+tiktoken-rs = "0.12"
+tokio = { version = "1.52", features = [
+  "rt",
+  "rt-multi-thread",
+  "macros",
+  "io-std",
+  "io-util",
+  "net",
+  "sync",
+  "time",
+  "signal",
+  "process",
+] }
+serde = { version = "1.0", features = ["derive"] }
+# Durable observations must preserve finite IEEE-754 values when read back.
+# `raw_value`: context checkpoints keep signed sub-documents byte-exact.
+serde_json = { version = "1.0", features = ["float_roundtrip", "raw_value"] }
+rustc-hash = "2.1"
+clap = { version = "4.5", features = ["derive"] }
+subtle = "2.6"
+md-5 = "0.11"
+anyhow = "1.0"
+regex = "1.12"
+walkdir = "2.5"
+ignore = "0.4"
+lru = "0.18.1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2.0"
+futures = "0.3"
+tokio-util = { version = "0.7", features = ["codec"] }
+dirs = "6.0"
+lean-ctx-time = { path = "crates/lean-ctx-time", version = "0.1.0" }
+toml = "1.1"
+toml_edit = "0.25"
+similar = "3.1"
+flate2 = "1.1"
+rusqlite = { version = "0.41", features = ["bundled"] }
+tree-sitter = { version = "0.26", optional = true }
+# platform-verifier: validate TLS against the OS trust store (corp proxy CAs),
+# not just compiled-in webpki-roots. Opt-in per-agent via RootCerts::PlatformVerifier.
+ureq = { version = "3.3", features = ["platform-verifier"] }
+# PDF → text extraction for ctx_url_read (research context layer).
+# 0.12 pulls lopdf >=0.42 (RUSTSEC-2026-0187: stack overflow on deeply nested PDFs).
+pdf-extract = "0.12"
+tar = "0.4"
+zip = "9.0.4"
+tree-sitter-bash = { version = "0.25", optional = true }
+# Native library loading for the ONNX runtime (features `onnx`, `embeddings`).
+libloading = { version = "0.8", optional = true }
+# Exact pin: `ort` 2.0 is still in its release-candidate phase (no stable 2.0.0
+# yet; rc.12 is the upstream-recommended production build). RCs can carry breaking
+# API changes between candidates, so `=` prevents `cargo update` from silently
+# pulling an unvetted rc.13+ (`ort-sys` is already `=`-pinned transitively).
+# Revisit when ort 2.0.0 stable ships.
+#
+# `load-dynamic` loads `libonnxruntime` at runtime (see `core::ort_environment`)
+# rather than linking it at build time. This is deliberate: ort's static
+# `download-binaries` has no `x86_64-pc-windows-gnu` artifact (our CI's Windows
+# target) and would statically bloat every test binary. Runtime loading keeps
+# builds portable; the shared library is provided by the platform package
+# (`onnxruntime` on Arch/Homebrew/Nix), `pip install onnxruntime`, or
+# `ORT_DYLIB_PATH`.
+ort = { version = "=2.0.0-rc.12", optional = true, default-features = false, features = [
+  "api-24",
+  "std",
+  "ndarray",
+  "tls-rustls",
+  "tracing",
+  "load-dynamic",
+] }
+ndarray = { version = "0.17", optional = true }
+axum = { version = "0.8", optional = true, features = ["ws"] }
+tower = "0.5"
+# Upstream WebSocket client for the Codex ChatGPT remote-control passthrough
+# (#597): tunnels `/backend-api` WS upgrades through to wss://chatgpt.com so
+# Codex Desktop remote-control pairing works while the subscription opt-in routes
+# model turns through the proxy. Already in the tree via axum's `ws` feature.
+tokio-tungstenite = { version = "0.29", default-features = false, features = [
+  "connect",
+  "rustls-tls-webpki-roots",
+], optional = true }
+# tokio-tungstenite's rustls connector relies on the process-default
+# CryptoProvider. The tree pulls both aws-lc-rs (reqwest) and ring (ureq),
+# so rustls can't auto-pick one; we install aws-lc-rs explicitly at proxy start
+# (#597). Default features keep the aws_lc_rs provider available.
+rustls = { version = "0.23.45", optional = true }
+tower-http = { version = "0.7", features = ["cors", "auth"], optional = true }
+# Non-optional since GH #727: `kind=skills` document blobs (featureless
+# context_package core) encode zstd bodies as base64 inside the pack JSON.
+base64 = "0.22"
+# Client-side building blocks every build needs (cloud sync, entitlements,
+# digests): never behind `http-server`, which gates the *servers* (#586).
+hex = "0.4"
+hmac = "0.13"
+sha2 = "0.11"
+hkdf = "0.13"
+chacha20poly1305 = "0.10"
+# Code anchors name paths in NFC (C0 1.9 CodeAnchorV1); already in the lockfile.
+unicode-normalization = "0.1"
+glob = "0.3"
+urlencoding = "2.1"
+rpassword = "7.5"
+ed25519-dalek = { version = "2.2", features = ["rand_core"] }
+zeroize = "1"
+getrandom = "0.4"
+uuid = { version = "1", features = ["v4"] }
+tempfile = "3.27"
+reqwest = { version = "0.13", default-features = false, features = [
+  "rustls",
+  "stream",
+  "json",
+  "cookies",
+] }
+bytecount = "0.6"
+libc = "0.2"
+blake3 = "1.8"
+# Consent presence proofs of the macOS helper (Secure Enclave P-256, SPEC-ENGINE §3.8.4).
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pkcs8", "std"] }
+rayon = "1.12"
+moka = { version = "0.12", features = ["sync"] }
+postcard = { version = "1.1", features = ["use-std"] }
+zstd = "0.14.3"
+lsp-types = "0.97"
+fs2 = "0.4"
+unicode-width = "0.2"
+wasmi = { version = "1.1", optional = true }
+gethostname = "1.1"
+yaml_serde = "0.10.4"
+semver = "1.0.28"
+dashmap = "6.2.1"
+async-trait = "0.1.91"
+
+[lints]
+workspace = true
+
+# Lint policy of the Engine and the `lean-ctx` binary package (crates/lean-ctx).
+[workspace.lints.rust]
+unreachable_pub = "warn"
+# CI coverage (cargo-tarpaulin) injects `--cfg tarpaulin`; declare it to avoid
+# `-D unexpected_cfgs` failures when using `cfg_attr(tarpaulin, ...)`.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(tarpaulin)"] }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Track unwrap reduction progress. Target: deny once count < 100.
+# Current: ~4480 violations. See #1383.
+unwrap_used = "warn"
+
+# --- Style preferences (not quality issues) ---
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+similar_names = "allow"
+# `assert!(x.is_empty())` is the idiom of this codebase (clippy 1.99+ lint;
+# older clippy reports it as unknown, which `-D warnings` does not fail on).
+assert_is_empty = "allow"
+unreadable_literal = "allow"
+
+# --- Documentation: covered by separate doc-coverage tooling ---
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+doc_markdown = "allow"
+
+# --- Casts: intentional numeric conversions for token counting, stats, sizing ---
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+cast_lossless = "allow"
+
+# --- Performance: format_push_string would require 276 refactors for minimal gain ---
+format_push_string = "allow"
+
+# --- Struct design: Config/StatsStore legitimately use many bools ---
+struct_excessive_bools = "allow"
+
+# --- Float: intentional comparisons in stats/benchmarks ---
+float_cmp = "allow"
+
+# --- Style: constants placed near usage for readability ---
+items_after_statements = "allow"
+
+# --- Pedantic bulk allows: ~226 violations from M14 audit (#1393) ---
+too_many_lines = "allow"
+struct_field_names = "allow"
+enum_variant_names = "allow"
+unnecessary_wraps = "allow"
+default_trait_access = "allow"
+unused_self = "allow"
+map_unwrap_or = "allow"
+needless_borrow = "allow"
+collapsible_if = "allow"
+useless_conversion = "allow"
+manual_pattern_char_comparison = "allow"
+empty_line_after_doc_comments = "allow"
+
+# --- Underscore bindings: intentionally named for clarity then used ---
+used_underscore_binding = "allow"
+no_effect_underscore_binding = "allow"
+
+# --- Micro-optimization: &bool vs bool, readability preferred ---
+trivially_copy_pass_by_ref = "allow"
+
+# --- HashMap: we always use default hasher ---
+implicit_hasher = "allow"
+
+# Debug info is the bulk of `target/debug` size, and `target/` never GCs — a
+# heavily-rebuilt worktree can reach tens of GB. Line-table debuginfo keeps
+# `file:line` in panics and backtraces while dropping full variable-level data.
+# Set `debug = 2` in a local profile override if you need to step-debug.
+[profile.dev]
+debug = "line-tables-only"
+# Keeps DWARF in per-object files instead of merging into the linked binary
+# on every rebuild — cuts incremental link time on Linux.
+split-debuginfo = "unpacked"
+
+# Keep the Engine's and the binary package's (which hosts the merged
+# integration suite) debug/test unwind tables within Apple's compact-unwind
+# limit without suppressing warnings or disabling debug/overflow checks.
+[profile.dev.package.lean-ctx-engine]
+opt-level = 1
+[profile.dev.package.lean-ctx]
+opt-level = 1
+
+# Hot, rarely rebuilt dependencies at full optimisation in dev/test builds: in
+# debug they cost whole seconds per call (SHA-256 of the ~400 MB test binary,
+# o200k tokenizer load), and many of those
+# calls run under the global test env lock. Semantics are unchanged; our own
+# crate stays at the low opt-level above for fast, debuggable builds.
+[profile.dev.package.blake3]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+[profile.dev.package.tiktoken-rs]
+opt-level = 3
+[profile.dev.package.fancy-regex]
+opt-level = 3
+[profile.dev.package.regex-automata]
+opt-level = 3
+[profile.dev.package.base64]
+opt-level = 3
+[profile.dev.package.rustc-hash]
+opt-level = 3
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+# Frequent source installs keep optimized runtime behavior without whole-program
+# LTO. dev-install enables incremental compilation even with a global CI default.
+[profile.dev-fast]
+inherits = "release"
+opt-level = 2
+lto = "off"
+codegen-units = 16
+incremental = true
+strip = false
+
+# Small code units let an incremental rebuild of the engine crate regenerate
+# only what changed: on 30.10. a one-line edit took a median 27 s instead of
+# 37 s (codegen 9 s instead of 19 s) with unchanged runtime.
+[profile.dev-fast.package.lean-ctx-engine]
+codegen-units = 256
+
+[target.'cfg(windows)'.dependencies]
+leanctx-native-storage = { path = "crates/leanctx-native-storage", version = "=0.1.1" }
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  # GetConsoleMode: a stdin check that never blocks on a pipe (#2176 VM).
+  "Win32_System_Console",
+  "Win32_System_Threading",
+  "Win32_System_ProcessStatus",
+  "Win32_System_SystemInformation",
+  "Win32_System_JobObjects",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_System_Pipes",
+  "Win32_Storage_FileSystem",
+  "Wdk_Foundation",
+  "Wdk_Storage_FileSystem",
+  "Wdk_System_SystemServices",
+  # NtQueryInformationProcess(ProcessCommandLineInformation): service
+  # selection reads command lines without wmic/PowerShell (#2176).
+  "Wdk_System_Threading",
+  "Win32_System_IO",
+] }
+# OS keychain: the entitlement cache (all three platforms) and the key that
+# encrypts stored MCP OAuth credentials (#1391, macOS/Windows only — Linux
+# keeps a 0600 key file there). One entry per platform.
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(all(not(windows), not(target_env = "musl")))'.dependencies]
+# jemalloc's bundled C build requires atomics that are not consistently exposed
+# by the supported musl toolchains. Musl releases deliberately use the system
+# allocator; glibc and macOS releases retain jemalloc.
+# `stats` (upstream jemalloc's default) lets memory_guard::allocator_stats
+# separate live heap from allocator retention when reporting idle release.
+tikv-jemallocator = { version = "0.7", optional = true, features = ["stats"] }
+tikv-jemalloc-ctl = { version = "0.7", optional = true, features = ["stats"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Bundle libdbus for minimal CI images and static musl release targets.
+keyring = { version = "3.6.3", default-features = false, features = ["sync-secret-service", "vendored"] }
+
+[dev-dependencies]
+# Test helpers only: env mutation under the shared test lock, listing counter.
+lean-ctx-fs = { path = "crates/lean-ctx-fs", version = "0.2.2", features = ["test-support"] }
+leanctx-verify = { path = "../packages/leanctx-verify" }
+criterion = { version = "0.8", features = ["html_reports"] }
+filetime = "0.2"
+insta = "1.48"
+jsonschema = { version = "0.46", default-features = false }
+proptest = "1.11"
+serial_test = "3.5"
+tempfile = "3.27"
+tokio-rustls = "0.26"
+wat = "1.252"
+
+[[bench]]
+name = "compression"
+harness = false
+
+[[bench]]
+name = "graph_export"
+harness = false
+
+# Protocol 0.5.0 is the in-tree migration release; keep workspace/root builds
+# on these exact local bytes until that release is published to crates.io.
+# Remove this entry only after publication and registry-version verification.
+# rmcp 3.9.0 with two lean-ctx patches: a one-shot transport releases its
+# service even when the caller has disconnected (transport.rs), and a request
+# without inline lifecycle metadata before initialize is handed back to the
+# caller, which answers -32601 so MCP Go SDK clients fall back to initialize
+# (#1454, service/server.rs). The JoinSet drain (#1161) and the status-page fix
+# for OAuth discovery (#1391) are upstream since 3.x; the #1391 regression test
+# stays in transport/auth.rs.
+# oauth2 5.0.0 (rmcp auth) with chrono replaced by lean-ctx-time
+# (RUSTSEC-2026-0543); wire formats unchanged, see crates/vendor/oauth2.
+[patch.crates-io]
+lean-ctx-protocol = { path = "crates/lean-ctx-protocol" }
+rmcp = { path = "crates/vendor/rmcp" }
+rmcp-macros = { path = "crates/vendor/rmcp-macros" }
+oauth2 = { path = "crates/vendor/oauth2" }
