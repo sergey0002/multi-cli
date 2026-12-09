@@ -399,6 +399,14 @@ class OutputDoc:
         return self._edit_lines(
             lambda ls: [ln for ln in ls if not any(p.search(ln) for p in pats)])
 
+    def cut_from_marker(self, pattern: str) -> "OutputDoc":
+        """Оставить строки от первого совпадения (с сохранением терминатора)."""
+        lines = self.from_marker(pattern)
+        out = "\n".join(lines)
+        if self.text.endswith("\n") and lines:
+            out += "\n"
+        return self.replace(out)
+
     def strip_lines(self, *patterns: str) -> "OutputDoc":
         """Синоним ``remove_lines`` (семантика strip_lines_matching)."""
         return self.remove_lines(*patterns)
@@ -480,7 +488,9 @@ class OutputDoc:
     # --- решение и ответ (6.17–6.26) --------------------------------------
 
     def has(self, pattern: str) -> bool:
-        return bool(self._rx(pattern).search(self.text))
+        """Есть ли совпадение в тексте (построчно: ``^``/``$`` — границы строк)."""
+        rx = self._rx(pattern)
+        return bool(rx.search(self.text) or re.search(pattern, self.text, re.M))
 
     def has_any(self, *patterns: str) -> bool:
         return any(self.has(p) for p in patterns)

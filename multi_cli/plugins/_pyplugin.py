@@ -155,21 +155,37 @@ def _ensure_loaded() -> None:
     _LOADED = True
 
 
+def _prefix_score(argv, prefix) -> int | None:
+    """Специфичность префикса: ``*`` — любой токен; точное совпадение дороже."""
+    if not prefix or len(argv) < len(prefix):
+        return None
+    exact = 0
+    for index, want in enumerate(prefix):
+        if want == "*":
+            continue
+        if argv[index] != want:
+            return None
+        exact += 1
+    return len(prefix) * 100 + exact
+
+
 def match(argv: tuple[str, ...] | list[str]) -> type | None:
-    """Самый специфичный плагин по префиксу argv (длиннейший префикс)."""
+    """Самый специфичный плагин по префиксу argv (``*`` = любой токен)."""
     best: type | None = None
-    best_len = -1
+    best_score = -1
     for cls in PLUGINS.values():
         prefix = tuple(getattr(cls, "argv_prefix", ()) or ())
-        if not prefix or len(prefix) > len(argv):
-            continue
-        if tuple(argv[: len(prefix)]) != prefix:
+        score = _prefix_score(tuple(argv), prefix)
+        if score is None:
             continue
         exclude = tuple(getattr(cls, "exclude_argv", ()) or ())
         if exclude and any(tok in exclude for tok in argv):
             continue
-        if len(prefix) > best_len:
-            best, best_len = cls, len(prefix)
+        name = getattr(cls, "name", "")
+        if (score > best_score
+                or (score == best_score and best is not None
+                    and name < getattr(best, "name", ""))):
+            best, best_score = cls, score
     return best
 
 
