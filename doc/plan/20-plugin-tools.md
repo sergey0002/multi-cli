@@ -216,22 +216,104 @@ class Plugin:
     def transform(self, doc: OutputDoc) -> OutputDoc:
         raise NotImplementedError
 
-    # --- наследуемые инструменты анализа ---
-    def lines(self, doc: OutputDoc) -> list[str]: ...
-    def group_by(self, lines, pattern) -> dict[str, list[str]]: ...
-    def treegroup(self, lines, levels) -> "Node": ...
+    # --- рендер и анализ: тонкий сахар над tools/ (§2.3.1) ---
     def table(self, lines, regex) -> "Table": ...
-    def sort(self, rows, by, desc=False) -> list[dict]: ...
-    def topk(self, rows, k, by) -> list[dict]: ...
-    def stats(self, values) -> dict: ...          # count/min/max/avg/p50/p95 — в токенах (§2.9)
-    def critical(self, text) -> list[str]: ...    # reuse _critical.py
-    def keep_raw(self, doc) -> OutputDoc: ...     # осознанный отказ
+    def treegroup(self, lines, levels) -> "Node": ...
+    def critical(self, text) -> list[str]: ...        # reuse _critical.py
+    def render_kv(self, mapping) -> str: ...          # "k: v" по строкам
+    def render_counts(self, counts) -> str: ...       # "passed=3 failed=0 ..."
+    def render_section(self, title, lines) -> str: ...
+    def verdict(self, doc, ok=(), fail=()) -> str: ...  # ok|failed|partial|unknown
+    def keep_raw(self, doc) -> OutputDoc: ...         # осознанный отказ
 ```
 
 Публичный импорт: `from multi_cli.plugins import Plugin` (реализация — `_pyplugin.py`).
 Дочерние плагины — такие же наследники `Plugin`; движок вызывает их по условиям (§2.10).
-`doc.lines` — свойство документа; `Plugin.lines(doc)` — sugar, в новом коде
-предпочтителен `doc.lines` (одно чтение, без дублирования API).
+`doc.lines` — свойство документа; отдельного `Plugin.lines(doc)` больше нет.
+
+### 2.3.1. Универсальный API: что получает любой плагин
+
+Принцип разделения (SOLID, §2.8): **`OutputDoc`** — данные, запросы к тексту и
+эмиссия результата; **`Plugin`** — оркестрация и рендер; **`tools/`** — чистые
+функции, которые переиспользуют и плагины, и CLI. Всё детерминированно, без I/O.
+
+Обоснование — реальное использование в 51 манифесте: `truncate_line_at` — 41,
+`remove_lines` — 15, `strip_lines_matching` — 8 (семантически дубль `remove_lines`),
+`group_by` — 7, `keep_lines` — 4, `replace` — 3, `head`/`tail` — 2, `state_machine` — 5,
+`hint` — 46, `preview_*` — 10. Ниже — перенос этих потребностей на Python.
+
+**A. Запросы к тексту — методы `OutputDoc`**
+
+| Метод | Что делает | Покрывает |
+|---|---|---|
+| `doc.text` / `doc.raw_text` / `doc.lines` | очищенный текст, оригинал, строки | вход плагина |
+| `doc.stderr_text`, `doc.status`, `doc.exit_code`, `doc.argv`, `doc.attrs`, `doc.attr(k, default)` | потоки, статус, команда и её атрибуты | `streams`, `when.attrs` |
+| `doc.grep(pattern) -> list[str]` | строки по регэкспу | `keep_lines` (4) |
+| `doc.keep(*patterns)` / `doc.drop(*patterns)` | оставить/убрать строки | `keep_lines`, `remove_lines` (15), `strip_lines_matching` (8) |
+| `doc.first(n)` / `doc.last(n)` | первые/последние n строк | `head`/`tail` (2), preview |
+| `doc.from_marker(pattern)` | от первого совпадения до конца | `from_marker` (FAILURES) |
+| `doc.between(start, end=None)` | секция между маркерами | `state_machine` (5): FAILURES, `npm ERR!`, cargo error, docker step |
+| `doc.count(pattern) -> int` | число вхождений | счётчики |
+| `doc.counts(**named) -> dict[str,int]` | именованные счётчики (`passed=r"(\d+) passed"`) | pytest/jest/cargo totals |
+| `doc.extract(pattern, group=1, default=None)` / `doc.findall(...)` / `doc.numbers(pattern)` | первое значение, все значения, числа | версии, счётчики, размеры |
+| `doc.group_by(key_pattern) -> dict[str,list[str]]` | группировка строк по ключу | `group_by` (7) |
+| `doc.count_by(key_pattern)` / `doc.top(k, key_pattern)` | топ ключей по числу строк | «топ файлов по ошибкам» |
+| `doc.stats(values) -> dict` | count/min/max/avg/p50/p95 — в токенах (§2.9) | метрики |
+| `doc.sub(pattern, repl) -> str` | замена по регэкспу | `replace` (3) |
+| `doc.cut_lines(limit, marker="…[cut]")` | усечение каждой строки | `truncate_line_at` (41) — и в движке, и в плагине |
+| `doc.fit(text, budget=None) -> str` | усечение по токенам с маркером `… [N tokens omitted]` | бюджет (6.32) |
+| `doc.tokens(text=None) -> int` | точный счёт токенов (план 19 T1) | всё |
+
+**B. Решение и ответ — методы `OutputDoc`**
+
+| Метод | Что делает |
+|---|---|
+| `doc.has(pattern)` / `doc.has_any(*patterns) -> bool` | наличие маркеров успеха/ошибки |
+| `doc.where(*kinds) -> dict` | указатели на полные данные (`stdout`/`stderr`/`view`/`full`) для поля `where` |
+| `doc.answer(verdict, counts=None, items=None, where=None) -> OutputDoc` | структурированный ответ по 6.17–6.26 |
+| `doc.refuse(reason) -> OutputDoc` | `kind: refuse` — плагин отказался, оригинал сохранён |
+
+**C. Рендер — методы `Plugin`**
+
+| Метод | Что делает |
+|---|---|
+| `self.render_kv(mapping) -> str` | `"verdict: ok"` по строкам, фиксированный порядок |
+| `self.render_counts(counts) -> str` | `"passed=3 failed=0 skipped=0"` — одна строка |
+| `self.render_section(title, lines) -> str` | заголовок + строки, детерминированно |
+| `self.table(lines, regex) -> Table` + `Table.filter/sort/topk/aggregate/to_text` | таблица → ASCII `lines` (6.11) |
+| `self.treegroup(lines, levels)` / `self.treegroup(paths, ...)` | дерево путей/групп |
+| `self.critical(text) -> list[str]` | строки, меняющие решение (reuse `_critical.py`) |
+| `self.verdict(doc, ok=(), fail=()) -> str` | `ok|failed|partial|unknown` по маркерам |
+
+**D. Эмиссия — методы `OutputDoc`**
+
+`doc.replace(text)`, `doc.with_original(digest=None)`, `doc.clear_original()`,
+`doc.answer(...)`, `doc.refuse(reason)` — существующий контракт §2.2.1 без изменений.
+
+**Что НЕ добавляем в базовый класс:**
+
+- **Op-registry на Python** (`apply_ops([{op: ...}])`) — это возвращение DSL; в плагине
+  пишется обычный код.
+- **Доменные счётчики** (`pytest_counts`, `cargo_counts`) — они остаются в плагинах
+  семейства; база даёт только `counts(**patterns)`.
+- **I/O, время, случайность, сеть** — запрещено конституцией 6.4; `transform` чистый.
+- **Автогенерация `hint`** — подсказки статичны (4.18).
+- **Дубль `strip_lines_matching`** — семантически совпадает с `remove_lines`; в API
+  один метод `drop`.
+
+**Пример: YAML → Python (pytest)**
+
+```python
+def transform(self, doc):
+    if doc.status == "empty":
+        return doc.replace(self.render_kv({"verdict": "empty", "counts": "none"}))
+    counts = doc.counts(passed=r"(\d+) passed", failed=r"(\d+) failed",
+                        skipped=r"(\d+) skipped", errors=r"(\d+) error")
+    fails = doc.between(r"^=+ FAILURES =+$", r"^=+ .+ =+$")
+    v = self.verdict(doc, fail=(r"^=+ FAILURES =+$",), ok=(r"\d+ passed",))
+    return doc.answer(verdict=v, counts=self.render_counts(counts),
+                      items=fails[:5], where=doc.where("view"))
+```
 
 ### 2.4. `Table` — то, чего не хватает
 
