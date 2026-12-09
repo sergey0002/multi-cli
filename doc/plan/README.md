@@ -26,7 +26,7 @@
 | [18-treegroup](18-treegroup.md) | остаток: preflight-валидация, манифесты, docs/конституция, бенч | 4 |
 | [19-token-accounting](19-token-accounting.md) | токены вместо байт/символов: `tokens.py`, `*_tokens`, метрики, бенч | 6 |
 | [20-plugin-tools](20-plugin-tools.md) | Python-плагины, `OutputDoc`, `Table`/`tools/`, `children`, `original`, drop-in, аудит/оценка | 16 |
-| [21-plugin-implementation](21-plugin-implementation.md) | реализация плана 20 без базы Kilo: задачи A–F, вехи M1–M6, checkpoint | 27 |
+| [21-plugin-implementation](21-plugin-implementation.md) | реализация плана 20 без базы Kilo: задачи A–F, вехи M1–M6, checkpoint | 28 |
 | [formats](formats.md) | dual-cap, JSON-поля, cap-классы, `bypassed`, `wants_exit_code`, `metadata.truncated`, attributes | 7 |
 
 Пересечения: cap-классы (`01 §3` и `17 T5`), scoring/traceback (`04 §1`,
