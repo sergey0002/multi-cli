@@ -71,7 +71,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 | C2 | Loader: папки `plugin.py` + drop-in (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`), приоритет, `shadowed` | `_manifest.py` | C1 | загрузка без флагов; shadowing в отчёте | M |
 | C3 | **Демонтаж YAML-DSL:** `_lineops`-интерпретатор, `_state`, `builtin_data.json`, `generate_builtin_snapshot.py`, `verify_manifests.py`, YAML-ветки loader | `_lineops.py`, `_state.py`, `_manifest.py`, `scripts/`, `tests/` | C2, D1 | YAML-файлов и веток нет; набор тестов зелёный | M |
 | C4 | Реализовать 6.17–6.26: `answers`, `expect_answer`, `view.format=answer`, `skipped_no_answer`, byte-gate | `_engine.py`, `rowview.py`, `_pyplugin.py` | A3 | golden ответа; ответ достаточен без stdout | L |
-| C5 | `children`: `when` (`status/exit/attrs/attrs_not/streams/match/raw_match/tokens`), first/all, `default`, depth/cycle, `chain[]`, fail-open, budget | `_pyplugin.py`, `_engine.py` | C4 | тесты всех веток; цикл/глубина — ошибка | L |
+| C5 | `children`: `when` (`status/exit/attrs/attrs_not/streams/match/raw_match/tokens`), first/all, `default`, depth/cycle, `chain[]`, fail-open, budget; контракт документа ребёнка §2.10.1 (`text`/`raw_text`/`answer`/`budget`/`chain`, `original` не наследуется, `refuse` — терминал) | `_pyplugin.py`, `_engine.py` | C4 | тесты всех веток; контракт §2.10.1 покрыт golden; цикл/глубина — ошибка | L |
 | C6 | `streams`, `match.exclude_argv`, `handles_failure` + failure-retention тест | `_dispatch.py`, `_manifest.py`, `_engine.py` | C5 | `--porcelain` пропускается; stderr читается | M |
 
 ### Workstream D — миграция и документация (P4/P5)
