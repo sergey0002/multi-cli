@@ -9,6 +9,7 @@
 """
 from ._dispatch import match_manifest, normalize_tokens, tokenize
 from ._engine import pre_rewrite, process
+from ._loader import load_plugins
 from ._pyplugin import Plugin, register as register_plugin, reset as reset_plugins
 from ._manifest import (
     KNOWN_MANIFEST_KEYS,
@@ -34,4 +35,5 @@ __all__ = [
     "Plugin",
     "register_plugin",
     "reset_plugins",
+    "load_plugins",
 ]

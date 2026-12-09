@@ -129,6 +129,24 @@ def register(cls: type) -> type:
 def reset() -> None:
     """Очистить реестр (только для тестов)."""
     PLUGINS.clear()
+    global _LOADED
+    _LOADED = False
+
+
+_LOADED = False
+
+
+def _ensure_loaded() -> None:
+    """Однократно загрузить drop-in и встроенные папки плагинов."""
+    global _LOADED
+    if _LOADED:
+        return
+    try:
+        from . import _loader
+        _loader.load_plugins()
+    except Exception:
+        pass
+    _LOADED = True
 
 
 def match(argv: tuple[str, ...] | list[str]) -> type | None:
@@ -192,6 +210,7 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
     Возвращает изменённый документ или ``None`` (плагин не подошёл,
     вход слишком большой или плагин упал — тогда текст остаётся прежним).
     """
+    _ensure_loaded()
     cls = match(doc.argv)
     if cls is None:
         return None
