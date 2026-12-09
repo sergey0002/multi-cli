@@ -81,6 +81,22 @@ multi_cli/plugins/<domain>/<name>/
 stdout/stderr). Строки `--read` обрабатываются отдельным контуром `_process_read`
 (`_engine.py:219-300`), манифесты там не применяются — это не дефект, а граница.
 
+**Каталоги загрузки (drop-in: «закинул в папку — работает»):**
+
+| Приоритет | Каталог | Форма |
+|---:|---|---|
+| 1 | `MULTI_CLI_PLUGINS` (через `:`, как сегодня) | обе |
+| 2 | `<cwd>/.multi-cli/plugins/` | обе |
+| 3 | `${XDG_CONFIG_HOME:-~/.config}/multi-cli/plugins/` | обе |
+| 4 | встроенные `multi_cli/plugins/<domain>/...` | обе |
+
+Правила: каталоги 2–3 **автоматические** — никаких флагов, реестров и
+«trusted-dirs»; плагин появляется в следующем процессе (кеш — на процесс).
+Доверие полное (§2.7): код из drop-in исполняется с правами пользователя.
+Валидация общая: неизвестный ключ — ошибка, `capabilities` проверяются.
+Одинаковый `name` — побеждает каталог с высшим приоритетом, в отчёт пишется
+`shadowed: <name>` (пользователь может переопределить встроенный плагин).
+
 ### 2.2. `OutputDoc` — документ вместо строки
 
 ```python
@@ -281,9 +297,12 @@ multi_cli/tools/
   бросает `ManifestError`).
 - **`capabilities`** проверяются при загрузке: нет инструмента → плагин не загружается,
   в отчёте причина.
-- **Доверие:** все плагины считаются своими (встроенные и внешние) — **полный доступ,
-  без opt-in флагов и реестров**. Код плагина исполняется с правами пользователя;
-  это осознанное решение проекта (§0.1, вопрос 1).
+- **Доверие:** все плагины считаются своими (встроенные, drop-in и внешние) —
+  **полный доступ, без opt-in флагов и реестров**. Код плагина исполняется с правами
+  пользователя; это осознанное решение проекта (§0.1, вопрос 1). Drop-in каталоги
+  (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`) загружаются
+  автоматически; любой, кто может писать в них, может выполнить код — это
+  документированное следствие полного доверия.
 - **Отказ и ошибки:** `keep_raw(doc)` или исключение в `transform` → fail-open,
   сырой вывод сохраняется.
 
@@ -597,7 +616,7 @@ load_manifests (обе формы)
 | **P0** | Валидация манифестов + отчёт по 51 файлу | **выполнено** (`c6c8f07d`): неизвестный ключ = ошибка, `verify_manifests.py`, 51/51 чистые |
 | **P1** | `tools/` + `OutputDoc` с `command`/`status`/`tokens`/`chars`/`bytes` (без смены поведения) | golden-тесты байт-в-байт; покрытие 100% |
 | **P2** | `Table` + `table.*`, `sort`, `topk`, `stats` (в токенах), `group_files` (доступны и YAML, и Python) | golden-кейс «лог → таблица»; `stats` и `--gain` в токенах |
-| **P3** | Базовый `Plugin`, загрузчик `plugin.py` (папки `sub/*/manifest.yml` + `sub/manifests/*.yml`), **иерархия `children`**, `streams`/`exclude_argv`, реализация **6.17–6.26** (`answers`, `view.format=answer`, `skipped_no_answer`), `capabilities`, стадия в движке | фичу можно включить/выключить; YAML-ONLY не изменился; `answers`-golden проходит |
+| **P3** | Базовый `Plugin`, загрузчик `plugin.py` (папки `sub/*/manifest.yml` + `sub/manifests/*.yml`), **drop-in каталоги** (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`) с приоритетом и shadowing, **иерархия `children`**, `streams`/`exclude_argv`, реализация **6.17–6.26** (`answers`, `view.format=answer`, `skipped_no_answer`), `capabilities`, стадия в движке | фичу можно включить/выключить; YAML-ONLY не изменился; drop-in подхватывается без флагов; `answers`-golden проходит |
 | **P4** | Миграция **всех 51** манифестов на папки одной фазой; `plugin.py` — где нужен Python-анализ; `children` — где полезно (pytest: empty/errors/ci/local); `on_empty`-строки → `{policy: message}`; регенерация `builtin_data.json`, `ratchet_known_plugins.json`, `verify_docs` | байт-в-байт совпадение golden; parity-гейты (exit, stderr, raw exactness); `handles_failure`-тесты; snapshot/ratchet/verify_docs зелёные |
 | **P5** | Документация автора плагина + `verify_docs` | регламент §4 в `doc/state/05-plugin-engine.md` |
 
@@ -692,4 +711,8 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 (6.27–6.35). Глубокий аудит плана против кода и конкурентов —
 [`20-audit.md`](20-audit.md): исправлены `on_empty`/`status`/`answers`/loader/
 `original`-semantics, добавлены `streams`/`exclude_argv`/`attrs_not`/guard входа.
+Решения по открытым вопросам аудита: **drop-in каталоги** (без реестра, полный
+доверий), `caption` — **ASCII English**, `on_empty: error` → `verdict: failed`
+без смены exit, repeat cache — вне плана 20 (достаточно dedup), таблицы —
+ASCII `lines` без нового `view.format`.
 Следующие фазы требуют подтверждения.
