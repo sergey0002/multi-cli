@@ -34,7 +34,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 |---|---|---|
 | `benchmark/15-benchmark-report.json` | 13 задач, raw/view по каждой; `large-read` доминирует | A/B-бенчмарк, негативные кейсы |
 | `benchmark/multicli-usage-report.md` | снапшот реального использования: 296 вызовов, `net_saved`, `realized` | модель потенциала, ratchet |
-| `research/01-commands-statistics.md`, `01b` | частоты команд и намерений | приоритеты семей |
+| `research/01-commands-statistics.md`, `research/01b-exec-bash-git-statistics.md` | частоты команд и намерений | приоритеты семей |
 | `research/06-plugin-candidates.md` | Tier A/B/C, `argv_prefix`, view, ожидания | реестр кандидатов |
 | 51 манифест + `tests/samples` | готовые golden-фикстуры | миграция, новые digest |
 | `references/rivals/*` | механики rtk/Snip/token-saver/agentgrep/lean-ctx | сверка решений |
@@ -47,8 +47,8 @@ Kilo **уточняет**, а не разрешает: без него реал�
 | ID | Задача | Файлы | Зависит | Критерий | Размер |
 |---|---|---|---|---|---|
 | A1 | Каркас `tools/`: `Op` (Protocol), `REGISTRY`, регистрация | `multi_cli/tools/{__init__,base}.py` | — | unit-тесты; 100% coverage | S |
-| A2 | `OutputDoc`: command/attrs/text/raw_text/original/streams/exit/status/budget/settings/provenance; `tokens/chars/bytes`; `replace`/`with_original`/`clear_original` | `multi_cli/plugins/_doc.py` | A1 | unit-тесты; fallback `n//4`; детерминизм | M |
-| A3 | Интеграция в `process()`: построить `OutputDoc` из row без смены поведения; вызывать Python-стадию только при `plugin.py` | `_engine.py`, `_pyplugin.py` | A2 | golden byte-for-byte; YAML-only не изменился | M |
+| A2 | `OutputDoc`: command/attrs/text/raw_text/original/streams/exit/status/budget/settings/provenance; `tokens/chars/bytes`; `replace`/`with_original`/`clear_original` | `multi_cli/plugins/_doc.py` | A1 | unit-тесты; fallback `n//4` (точный счёт — план 19 T1, словарь `multi_cli/tokens/cl100k_base.tiktoken` уже добавлен); детерминизм | M |
+| A3 | Интеграция в `process()`: построить `OutputDoc` из row без смены поведения; вызывать Python-стадию только при `plugin.py` | `_engine.py`, `multi_cli/plugins/_pyplugin.py` | A2 | golden byte-for-byte; YAML-only не изменился | M |
 | A4 | Guard `plugin.max_input_bytes` → `skipped_plugin_input` | `_engine.py`, config | A3 | тест на 2 МБ raw; raw сохранён | S |
 
 ### Workstream B — таблицы и инструменты (P2)
@@ -64,7 +64,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 
 | ID | Задача | Файлы | Зависит | Критерий | Размер |
 |---|---|---|---|---|---|
-| C1 | Базовый `Plugin`: `transform`, `lines/group_by/treegroup/table/sort/topk/stats/critical/keep_raw/with_original` | `_pyplugin.py` | A2 | unit-тесты; 100% coverage | M |
+| C1 | Базовый `Plugin`: `transform`, `lines/group_by/treegroup/table/sort/topk/stats/critical/keep_raw/with_original` | `multi_cli/plugins/_pyplugin.py` | A2 | unit-тесты; 100% coverage | M |
 | C2 | Loader: папки `sub/*/manifest.yml` + drop-in (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`), приоритет, `shadowed` | `_manifest.py` | C1 | обе формы грузятся; shadowing в отчёте | M |
 | C3 | Починить `builtin_snapshot`: генератор видит папки, `builtin_data.json`, ratchet, verify_docs | `scripts/generate_builtin_snapshot.py`, `builtin_data.json`, `tests/` | C2 | `test_builtin_snapshot_in_sync_and_no_yaml` зелёный | S |
 | C4 | Реализовать 6.17–6.26: `answers`, `expect_answer`, `view.format=answer`, `skipped_no_answer`, byte-gate | `_engine.py`, `_state.py`, `rowview.py` | A3 | golden ответа; ответ достаточен без stdout | L |
@@ -75,7 +75,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 
 | ID | Задача | Файлы | Зависит | Критерий | Размер |
 |---|---|---|---|---|---|
-| D1 | Миграция 51 манифеста на папки по доменам, byte-for-byte | `multi_cli/plugins/**`, `tests/**` | C3, C4 | 51 golden совпадают | L |
+| D1 | Миграция 51 манифеста на папки по доменам, byte-for-byte | `multi_cli/plugins/**`, `tests/**` | C2–C4 | 51 golden совпадают | L |
 | D2 | `on_empty`-строки → `{policy: message}`; `original`-политики per-plugin | manifests | C4 | `git/add` и тесты проходят | S |
 | D3 | Обновить `doc/state/05`, `06`, `11`, README, CHANGELOG; `verify_docs` | docs | D1 | `verify_docs` без ошибок | M |
 | D4 | Покрытие 100% новых модулей; полный набор зелёный | tests | D1 | `--cov-fail-under=100` | M |
@@ -88,7 +88,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 | E2 | Скрипт выбора: `impact/volume/spread/risk/size`, `priority`, топ-N attrs ≥95% | `scripts/plugin_assortment.py` | E1 | работает на benchmark/research | M |
 | E3 | Ассортимент v0: ранжирование без Kilo, с пометкой confidence | `benchmark/assortment-v0.md` | E2 | таблица + обоснование | S |
 | E4 | Бенчмарк негативных кейсов и `original.min_raw_tokens` | `scripts/bench_representative.py` | B4 | отрицательное сжатие исправлено | M |
-| E5 | **Kilo checkpoint (заблокирован):** прогон на реальной базе, пересборка v1 | `benchmark/kilo-history-stats.*` | F1–F3 | v1 vs v0: дельты объяснены | M |
+| E5 | **Kilo checkpoint (заблокирован):** прогон на реальной базе, пересборка v1 | `benchmark/kilo-history-stats.*` | E3, F1–F3 | v1 vs v0: дельты объяснены | M |
 
 ### Workstream F — готовность к Kilo (без базы)
 
@@ -110,7 +110,8 @@ Kilo **уточняет**, а не разрешает: без него реал�
 | **M5 — ассортимент v0** | E1–E4 | ранжирование без Kilo |
 | **M6 — Kilo checkpoint** | F1–F4, E5 | v1 на реальной базе (когда она появится) |
 
-M1–M4 можно делать последовательно; B и E/F — параллельно после A2.
+M1–M4 можно делать последовательно; E и F не зависят от A–D и стартуют сразу;
+B — после A1/A2 (B1, B3).
 
 ## 5. Kilo checkpoint (когда появится база)
 
@@ -144,12 +145,13 @@ python3 scripts/plugin_assortment.py \
 - [x] Контракты зафиксированы: план 20, конституция 6.27–6.36.
 - [x] Валидация манифестов (P0) — `c6c8f07d`, 51/51.
 - [x] Kilo-скрипт и синтетический тест — `4ab3d554`.
+- [x] Обновить индекс `doc/plan/README.md`.
 - [ ] Починить `builtin_snapshot` (C3) — сейчас тест падает.
 - [ ] Собрать golden-фикстуры из `tests/samples` для новых digest.
 - [ ] Добавить `--redact` и JSON-schema (F1/F2).
 - [ ] Добавить ошибочные кейсы в бенчмарк (B4/E4).
-- [ ] Определить rollback-переключатель Python-стадии (конфиг, не trust).
-- [ ] Обновить индекс `doc/plan/README.md`.
+- [ ] Определить rollback-переключатель Python-стадии: конфиг-ключ (не trust);
+      для drop-in остаётся kill-switch `MULTI_CLI_NO_PROJECT_PLUGINS=1` из плана 20.
 
 ## 7. Риски
 
