@@ -231,5 +231,6 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
 
     name = getattr(cls, "name", None) or cls.__name__
     out.provenance["plugin"] = name
+    out.provenance["answers"] = getattr(cls, "answers", None)
     applied.append(f"plugin:{name}")
     return out

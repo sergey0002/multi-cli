@@ -443,6 +443,50 @@ class OutputDoc:
         self.refuse_reason = reason
         return self
 
+    # --- канонический ответ (6.19) -----------------------------------------
+
+    def render_answer(self, max_items: int = 20, max_lines: int = 40) -> str:
+        """Плоский ASCII-ответ ``view.format: answer`` (6.19–6.21).
+
+        Ключи всегда присутствуют и идут в фиксированном порядке; усечение
+        помечается ``omitted: N``.
+        """
+        lines = [f"verdict: {self.verdict or 'unknown'}"]
+        counts = self.answer_counts
+        if isinstance(counts, dict):
+            value = " ".join(f"{k}={v}" for k, v in counts.items()) or "none"
+        elif counts:
+            value = str(counts)
+        else:
+            value = "none"
+        lines.append(f"counts: {value}")
+
+        items = [str(it) for it in (self.items or [])]
+        omitted = 0
+        if len(items) > max_items:
+            omitted = len(items) - max_items
+            items = items[:max_items]
+        lines.append(f"items: {len(items) if items else 'none'}")
+        lines.extend(f"item: {it}" for it in items)
+
+        where = self.where_refs or {}
+        if where:
+            order = ["full", "errors", "view"] + sorted(
+                k for k in where if k not in ("full", "errors", "view"))
+            parts = [f"{k}={where[k]}" for k in order if k in where]
+            lines.append("where: " + " ".join(parts))
+        else:
+            lines.append("where: none")
+
+        if omitted:
+            lines.insert(len(lines) - 1, f"omitted: {omitted}")
+
+        out = [ln if len(ln) <= 200 else ln[:197] + "..." for ln in lines]
+        if len(out) > max_lines:
+            dropped = len(out) - (max_lines - 1)
+            out = out[: max_lines - 1] + [f"omitted: {omitted + dropped}"]
+        return "\n".join(out)
+
     # --- эмиссия (§2.2.1) ---------------------------------------------------
 
     def replace(self, text: str) -> "OutputDoc":

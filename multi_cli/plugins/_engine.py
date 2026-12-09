@@ -629,6 +629,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             cfg, pcfg, applied)
         if plugin_doc is not None:
             text = plugin_doc.text
+            proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
             row["_explicit_view"] = True  # явное решение плагина — мимо gate
 
     # --- манифест: state_machine → line_ops → on_empty ---
@@ -812,6 +813,23 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
 
     fmt = ((manifest or {}).get("view", {}).get("format", "lines")
            if manifest else "lines")
+    # --- контракт ответа (6.17–6.26): view.format=answer ---
+    if plugin_doc is not None:
+        if plugin_doc.verdict is not None:
+            answer_cfg = pcfg.get("answer") or {}
+            text = plugin_doc.render_answer(
+                max_items=int(answer_cfg.get("max_items", 20) or 20),
+                max_lines=int(answer_cfg.get("max_lines", 40) or 40))
+            fmt = "answer"
+        elif plugin_doc.provenance.get("answers"):
+            # Плагин объявил вопрос, но не ответил — view не публикуется (6.24).
+            proc["state"] = "skipped_no_answer"
+            row["hint"] = (
+                row.get("hint", "")
+                + " answer unavailable: use --detail preview or --read <stdout.path>"
+            ).strip()
+            _finish(row, proc, applied, ratio=1.0, view=None)
+            return row
     # An explicit line filter or an invalid JSON candidate must not be
     # advertised as a complete JSON document by a manifest.
     if filt or (fmt == "json" and not _generic.is_json(text)):
