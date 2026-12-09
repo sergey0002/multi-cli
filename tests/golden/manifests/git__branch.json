@@ -8,10 +8,12 @@
     {
       "name": "retains important output",
       "input": "* main\n  feature/order\n",
+      "stderr": "",
+      "exit": 0,
       "view": "",
       "has_view": false,
       "applied": [
-        "line_ops",
+        "plugin:git/branch",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",

@@ -8,6 +8,8 @@
     {
       "name": "build result",
       "input": "npm WARN deprecated old package\nBuild complete: dist/app.js\n",
+      "stderr": "",
+      "exit": 0,
       "view": "Build complete: dist/app.js\n",
       "has_view": true,
       "applied": [

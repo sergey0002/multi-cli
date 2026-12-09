@@ -8,6 +8,8 @@
     {
       "name": "retains important output",
       "input": "CONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\n",
+      "stderr": "",
+      "exit": 0,
       "view": "CONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\n",
       "has_view": true,
       "applied": [],

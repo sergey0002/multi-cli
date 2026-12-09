@@ -7,6 +7,8 @@
     {
       "name": "retains important output",
       "input": "{\n  \"ok\": true\n}\n",
+      "stderr": "",
+      "exit": 0,
       "view": "{\"ok\":true}",
       "has_view": true,
       "applied": [

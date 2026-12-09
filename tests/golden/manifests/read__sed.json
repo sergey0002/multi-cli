@@ -7,6 +7,8 @@
     {
       "name": "retains important output",
       "input": "line 41: first\nline 42: second\n",
+      "stderr": "",
+      "exit": 0,
       "view": "",
       "has_view": false,
       "applied": [

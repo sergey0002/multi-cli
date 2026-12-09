@@ -8,9 +8,12 @@
     {
       "name": "retains important output",
       "input": "",
+      "stderr": "",
+      "exit": 0,
       "view": "git add completed (no stdout)",
       "has_view": true,
       "applied": [
+        "plugin:git/add",
         "on_empty"
       ],
       "state": "applied",

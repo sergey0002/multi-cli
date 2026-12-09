@@ -399,6 +399,16 @@ class OutputDoc:
         return self._edit_lines(
             lambda ls: [ln for ln in ls if not any(p.search(ln) for p in pats)])
 
+    def mark(self, marker: str) -> "OutputDoc":
+        """Добавить маркер в ``processing.applied`` (например, причину отказа)."""
+        self.provenance.setdefault("markers", []).append(marker)
+        return self
+
+    def search_groups_unambiguous(self) -> bool:
+        """Можно ли группировать ``file:line:`` по файлам (защита от_colon-шума)."""
+        from ._engine import _unambiguous_search_groups
+        return _unambiguous_search_groups(list(self.argv), self.text, self.command)
+
     def cut_from_marker(self, pattern: str) -> "OutputDoc":
         """Оставить строки от первого совпадения (с сохранением терминатора)."""
         lines = self.from_marker(pattern)

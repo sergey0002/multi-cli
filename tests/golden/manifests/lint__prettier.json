@@ -7,13 +7,15 @@
     {
       "name": "retains important output",
       "input": "Checking formatting...\n[warn] src/order.js\n",
+      "stderr": "",
+      "exit": 1,
       "view": "[warn] src/order.js\n",
       "has_view": true,
       "applied": [
-        "line_ops"
+        "plugin:lint/prettier"
       ],
       "state": "applied",
-      "hint": "format check clean — do NOT read stdout/view."
+      "hint": "формат: prettier --write ."
     }
   ]
 }

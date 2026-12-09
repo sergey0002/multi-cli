@@ -7,13 +7,16 @@
     {
       "name": "retains important output",
       "input": "src/order.js:4:2: error Unexpected var [no-var]\n",
+      "stderr": "",
+      "exit": 1,
       "view": "src/order.js (1)\nsrc/order.js:4:2: error Unexpected var [no-var]",
       "has_view": true,
       "applied": [
-        "line_ops"
+        "plugin:lint/eslint",
+        "errors_section_skipped"
       ],
       "state": "applied",
-      "hint": "lint clean — do NOT read stdout/view."
+      "hint": "фикс: eslint --fix; правило: eslint --rule"
     }
   ]
 }

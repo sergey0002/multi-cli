@@ -8,6 +8,8 @@
     {
       "name": "retains important output",
       "input": "42\\tFix order\\tOPEN\n43\\tAdd test\\tOPEN\n",
+      "stderr": "",
+      "exit": 0,
       "view": "42\\tFix order\\tOPEN\n43\\tAdd test\\tOPEN\n",
       "has_view": true,
       "applied": [],

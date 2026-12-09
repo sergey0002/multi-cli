@@ -8,10 +8,12 @@
     {
       "name": "groups by xy",
       "input": "## main\n M a.py\n M b.py\n?? c.py\n",
+      "stderr": "",
+      "exit": 0,
       "view": "## (1)\n## main\n M (2)\n M a.py\n M b.py\n?? (1)\n?? c.py",
       "has_view": true,
       "applied": [
-        "line_ops"
+        "plugin:git/status"
       ],
       "state": "applied",
       "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>"

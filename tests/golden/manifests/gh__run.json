@@ -9,6 +9,8 @@
     {
       "name": "retains successful and failed runs",
       "input": "✓  success CI 1\nX  failed CI 2\n",
+      "stderr": "",
+      "exit": 0,
       "view": "✓  success CI 1\nX  failed CI 2\n",
       "has_view": true,
       "applied": [],

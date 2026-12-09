@@ -7,6 +7,8 @@
     {
       "name": "retains important output",
       "input": "src\n├── a.py\n└── b.py\n",
+      "stderr": "",
+      "exit": 0,
       "view": "",
       "has_view": false,
       "applied": [

@@ -7,6 +7,8 @@
     {
       "name": "groups by file",
       "input": "src/main.py:10:run()\nsrc/util.py:3:help()\n",
+      "stderr": "",
+      "exit": 0,
       "view": "src/main.py:10:run()\nsrc/util.py:3:help()\n",
       "has_view": true,
       "applied": [

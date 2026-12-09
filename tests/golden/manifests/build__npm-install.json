@@ -8,6 +8,8 @@
     {
       "name": "install result",
       "input": "npm WARN deprecated old package\nadded 220 packages in 2s\n",
+      "stderr": "",
+      "exit": 0,
       "view": "added 220 packages in 2s\n",
       "has_view": true,
       "applied": [

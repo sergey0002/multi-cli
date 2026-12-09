@@ -7,13 +7,16 @@
     {
       "name": "retains important output",
       "input": "src/order.ts(4,7): error TS2322: incompatible type\n",
+      "stderr": "",
+      "exit": 1,
       "view": "src/order.ts (1)\nsrc/order.ts(4,7): error TS2322: incompatible type",
       "has_view": true,
       "applied": [
-        "line_ops"
+        "plugin:lint/tsc",
+        "errors_section_skipped"
       ],
       "state": "applied",
-      "hint": "type check clean — do NOT read stdout/view."
+      "hint": "-watch: tsc --noEmit -w; один файл: tsc --noEmit file.ts"
     }
   ]
 }

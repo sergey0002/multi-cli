@@ -8,10 +8,13 @@
     {
       "name": "retains important output",
       "input": "commit abc123\n\n    fix total\n\n+return 42\n",
+      "stderr": "",
+      "exit": 0,
       "view": "",
       "has_view": false,
       "applied": [
         "noise_filter",
+        "plugin:git/show",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",

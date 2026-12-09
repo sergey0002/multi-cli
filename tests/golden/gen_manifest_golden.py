@@ -36,11 +36,14 @@ def main() -> int:
         cases = []
         for index, case in enumerate(manifest.get("tests") or []):
             text = str(case.get("input", ""))
+            err = str(case.get("stderr", ""))
+            code = int(case.get("exit", 0) or 0)
             ident = f"golden-{name.replace('/', '-')}-{index}"
             row = {
-                "id": ident, "cmd": " ".join(argv), "status": "ok", "exit": 0,
+                "id": ident, "cmd": " ".join(argv),
+                "status": "ok" if code == 0 else "error", "exit": code,
                 "stdout": store.spill(ident, "stdout", text),
-                "stderr": store.spill(ident, "stderr", ""),
+                "stderr": store.spill(ident, "stderr", err),
                 "attrs": {},
             }
             out = process(row, {})
@@ -50,6 +53,8 @@ def main() -> int:
             cases.append({
                 "name": case.get("name", f"case-{index}"),
                 "input": text,
+                "stderr": err,
+                "exit": code,
                 "view": view,
                 "has_view": bool(out.get("view")),
                 "applied": out["processing"].get("applied", []),

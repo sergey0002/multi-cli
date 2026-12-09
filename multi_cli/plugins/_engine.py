@@ -497,6 +497,18 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                   "noise_lines", "json_compact", "ansi"):
             if k in manifest:
                 pcfg[k] = manifest[k]
+    else:
+        # Python-плагин (D1): те же per-plugin caps — атрибуты класса.
+        from . import _pyplugin
+        _pyplugin._ensure_loaded()
+        cls = _pyplugin.match(tuple(_dispatch.tokenize(cmd)))
+        if cls is not None:
+            for k in ("preview_min_lines", "preview_head", "preview_tail",
+                      "min_input_length", "ratio_gate", "recover_critical_lines",
+                      "noise_lines", "json_compact", "ansi"):
+                value = getattr(cls, k, None)
+                if value is not None:
+                    pcfg[k] = value
 
     # --- атрибуты плагина (C1.12): объявлены → отражаем в applied ---
     attrs = row.get("attrs") or {}
@@ -643,6 +655,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         if plugin_doc is not None:
             text = plugin_doc.text
             proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
+            applied.extend(plugin_doc.provenance.get("markers", []))
             # on_empty (6.2): пустой stdout при успехе → сообщение плагина.
             on_empty = plugin_doc.provenance.get("on_empty")
             if (on_empty and not text.strip() and row.get("status") == "ok"

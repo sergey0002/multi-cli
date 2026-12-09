@@ -7,6 +7,8 @@
     {
       "name": "groups by file",
       "input": "a.py:1:x\na.py:2:y\nb.py:1:z\n",
+      "stderr": "",
+      "exit": 0,
       "view": "a.py:1:x\na.py:2:y\nb.py:1:z\n",
       "has_view": true,
       "applied": [

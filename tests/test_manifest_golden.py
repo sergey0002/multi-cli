@@ -15,7 +15,8 @@ import pytest
 GOLDEN = Path(__file__).parent / "golden" / "manifests"
 
 
-def _run(monkeypatch, manifest: str, argv: list[str], ident: str, text: str):
+def _run(monkeypatch, manifest: str, argv: list[str], ident: str,
+         text: str, err: str = "", code: int = 0):
     tmp = tempfile.mkdtemp(prefix="mc-golden-test-")
     monkeypatch.setenv("MULTI_CLI_RESULTS", tmp)
     monkeypatch.delenv("MULTI_CLI_CONFIG", raising=False)
@@ -23,9 +24,10 @@ def _run(monkeypatch, manifest: str, argv: list[str], ident: str, text: str):
     from multi_cli.plugins import process
 
     row = {
-        "id": ident, "cmd": " ".join(argv), "status": "ok", "exit": 0,
+        "id": ident, "cmd": " ".join(argv),
+        "status": "ok" if code == 0 else "error", "exit": code,
         "stdout": store.spill(ident, "stdout", text),
-        "stderr": store.spill(ident, "stderr", ""),
+        "stderr": store.spill(ident, "stderr", err),
         "attrs": {},
     }
     out = process(row, {})
@@ -42,7 +44,8 @@ def test_manifest_golden(path, monkeypatch):
     for index, case in enumerate(data["cases"]):
         out, view = _run(monkeypatch, data["manifest"], data["argv"],
                          f"gt-{data['manifest'].replace('/', '-')}-{index}",
-                         case["input"])
+                         case["input"], case.get("stderr", ""),
+                         int(case.get("exit", 0) or 0))
         assert view == case["view"], f"{data['manifest']}/{case['name']}: view"
         # applied-маркеры внутренние: при конвертации YAML → Python они
         # меняются ('line_ops' → 'plugin:<name>'); пользовательский результат

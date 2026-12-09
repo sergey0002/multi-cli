@@ -8,10 +8,15 @@
     {
       "name": "retains important output",
       "input": "",
-      "view": "",
-      "has_view": false,
-      "applied": [],
-      "state": "skipped_not_smaller",
+      "stderr": "error[E0308]: mismatched types\n --> src/main.rs:3:5\nerror: could not compile example\n",
+      "exit": 1,
+      "view": "error[E0308]: mismatched types\n --> src/main.rs:3:5\nerror: could not compile example\n",
+      "has_view": true,
+      "applied": [
+        "stderr_diagnostics",
+        "errors_section_skipped"
+      ],
+      "state": "applied",
       "hint": "release: cargo build --release; зависимости: cargo tree"
     }
   ]

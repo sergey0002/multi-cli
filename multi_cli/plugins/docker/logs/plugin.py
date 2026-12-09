@@ -1,0 +1,12 @@
+"""docker logs — строки лога без пустых."""
+from multi_cli.plugins import Plugin
+
+
+class DockerLogs(Plugin):
+    name = "docker/logs"
+    argv_prefix = ("docker", "logs")
+    always_view = True
+    hint = "следить: -f; строки: --since 10m"
+
+    def transform(self, doc):
+        return doc.remove_lines(r"^\s*$").truncate_lines(300)

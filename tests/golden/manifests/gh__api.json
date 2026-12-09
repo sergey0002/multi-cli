@@ -8,6 +8,8 @@
     {
       "name": "retains important output",
       "input": "{\n  \"name\": \"project\"\n}\n",
+      "stderr": "",
+      "exit": 0,
       "view": "{\"name\":\"project\"}",
       "has_view": true,
       "applied": [

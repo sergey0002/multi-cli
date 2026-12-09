@@ -8,10 +8,12 @@
     {
       "name": "strips email",
       "input": "commit abc123\nAuthor: Alice <alice@example.com>\n    msg\n",
+      "stderr": "",
+      "exit": 0,
       "view": "commit abc123\nAuthor: Alice\n    msg\n",
       "has_view": true,
       "applied": [
-        "line_ops"
+        "plugin:git/log"
       ],
       "state": "applied",
       "hint": "граф: git log --graph; полный диапазон: git log -n 50"

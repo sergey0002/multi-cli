@@ -7,13 +7,16 @@
     {
       "name": "retains important output",
       "input": "src/order.py:4: error: incompatible return value [return-value]\n",
+      "stderr": "",
+      "exit": 1,
       "view": "src/order.py (1)\nsrc/order.py:4: error: incompatible return value [return-value]",
       "has_view": true,
       "applied": [
-        "line_ops"
+        "plugin:lint/mypy",
+        "errors_section_skipped"
       ],
       "state": "applied",
-      "hint": "type check clean — do NOT read stdout/view."
+      "hint": "strict: mypy --strict; автофикс типов: mypy --follow-imports"
     }
   ]
 }

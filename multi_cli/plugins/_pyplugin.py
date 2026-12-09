@@ -195,7 +195,9 @@ def build_doc(row: dict, text: str, orig: str, err_text: str,
     stdout_meta = row.get("stdout") or {}
     stderr_meta = row.get("stderr") or {}
     command = str(row.get("cmd", ""))
-    argv = tuple(row.get("argv") or ()) or tuple(tokenize(command))
+    from ._dispatch import normalize_tokens
+    argv = (tuple(row.get("argv") or ())
+            or tuple(normalize_tokens(tokenize(command))))
     return OutputDoc(
         command=command,
         argv=argv,

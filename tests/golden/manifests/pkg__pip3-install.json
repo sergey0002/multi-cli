@@ -8,6 +8,8 @@
     {
       "name": "keeps installed line",
       "input": "Collecting x\nSuccessfully installed x-1.0\n",
+      "stderr": "",
+      "exit": 0,
       "view": "Collecting x\nSuccessfully installed x-1.0\n",
       "has_view": true,
       "applied": [],

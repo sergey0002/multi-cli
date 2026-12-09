@@ -9,6 +9,8 @@
     {
       "name": "retains important output",
       "input": "Workflow successful\nJob test completed\n",
+      "stderr": "",
+      "exit": 0,
       "view": "",
       "has_view": false,
       "applied": [
