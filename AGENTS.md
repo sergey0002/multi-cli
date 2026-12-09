@@ -7,3 +7,21 @@
 ```bash
 bash ./multi-exec.sh --cmd 'id=X :: <команда>'
 ```
+
+## ОДИН БАТЧ НА ЗАДАЧУ
+
+Все команды задачи, включая зависимые, идут **одним** вызовом `multi-exec`
+в `--mode sequential` (это дефолт) с `--require` и/или `--stop-on-error`.
+Дробить на несколько Bash-вызовов запрещено, кроме случая, когда следующая
+команда требует решения по результату предыдущей (тогда — `--read`/`--expand`
+в том же батче).
+
+```bash
+bash ./multi-exec.sh --mode sequential --stop-on-error \
+  --cmd 'id=add :: git add -A' \
+  --cmd 'id=commit :: git commit -m "..."' --require 'commit=add' \
+  --cmd 'id=push :: git push origin master' --require 'push=commit'
+```
+
+Длительные шаги (тесты/сборка) — с `--timeout` с запасом на всю пачку
+(полный прогон `300+`); внешний лимит Bash-вызова должен его покрывать.

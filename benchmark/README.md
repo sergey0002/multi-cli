@@ -17,6 +17,8 @@
 | [bench-tasks-sample.json](bench-tasks-sample.json) | фиксированные задачи для `multi-bench` |
 | [bench-baseline-sample.json](bench-baseline-sample.json) | baseline `cost_per_success` для сравнения |
 | [audits/](audits/README.md) | отчёты аудитов: справочник, команды, границы, grep-матрица (64/64 PASS), интеграции, сводка багов |
+| [multicli_usage_report.py](multicli_usage_report.py) | реальное использование multi-cli по истории сессий Kilo (`kilo.db`): команда, вывод, reasoning, чтения spill-файлов, доля без чтения, оценка экономии |
+| [multicli-usage-report.md](multicli-usage-report.md) / [.json](multicli-usage-report.json) / [.jsonl](multicli-usage-invocations.jsonl) | сгенерированные отчёт, сводка и список вызовов для навигации |
 
 ## Методология
 
@@ -64,6 +66,21 @@ python3 scripts/audit_ratchet.py
 
 Все аудиты работают во временных каталогах, без сети (кроме явного `--github`
 read-only), возвращают 1 при FAIL.
+
+### 4. Реальное использование (`multicli_usage_report.py`)
+
+- Источник — история сессий Kilo (`~/.local/share/kilo/kilo.db`, read-only),
+  не файловые логи: только там есть команда, вывод, reasoning и чтения файлов.
+- Вызов = `part(type=tool, tool=bash)` с `multi-exec`/`multi-search` в команде.
+- Чтение засчитывается до следующего multi-вызова или сообщения user; полное
+  чтение — `.stdout/.stderr/.read/.binary` или `--expand`, но не `.view/.errors`.
+- `realized = Σ net_saved × доля_без_полного_чтения`; это оценка, см.
+  [../doc/kilo-code-logs.md §4](../doc/kilo-code-logs.md#4-анализ-вызовов-multi-cli-и-реальная-экономия).
+
+```bash
+python3 benchmark/multicli_usage_report.py                 # проект + окно метрик
+python3 benchmark/multicli_usage_report.py --project all --all-time
+```
 
 ## Границы доказательств
 

@@ -1,205 +1,53 @@
-# Логи Kilo Code: где лежат и как читать
+# Логи Kilo Code: история сессий (`kilo.db`) — где лежит и как читать
 
-Практический гайд по логам Kilo Code на этой машине. Проверено на
-`kilocode.kilo-code-7.8.40` (VS Code Remote Server), backend `version=7.8.40`,
-2026-12-09.
+Практический гайд по «логам» Kilo Code на этой машине. Здесь **под логами
+понимается история сессий**: команды, их вывод, reasoning, чтения файлов,
+токены и стоимость. Она хранится не в текстовых файлах, а в SQLite-базе
+`~/.local/share/kilo/kilo.db`.
 
-Kilo Code — это два слоя, и у каждого свои логи:
+Проверено на `kilocode.kilo-code-7.8.40` (VS Code Remote Server), backend
+`version=7.8.40`, 2026-12-09.
 
-1. **Расширение VS Code** (`kilocode.kilo-code`) — Agent Manager, diff-панели,
-   worktree-здоровье. Пишет в `output_logging_*` внутри логов VS Code.
-2. **Backend `kilo serve`** (внутри исторически называется `opencode`) —
-   сессии, модели, инструменты, MCP, permissions. Пишет в
-   `~/.local/share/kilo/log/` и в SQLite-базу `kilo.db`.
+Kilo Code пишет данные в три слоя:
 
-Главное правило: **процессные логи отвечают «что происходило», а `kilo.db` —
-«что в итоге получилось»**. Для разбора инцидента нужны оба.
+1. **История сессий** (`kilo.db`) — основной источник. Сессии, сообщения,
+   части сообщений (`text`, `reasoning`, `tool`), события, todo, board.
+2. **Файловые логи backend** (`~/.local/share/kilo/log/`) — «что происходило»:
+   запуск, MCP, permission-проверки, ошибки, но **без** вывода инструментов и
+   reasoning.
+3. **Логи расширения VS Code** — Agent Manager, diff-панели, worktree.
 
-## Карта за 30 секунд
+Главное правило: **нужны команда, вывод, reasoning или чтение файла — это
+только `kilo.db`**. Файловые логи для этого не годятся.
 
-| Что | Где | Формат |
-|-----|-----|--------|
-| Логи расширения (Agent Manager) | `~/.vscode-server/data/logs/<session>/exthost<N>/output_logging_<ts>/1-Kilo Agent Manager.log` | текст, ISO-время |
-| Diff-панели расширения | там же, `2-Kilo Diff Panel.log`, `3-Kilo Diff Virtual.log` | текст, часто пустые |
-| Глобальный лог backend | `~/.local/share/kilo/log/opencode.log` | logfmt: `timestamp=… level=… run=… message=…` |
-| Лог процесса backend | `~/.local/share/kilo/log/<YYYY-MM-DDTHHMMSS>.log` | `LEVEL ISO8601 +ms service=… key=value` |
-| Структурированные сессии/сообщения | `~/.local/share/kilo/kilo.db` (SQLite, ~6.5 ГБ) | таблицы `session`, `message`, `part`, `event`, … |
-| Сырые выводы инструментов | `~/.local/share/kilo/tool-output/tool_*` | обычный текст/JSON |
-| Диффы сессий | `~/.local/share/kilo/storage/session_diff*/` | JSON-массив `{file, patch}` |
+## Карта источников
+
+| Что нужно | Где | Формат |
+|-----------|-----|--------|
+| Команда + вывод + reasoning + чтения | `~/.local/share/kilo/kilo.db` (SQLite, ~6.5 ГБ) | таблицы `session`, `message`, `part`, `event` |
+| События, todo, доска агентов | `kilo.db` | `event`, `todo`, `kilo_board*` |
+| Токены/стоимость | `kilo.db` (`session`, `step-finish`) + `cli-results/**/_metrics.jsonl` | поля/JSONL |
+| Сырые выводы инструментов | `~/.local/share/kilo/tool-output/tool_*` | текст/JSON |
+| Диффы сессий | `~/.local/share/kilo/storage/session_diff*/` | JSON `[{file, patch}]` |
+| Файловые логи backend | `~/.local/share/kilo/log/opencode.log`, `20*.log` | logfmt / текст |
+| Логи расширения | `~/.vscode-server/data/logs/<session>/exthost<N>/output_logging_*/` | текст |
 | Runtime-состояние | `~/.local/state/kilo/` | `model.json`, `session-turn/`, `background-process/` |
 
-## 1. Логи расширения (Kilo Code в VS Code)
+## 1. История сессий: `kilo.db`
 
-### Путь
-
-Для Remote Server (текущий случай):
-
-```text
-~/.vscode-server/data/logs/<YYYYMMDDTHHMMSS>/exthost<N>/output_logging_<YYYYMMDDTHHMMSS>/
-```
-
-Внутри три канала Kilo:
-
-```text
-1-Kilo Agent Manager.log
-2-Kilo Diff Panel.log
-3-Kilo Diff Virtual.log
-```
-
-Для локального VS Code каталог логов другой:
-
-| ОС | База |
-|----|------|
-| Linux | `~/.config/Code/logs/` |
-| macOS | `~/Library/Application Support/Code/logs/` |
-| Windows | `%APPDATA%\Code\logs\` |
-| Remote / Codespaces | `~/.vscode-server/data/logs/` |
-
-`<session>` — время старта окна VS Code, `exthost<N>` — номер extension host,
-`output_logging_<ts>` — момент перезапуска extension host. Один и тот же
-инцидент может лежать в нескольких `exthost*`: смотри последний по mtime.
-
-```bash
-# самый свежий каталог логов и его Kilo-каналы
-LS=$(ls -td ~/.vscode-server/data/logs/* | head -1)
-find "$LS" -name '1-Kilo Agent Manager.log' -printf '%T@\t%p\n' | sort -rn | head
-```
-
-### Формат строк
-
-Обычный текст, время ISO-8601 UTC (суффикс `Z`), префикс модуля в `[...]`:
-
-```text
-[StateManager] Loaded state: 1 worktrees, 1 sessions
-2026-12-07T09:46:38.167Z worktree health: absent-restorable=1 orphans=0 pruned
-[WorktreeManager] worktree pool: removing unused slot .../worktree-pool/sf-.../booming-rock
-2026-12-07T09:46:39.699Z Local stats: emitting files=48 +3366 -444 ↑23 ↓0
-```
-
-Что искать:
-
-| Маркер | О чём говорит |
-|--------|----------------|
-| `worktree health:` | состояние worktree-пула: `orphans`, `absent-restorable`, `pruned` |
-| `[WorktreeManager]` | создание/удаление/переиспользование worktree |
-| `Local stats:` | статистика локальной сессии `files +added -deleted ↑ahead ↓behind` |
-| `[StateManager] Loaded state:` | сколько worktree/сессий восстановлено при старте |
-| `error`, `failed`, `timeout` | сбои самого расширения |
-
-```bash
-LOG=$(find "$LS" -name '1-Kilo Agent Manager.log' | head -1)
-rg -n 'worktree health|WorktreeManager|error|failed|timeout' "$LOG"
-```
-
-`2-Kilo Diff Panel.log` и `3-Kilo Diff Virtual.log` — диагностика webview
-diff-панелей. В норме они пустые (0 байт); непустые — признак проблемы с
-diff-вьювером.
-
-Каналы также видны в UI: **Output → выпадающий список → Kilo Agent Manager /
-Kilo Diff Panel / Kilo Diff Virtual**. Файлы — это те же логи на диске.
-
-## 2. Логи backend (`kilo serve`)
-
-Каталог: `~/.local/share/kilo/log/`.
-
-### 2.1. `opencode.log` — глобальный поток (logfmt)
-
-Имя историческое (Kilo вырос из opencode) и **не** означает, что это логи
-opencode. Формат:
-
-```text
-timestamp=2026-12-08T21:04:19.384Z level=INFO run=abb20ce6 message=stream providerID=plusvibeapi modelID=deepseek-v4.1-flash-1017 session.id=ses_... small=false agent=code mode=primary
-timestamp=2026-12-08T21:04:20.171Z level=INFO run=ae673418 message=evaluated permission=bash pattern="grep -n ..." action.permission=bash action.pattern=* action.action=ask action.source=global
-timestamp=2026-12-08T21:04:20.171Z level=INFO run=ae673418 message=asking id=per_... permission=bash patterns="[...]"
-```
-
-Ключевые поля:
-
-| Поле | Значение |
-|------|----------|
-| `timestamp` | ISO-8601 UTC, миллисекунды |
-| `level` | `DEBUG` / `INFO` / `WARN` / `ERROR` |
-| `run` | короткий id процесса/цикла; связывает строки одного запуска |
-| `message` | тип события: `loop`, `process`, `stream`, `evaluated`, `asking`, `mcp stderr`, … |
-| `session.id` | id сессии `ses_*` — главный ключ корреляции |
-| `agent`, `mode` | `code`/`plan-worker`/`explore`/… и `primary`/`subagent` |
-| `providerID`, `modelID` | модель, выбранная для запроса |
-| `llm.runtime` | `ai-sdk` и т.п. |
-| `key` | имя MCP-сервера для `mcp stderr` |
-| `output` | stderr MCP-сервера (в кавычках) |
-
-Типовые сообщения:
-
-- `loop session.id=… step=N` — начало шага агентного цикла;
-- `process … messageID=…` — обработка сообщения;
-- `stream … small=false agent=code` — вызов LLM;
-- `llm runtime selected` — какой runtime/провайдер реально выбран;
-- `evaluated permission=…` / `asking id=per_…` — проверка и запрос разрешения;
-- `mcp stderr key=<server>` — stderr MCP-сервера;
-- `server unavailable key=<server>` — MCP не поднялся;
-- `failed to getPrompt` — ошибка MCP-промпта;
-- `exiting loop` / `disposing instance` — завершение.
-
-### 2.2. `<timestamp>.log` — лог конкретного процесса
-
-Имя — время старта процесса (`2026-12-08T160509.log`). Формат человекочитаемый:
-
-```text
-INFO  2026-12-08T16:05:10 +1538ms service=default version=7.8.40 command=serve process_role=main run_id=2c947285-... opencode
-INFO  2026-12-08T16:05:12 +1546ms service=parent-watchdog parent=95151 ppid=95151 intervalMs=1000 watching parent process
-WARN  2026-12-08T16:06:08 +6144ms service=kilo-sessions error=Error: attachRemoteSession: no remote connection attached-state heartbeat failed
-INFO  2026-12-08T16:45:36 +15305ms service=kilo-sessions sessionId=ses_... session bootstrap skipped: no client
-```
-
-Поля: `LEVEL`, абсолютное время, `+Nms` от предыдущей строки, `service=…`,
-дальше произвольные `key=value`. Здесь полезны `service`:
-
-| `service` | Что смотреть |
-|-----------|--------------|
-| `default` | старт: версия, команда, `run_id`, роль процесса |
-| `parent-watchdog` | слежение за родительским процессом (VS Code) |
-| `bus` | `session.turn.open/close` — границы хода агента |
-| `marketplace` | загрузка каталогов agents/mcps/skills/plugins, HTTP-статусы |
-| `model-cache` | обновление списка моделей провайдеров |
-| `kilo-gateway` | баланс/авторизация gateway |
-| `kilo-sessions` | bootstrap/heartbeat сессий |
-| `mcp` | запуск и stderr MCP-серверов |
-
-### 2.3. Как читать
-
-```bash
-LOG=~/.local/share/kilo/log
-
-# самый свежий процессный лог
-NEW=$(ls -t "$LOG"/20*.log | head -1); echo "$NEW"
-
-# ошибки и предупреждения
-rg -n '^(WARN|ERROR)' "$NEW"
-rg -n 'level=(WARN|ERROR)' "$LOG/opencode.log"
-
-# всё по одной сессии
-rg -n '' "$LOG"/*.log
-
-# MCP-проблемы
-rg -n 'mcp stderr|server unavailable|failed to getPrompt' "$LOG/opencode.log"
-
-# HTTP/каталоги/модели
-rg -n 'service=marketplace|service=model-cache|service=kilo-gateway' "$NEW"
-```
-
-Порядок разбора: `_meta`/уровень → `stderr.tail` (если есть) → строка `ERROR`
-→ контекст ±20 строк → `session.id` → соответствующая сессия в `kilo.db`.
-
-## 3. `kilo.db` — структурированный источник истины
-
-`~/.local/share/kilo/kilo.db` — SQLite (на момент проверки ~6.5 ГБ + WAL
-~4.5 МБ). Это не «лог» в классическом смысле, но именно здесь лежит полная
-история: сессии, сообщения, части сообщений, события, todo, board.
+`~/.local/share/kilo/kilo.db` — SQLite (на проверке ~6.5 ГБ + WAL ~4.5 МБ).
 
 > **Безопасность:** открывай только read-only и не копируй БД на ходу.
-> `sqlite3` CLI в этой среде не установлен — используй Python (`sqlite3` stdlib).
+> `sqlite3` CLI в этой среде не установлен — используй Python (`sqlite3` stdlib):
 
-### 3.1. Таблицы
+```python
+import sqlite3
+con = sqlite3.connect(
+    "file:/home/newuser/.local/share/kilo/kilo.db?mode=ro", uri=True
+)
+```
+
+### 1.1. Таблицы
 
 | Таблица | Строк (пример) | Назначение |
 |---------|----------------|------------|
@@ -216,7 +64,7 @@ rg -n 'service=marketplace|service=model-cache|service=kilo-gateway' "$NEW"
 | `credential` | 7 | учётные данные (секреты!) |
 | `migration` | 44 | применённые миграции схемы |
 
-### 3.2. Схема ключевых таблиц
+### 1.2. Схема ключевых таблиц
 
 `session`:
 
@@ -251,7 +99,7 @@ id, aggregate_id, seq, type, data
 `parent_id` у сессии — родительская сессия. Так строится дерево субагентов:
 главная сессия → `plan-worker`/`explore`/… → их дети.
 
-### 3.3. `message.data` (JSON)
+### 1.3. `message.data` (JSON)
 
 ```json
 {
@@ -270,7 +118,10 @@ id, aggregate_id, seq, type, data
 }
 ```
 
-### 3.4. `part.data` (JSON) — типы
+`role` — `user` или `assistant`. Пользовательские сообщения задают границу
+«того же хода» агента (см. §4).
+
+### 1.4. `part.data` (JSON) — типы
 
 | `type` | Смысл | Поля |
 |--------|-------|------|
@@ -283,11 +134,13 @@ id, aggregate_id, seq, type, data
 | `patch` | применённый патч | — |
 | `compaction` | сжатие контекста | — |
 
-`state` инструмента:
+Для `tool`-части:
 
 ```json
-{"status": "completed", "input": {...}, "output": "...", "metadata": {...},
- "title": "...", "time": {"start": 1796764162818, "end": 1796764172667}}
+{"type": "tool", "tool": "bash", "callID": "call_...",
+ "state": {"status": "completed", "input": {"command": "..."},
+           "output": "...", "metadata": {...}, "title": "...",
+           "time": {"start": 1796764162818, "end": 1796764172667}}}
 ```
 
 Статусы: `pending`, `running`, `completed`, `error` (у `error` — поле
@@ -303,7 +156,7 @@ id, aggregate_id, seq, type, data
  "cost": 0}
 ```
 
-### 3.5. `event` — журнал изменений
+### 1.5. `event` — журнал изменений
 
 `aggregate_id` — id сессии, `seq` — монотонный номер, `type` — тип с
 версией в суффиксе. Наблюдаемые типы:
@@ -319,7 +172,7 @@ session.next.moved.1
 потоковые обновления `message.part.updated.1`), а `part` хранит только
 последнее состояние.
 
-### 3.6. Рецепты запросов
+## 2. Рецепты запросов по истории сессий
 
 Все примеры — read-only. Первый фрагмент открывает соединение `con`; следующие
 используют его же (и переменную `SID`), поэтому запускай их в одном процессе
@@ -468,7 +321,7 @@ for r in con.execute("""
     print(dict(r))
 ```
 
-## 4. Сырые данные и артефакты
+## 3. Артефакты, привязанные к сессиям
 
 ### `tool-output/`
 
@@ -502,81 +355,326 @@ rg -n 'ERROR|Exception' ~/.local/share/kilo/tool-output | head
 | `background-process/`, `locks/` | состояние фоновых процессов и блокировок |
 | `indexing/` | кеш индексации (LanceDB) |
 
-## 5. Сквозные сценарии
+## 4. Анализ вызовов multi-cli и реальная экономия
 
-### «Почему последний ход сломался?»
+Этот раздел — про то, как из истории сессий достать вызовы нашего инструмента
+и посчитать, сколько экономии реально дошло до контекста.
 
-1. Найди свежий процессный лог: `ls -t ~/.local/share/kilo/log/20*.log | head -1`.
-2. `rg -n '^(WARN|ERROR)' <log>` — что именно упало.
-3. Возьми `session.id` из строки и найди все строки по нему в `opencode.log`.
-4. Открой сессию в БД (рецепт «Восстановить переписку») и посмотри последние
-   `tool`-части со `status=error`.
-5. Если ошибка инструмента — проверь `tool-output/` и `state.error`.
-6. Если ошибка MCP — `rg 'mcp stderr|server unavailable' opencode.log` и
-   проверь конфиг MCP.
+### 4.1. Как разложены данные
 
-### «Куда делись токены?»
+Один вызов multi-cli — это `part` с `type=tool`, `tool=bash`; в
+`data.state.input.command` лежит команда, в `data.state.output` — её вывод
+(JSON-строки multi-exec или текст). Reasoning — отдельная `part` с
+`type=reasoning`; она идёт до вызова в той же сессии. Чтения после вызова —
+это последующие `part`-ы с `tool=read` (поле `input.filePath`) или `tool=bash`
+(команда содержит путь/`--expand`). Границы «того же хода»:
 
-- По сессии: `session.tokens_input/output/reasoning/cache_*`, `session.cost`.
-- По шагам: `part.type='step-finish'` → `tokens`, `cost`, `time.elapsed`.
-- По модели: `session.model` (JSON `{id, providerID, variant}`).
+- до следующего пользовательского сообщения (`message.data.role='user'`);
+- и до следующего вызова multi-cli в этой сессии (чтобы чтение более нового
+  вывода с тем же id не приписывалось старому).
 
-### «Кто кого породил?»
+Полное чтение = `.stdout/.stderr/.read/.binary` или `--expand`. Чтение
+`.view`/`.errors` — компактные производные, экономию не отменяют.
 
-`session.parent_id` + рекурсивный запрос из §3.6. Дополнительно в логах:
-`agent=... mode=primary|subagent` в строках `message=stream`.
+### 4.2. Шаблоны запросов
 
-### «Что показывал permission prompt?»
-
-В логах:
-
-```bash
-rg -n 'message=evaluated permission|message=asking' ~/.local/share/kilo/log/opencode.log
-```
-
-`evaluated` — проверка правила (`action=allow|ask|deny`, `source=global|...`),
-`asking id=per_*` — реальный запрос пользователю. Таблица `permission` в БД
-на проверке пустая, поэтому источник — лог.
-
-### «Совпадают ли время лога и БД?»
-
-Логи — ISO-8601 UTC. БД — epoch **мс** UTC. Пересчёт:
+**Все вызовы multi-cli (команда + размер вывода):**
 
 ```python
-import datetime
-datetime.datetime.fromtimestamp(1796764012352 / 1000, datetime.UTC)
-# 2026-12-08 21:06:52.352000+00:00
+import sqlite3, json
+con = sqlite3.connect("file:/home/newuser/.local/share/kilo/kilo.db?mode=ro", uri=True)
+for pid, sid, tc, data in con.execute(
+    "select id, session_id, time_created, data from part "
+    "where data like '%\"type\": \"tool\"%' "
+    "  and (data like '%multi-exec%' or data like '%multi-search%') "
+    "order by time_created"
+):
+    o = json.loads(data)
+    st = o.get("state") or {}
+    cmd = (st.get("input") or {}).get("command", "")
+    if "multi-exec" not in cmd and "multi-search" not in cmd:
+        continue
+    print(tc, sid, st.get("status"), len(st.get("output") or ""), cmd[:160])
 ```
 
-## 6. Ротация, размеры, ретеншн
+**Reasoning перед вызовом (ближайший предыдущий в сессии):**
 
-- `opencode.log` — append-only, на проверке ~45 МБ, без ротации. Чистить
-  вручную только при остановленном Kilo.
-- `<timestamp>.log` — по файлу на процесс, от единиц КБ до ~50 КБ.
-- Логи расширения — до ~440 КБ на канал, живут в каталогах сессий VS Code.
-- `retention/state.json` — последняя чистка сессий (на проверке: `scanned=826`,
-  `deleted=0`). Политика мягкая, старые сессии не удаляются агрессивно.
-- `kilo.db` растёт быстро (event-журнал). Не запускай `VACUUM` при работающем
-  Kilo и не удаляй `-wal`/`-shm` — потеряешь незакоммиченные данные.
+```python
+sid, tc = "...", 0  # из строки выше
+row = con.execute(
+    "select data from part where session_id=? and time_created<? "
+    "and data like '%\"type\": \"reasoning\"%' "
+    "order by time_created desc limit 1",
+    (sid, tc),
+).fetchone()
+if row:
+    print(json.loads(row[0]).get("text", ""))
+```
 
-## 7. Безопасность
+**Чтения после вызова (путь или `--expand`):**
 
-В логах и БД есть секреты:
+```python
+sid, tc = "...", 0
+paths = ["cli-results/2026-12-09/ac.stdout"]   # из вывода вызова
+ids = ["ac"]
+for pid, tc2, data in con.execute(
+    "select id, time_created, data from part "
+    "where session_id=? and time_created>? order by time_created",
+    (sid, tc),
+):
+    o = json.loads(data)
+    if o.get("type") != "tool":
+        continue
+    inp = (o.get("state") or {}).get("input") or {}
+    payload = "\n".join(
+        str(inp.get(k) or "") for k in ("command", "filePath", "path")
+    )
+    hit = any(p in payload for p in paths) or any(
+        f"--expand {i}" in payload for i in ids
+    )
+    if hit:
+        print(tc2, o.get("tool"), payload[:200])
+```
 
-- `~/.local/share/kilo/auth.json` (права `600`) — токены провайдеров;
-- таблица `credential` — учётные данные интеграций;
-- `tool-output/` и `part.data` могут содержать `.env`, токены, приватные URL;
-- `opencode.log` может содержать тела MCP-stderr.
+**Один SQL-запрос: команда + статус (для узкого среза):**
 
-При передаче логов наружу вырезай секреты:
+```sql
+SELECT id, session_id, time_created,
+       json_extract(data, '$.state.status')            AS status,
+       json_extract(data, '$.state.input.command')     AS command,
+       length(json_extract(data, '$.state.output'))    AS out_chars
+FROM part
+WHERE json_extract(data, '$.type') = 'tool'
+  AND json_extract(data, '$.tool') = 'bash'
+  AND data LIKE '%multi-exec%'
+ORDER BY time_created DESC
+LIMIT 100;
+```
+
+`json_extract` по 355k строк заметно медленнее, чем `LIKE` + разбор в Python;
+для регулярных прогонов используй скрипт §4.3.
+
+### 4.3. Скрипт `benchmark/multicli_usage_report.py`
+
+Автономный Python 3.10+, только стандартная библиотека. Открывает `kilo.db`
+строго read-only, читает метрики multi-cli и не пишет ничего в анализируемые
+файлы.
+
+**Что делает по шагам:**
+
+1. Загружает `session` (проект, агент, title, модель) и времена
+   пользовательских сообщений из `message`.
+2. Одним проходом читает `part` в порядке `session_id, time_created`; для
+   каждой сессии запоминает последнюю `reasoning`-часть.
+3. Отбирает `type=tool`, `tool=bash`, где команда действительно запускает
+   `multi-exec`/`multi-search` (`is_multi_command`): смотрит первые строки,
+   останавливается на теле heredoc, чтобы не ловить упоминания в тексте.
+4. Из `state.output` парсит JSON-строки и собирает spill-пути
+   (`stdout.path`, `stderr.path`, `view.path`, `errors.file`, …).
+5. Ищет последующие чтения до следующего multi-вызова или сообщения `user`;
+   классифицирует их как `full` (`.stdout/.stderr/.read/.binary`, `--expand`)
+   или `view`/`errors`.
+6. Загружает `cli-results/**/_metrics.jsonl` (v1 и v2), дедуплицирует записи,
+   суммирует `tokens_baseline`/`tokens_emitted`/`net_saved` по `kind=batch`
+   (fallback — `emit`).
+7. Считает `no_read_rate` (любое чтение) и `no_full_read_rate` (полное чтение),
+   затем `realized = net_saved × no_full_read_rate`.
+
+**Запуск:**
 
 ```bash
-rg -v 'api[_-]?key|token|password|secret|Authorization' <file>
+# область по умолчанию: каталог репозитория + окно метрик
+python3 benchmark/multicli_usage_report.py
+
+# вся история, все проекты
+python3 benchmark/multicli_usage_report.py --project all --all-time
+
+# конкретное окно
+python3 benchmark/multicli_usage_report.py --since 2026-12-08 --until 2026-12-09
 ```
 
-Не публикуй `kilo.db` целиком: это полная история переписки и команд.
+**Ключи:**
 
-## 8. Что уже видно в логах (снимок 2026-12-09)
+| Ключ | Смысл |
+|------|-------|
+| `--db PATH` | путь к `kilo.db` (дефолт `~/.local/share/kilo/kilo.db`) |
+| `--project SUBSTR` | подстрока `session.directory`; `all` — все проекты (дефолт — имя каталога репозитория) |
+| `--since/--until` | границы по `part.time_created`, `YYYY-MM-DD` UTC |
+| `--all-time` | без фильтра по времени |
+| `--metrics GLOB` | файлы метрик (можно несколько раз) |
+| `--examples N` | сколько вызовов попадает в Markdown (JSON/JSONL — всегда все) |
+| `--out-dir DIR` | куда писать отчёты (дефолт `benchmark/`) |
+| `--quiet` | не печатать сводку в stdout |
+
+**Выход:**
+
+| Файл | Что внутри |
+|------|------------|
+| `multicli-usage-report.json` | сводка + массив всех вызовов |
+| `multicli-usage-invocations.jsonl` | по одному вызову на строку: `command`, `output_excerpt`, `reasoning`, `spill_paths`, `reads`, `has_read`, `full_read` |
+| `multicli-usage-report.md` | сводка, топ плагинов, таблица вызовов, примеры «команда + вывод + рассуждение + чтение» |
+
+Поля одного вызова в JSONL:
+
+```json
+{"part_id":"prt_...","session_id":"ses_...","time":"2026-12-08T21:12:42+00:00",
+ "status":"completed","command":"bash ./multi-exec.sh ...","ids":["inspect"],
+ "spill_paths":["cli-results/2026-12-09/inspect.stdout"],
+ "output_excerpt":"{\"id\":\"inspect\",...}","reasoning":"Need to check ...",
+ "reads":[{"tool":"read","how":"path","kind":"full","target":".../inspect.stdout"}],
+ "has_read":true,"full_read":true}
+```
+
+**Метрика экономии** — два разных показателя, не путать:
+
+| Показатель | Формула | Смысл |
+|------------|---------|-------|
+| `no_read_rate` | вызовы без **любого** чтения / вызовы со spill | строгий: модель вообще не открывала файлы |
+| `no_full_read_rate` | вызовы без **полного** чтения / вызовы со spill | экономический: `.view`/`.errors` не считаются полным чтением |
+
+```text
+realized = Σ net_saved (из _metrics.jsonl) × no_full_read_rate
+```
+
+`net_saved` берётся из батчей (`kind=batch`, `tokens_baseline` −
+`tokens_emitted`); при отсутствии батчей — из `kind=emit`.
+
+**Ограничения (важно):**
+
+- Атрибуция чтений эвристическая: путь ищется в `input.filePath/command/path`
+  последующих tool-частей; `--expand` матчится по id.
+- Метрики и история сессий покрывают не идеально один и тот же набор вызовов;
+  `realized` — верхняя оценка.
+- Чтение `.view`/`.errors` не отменяет экономию, но и не добавляет её.
+- Один и тот же `id` (`a`, `tests`) переиспользуется; поэтому чтение
+  ограничено «до следующего multi-вызова».
+- Цифры слегка дрейфуют: сам прогон вызывает `multi-exec` и дописывает метрики.
+
+**Проверка:**
+
+```bash
+python3 -m py_compile benchmark/multicli_usage_report.py
+python3 benchmark/multicli_usage_report.py --quiet
+head -n 1 benchmark/multicli-usage-invocations.jsonl
+```
+
+### 4.4. Снимок 2026-12-09
+
+Прогон `python3 benchmark/multicli_usage_report.py` (проект `multicall`,
+окно 2026-12-08):
+
+| Метрика | Значение |
+|---------|---------:|
+| Вызовов multi-cli | 289 |
+| Со spill-файлами | 239 |
+| Без spill (inline/read) | 50 |
+| Полное чтение было | 127 |
+| **Без полного чтения** | **112 (46.9%)** |
+| Любое чтение (вкл. `.view`) | 162 |
+| Совсем без чтений | 77 (32.2%) |
+| `--expand` | 1 |
+| `tokens_baseline` | 256 211 |
+| `tokens_emitted` | 92 909 |
+| `net_saved` | 163 302 |
+| Сжатие | 63.7% |
+| **Оценка реальной экономии** | **76 526 токенов** |
+
+Топ плагинов по `tokens_saved`: `test/pytest-module` (16 220), `generic`
+(6 614), `read` (1 648); основная экономия — на тестах и больших чтениях.
+
+## 5. Файловые логи backend (`kilo serve`)
+
+Каталог: `~/.local/share/kilo/log/`. Это вспомогательный слой: команды и
+факты чтения здесь есть, вывода и reasoning — нет.
+
+### 5.1. `opencode.log` — глобальный поток (logfmt)
+
+Имя историческое (Kilo вырос из opencode). Формат:
+
+```text
+timestamp=2026-12-08T21:04:19.384Z level=INFO run=abb20ce6 message=stream providerID=plusvibeapi modelID=deepseek-v4.1-flash-1017 session.id=ses_... small=false agent=code mode=primary
+timestamp=2026-12-08T21:04:20.171Z level=INFO run=ae673418 message=evaluated permission=bash pattern="grep -n ..." action.permission=bash action.pattern=* action.action=ask action.source=global
+timestamp=2026-12-08T21:04:20.171Z level=INFO run=ae673418 message=asking id=per_... permission=bash patterns="[...]"
+```
+
+Ключевые поля:
+
+| Поле | Значение |
+|------|----------|
+| `timestamp` | ISO-8601 UTC, миллисекунды |
+| `level` | `DEBUG` / `INFO` / `WARN` / `ERROR` |
+| `run` | короткий id процесса/цикла; связывает строки одного запуска |
+| `message` | тип события: `loop`, `process`, `stream`, `evaluated`, `asking`, `mcp stderr`, … |
+| `session.id` | id сессии `ses_*` — главный ключ корреляции |
+| `agent`, `mode` | `code`/`plan-worker`/`explore`/… и `primary`/`subagent` |
+| `providerID`, `modelID` | модель, выбранная для запроса |
+| `llm.runtime` | `ai-sdk` и т.п. |
+| `key` | имя MCP-сервера для `mcp stderr` |
+| `output` | stderr MCP-сервера (в кавычках) |
+
+Типовые сообщения:
+
+- `loop session.id=… step=N` — начало шага агентного цикла;
+- `process … messageID=…` — обработка сообщения;
+- `stream … small=false agent=code` — вызов LLM;
+- `llm runtime selected` — какой runtime/провайдер реально выбран;
+- `evaluated permission=…` / `asking id=per_…` — проверка и запрос разрешения;
+- `mcp stderr key=<server>` — stderr MCP-сервера;
+- `server unavailable key=<server>` — MCP не поднялся;
+- `failed to getPrompt` — ошибка MCP-промпта;
+- `exiting loop` / `disposing instance` — завершение.
+
+### 5.2. `<timestamp>.log` — лог конкретного процесса
+
+Имя — время старта процесса (`2026-12-08T160509.log`). Формат:
+
+```text
+INFO  2026-12-08T16:05:10 +1538ms service=default version=7.8.40 command=serve process_role=main run_id=2c947285-... opencode
+INFO  2026-12-08T16:05:12 +1546ms service=parent-watchdog parent=95151 ppid=95151 intervalMs=1000 watching parent process
+WARN  2026-12-08T16:06:08 +6144ms service=kilo-sessions error=Error: attachRemoteSession: no remote connection attached-state heartbeat failed
+INFO  2026-12-08T16:45:36 +15305ms service=kilo-sessions sessionId=ses_... session bootstrap skipped: no client
+```
+
+Поля: `LEVEL`, абсолютное время, `+Nms` от предыдущей строки, `service=…`,
+дальше произвольные `key=value`. Полезные `service`:
+
+| `service` | Что смотреть |
+|-----------|--------------|
+| `default` | старт: версия, команда, `run_id`, роль процесса |
+| `parent-watchdog` | слежение за родительским процессом (VS Code) |
+| `bus` | `session.turn.open/close` — границы хода агента |
+| `marketplace` | загрузка каталогов agents/mcps/skills/plugins, HTTP-статусы |
+| `model-cache` | обновление списка моделей провайдеров |
+| `kilo-gateway` | баланс/авторизация gateway |
+| `kilo-sessions` | bootstrap/heartbeat сессий |
+| `mcp` | запуск и stderr MCP-серверов |
+
+### 5.3. Как читать файловые логи
+
+```bash
+LOG=~/.local/share/kilo/log
+
+# самый свежий процессный лог (20*.log, не opencode.log)
+NEW=$(ls -t "$LOG"/20*.log | head -1); echo "$NEW"
+
+# ошибки и предупреждения
+rg -n '^(WARN|ERROR)' "$NEW"
+rg -n 'level=(WARN|ERROR)' "$LOG/opencode.log"
+
+# всё по одной сессии
+rg -n 'ses_<id>' "$LOG"/*.log
+
+# MCP-проблемы
+rg -n 'mcp stderr|server unavailable|failed to getPrompt' "$LOG/opencode.log"
+
+# HTTP/каталоги/модели
+rg -n 'service=marketplace|service=model-cache|service=kilo-gateway' "$NEW"
+```
+
+Порядок разбора: `_meta`/уровень → `stderr.tail` (если есть) → строка `ERROR`
+→ контекст ±20 строк → `session.id` → соответствующая сессия в `kilo.db`.
+
+### 5.4. Что видно в файловых логах (снимок)
 
 Срез по `opencode.log` (~45 МБ): `INFO` 229 974, `WARN` 2 972, `ERROR` 1 126.
 Самые частые WARN/ERROR:
@@ -607,29 +705,176 @@ service=model-cache providerID=kilo error={"kind":"schema"} model fetch error
 (старт/реконнект/закрытое окно); обычно не дефект. `model fetch error` —
 провайдер `kilo` вернул неожиданную схему каталога моделей; работает кеш.
 
-Логи расширения на этом снимке почти чистые: в основном `worktree health:
-orphans=0` и `Local stats: unchanged`.
+## 6. Логи расширения (Kilo Code в VS Code)
 
-## 9. Шпаргалка
+### Путь
+
+Для Remote Server (текущий случай):
+
+```text
+~/.vscode-server/data/logs/<YYYYMMDDTHHMMSS>/exthost<N>/output_logging_<YYYYMMDDTHHMMSS>/
+```
+
+Внутри три канала Kilo:
+
+```text
+1-Kilo Agent Manager.log
+2-Kilo Diff Panel.log
+3-Kilo Diff Virtual.log
+```
+
+Для локального VS Code:
+
+| ОС | База |
+|----|------|
+| Linux | `~/.config/Code/logs/` |
+| macOS | `~/Library/Application Support/Code/logs/` |
+| Windows | `%APPDATA%\Code\logs\` |
+| Remote / Codespaces | `~/.vscode-server/data/logs/` |
+
+`<session>` — время старта окна VS Code, `exthost<N>` — номер extension host,
+`output_logging_<ts>` — момент перезапуска extension host. Один и тот же
+инцидент может лежать в нескольких `exthost*`: смотри последний по mtime.
 
 ```bash
-# расширение
+# самый свежий каталог логов и его Kilo-каналы
+LS=$(ls -td ~/.vscode-server/data/logs/* | head -1)
+find "$LS" -name '1-Kilo Agent Manager.log' -printf '%T@\t%p\n' | sort -rn | head
+```
+
+### Формат строк
+
+Обычный текст, время ISO-8601 UTC (суффикс `Z`), префикс модуля в `[...]`:
+
+```text
+[StateManager] Loaded state: 1 worktrees, 1 sessions
+2026-12-07T09:46:38.167Z worktree health: absent-restorable=1 orphans=0 pruned
+[WorktreeManager] worktree pool: removing unused slot .../worktree-pool/sf-.../booming-rock
+2026-12-07T09:46:39.699Z Local stats: emitting files=48 +3366 -444 ↑23 ↓0
+```
+
+Что искать:
+
+| Маркер | О чём говорит |
+|--------|----------------|
+| `worktree health:` | состояние worktree-пула: `orphans`, `absent-restorable`, `pruned` |
+| `[WorktreeManager]` | создание/удаление/переиспользование worktree |
+| `Local stats:` | статистика локальной сессии `files +added -deleted ↑ahead ↓behind` |
+| `[StateManager] Loaded state:` | сколько worktree/сессий восстановлено при старте |
+| `error`, `failed`, `timeout` | сбои самого расширения |
+
+```bash
+LOG=$(find "$LS" -name '1-Kilo Agent Manager.log' | head -1)
+rg -n 'worktree health|WorktreeManager|error|failed|timeout' "$LOG"
+```
+
+`2-Kilo Diff Panel.log` и `3-Kilo Diff Virtual.log` — диагностика webview
+diff-панелей. В норме они пустые (0 байт); непустые — признак проблемы.
+
+Каналы также видны в UI: **Output → Kilo Agent Manager / Kilo Diff Panel /
+Kilo Diff Virtual**.
+
+## 7. Сквозные сценарии
+
+### «Почему последний ход сломался?»
+
+1. Открой сессию в `kilo.db` (рецепт «Восстановить переписку») и посмотри
+   последние `tool`-части со `status=error`.
+2. Проверь `state.error` и связанный `tool-output/`.
+3. Если ошибка MCP — в файловом логе:
+   `rg 'mcp stderr|server unavailable' opencode.log`.
+4. Если ошибка провайдера — `rg 'level=ERROR' opencode.log` и `session.model`.
+
+### «Куда делись токены?»
+
+- По сессии: `session.tokens_input/output/reasoning/cache_*`, `session.cost`.
+- По шагам: `part.type='step-finish'` → `tokens`, `cost`, `time.elapsed`.
+- По модели: `session.model` (JSON `{id, providerID, variant}`).
+
+### «Кто кого породил?»
+
+`session.parent_id` + рекурсивный запрос из §2. Дополнительно в файловых
+логах: `agent=... mode=primary|subagent` в строках `message=stream`.
+
+### «Что показывал permission prompt?»
+
+В файловых логах:
+
+```bash
+rg -n 'message=evaluated permission|message=asking' ~/.local/share/kilo/log/opencode.log
+```
+
+`evaluated` — проверка правила (`action=allow|ask|deny`, `source=global|...`),
+`asking id=per_*` — реальный запрос пользователю. Таблица `permission` в БД
+на проверке пустая, поэтому источник — файловый лог.
+
+### «Совпадают ли время лога и БД?»
+
+Файловые логи — ISO-8601 UTC. БД — epoch **мс** UTC. Пересчёт:
+
+```python
+import datetime
+datetime.datetime.fromtimestamp(1796764012352 / 1000, datetime.UTC)
+# 2026-12-08 21:06:52.352000+00:00
+```
+
+## 8. Ротация, размеры, ретеншн
+
+- `opencode.log` — append-only, на проверке ~45 МБ, без ротации. Чистить
+  вручную только при остановленном Kilo.
+- `<timestamp>.log` — по файлу на процесс, от единиц КБ до ~50 КБ.
+- Логи расширения — до ~440 КБ на канал, живут в каталогах сессий VS Code.
+- `retention/state.json` — последняя чистка сессий (на проверке: `scanned=826`,
+  `deleted=0`). Политика мягкая, старые сессии не удаляются агрессивно.
+- `kilo.db` растёт быстро (event-журнал). Не запускай `VACUUM` при работающем
+  Kilo и не удаляй `-wal`/`-shm` — потеряешь незакоммиченные данные.
+
+## 9. Безопасность
+
+В истории сессий и артефактах есть секреты:
+
+- `~/.local/share/kilo/auth.json` (права `600`) — токены провайдеров;
+- таблица `credential` — учётные данные интеграций;
+- `tool-output/` и `part.data` могут содержать `.env`, токены, приватные URL;
+- сгенерированные `benchmark/multicli-usage-*` содержат фрагменты вывода и
+  reasoning;
+- `opencode.log` может содержать тела MCP-stderr.
+
+При передаче наружу вырезай секреты:
+
+```bash
+rg -v 'api[_-]?key|token|password|secret|Authorization' <file>
+```
+
+Не публикуй `kilo.db` целиком: это полная история переписки и команд.
+
+## 10. Шпаргалка
+
+```bash
+# история сессий: последние сессии проекта
+python3 - <<'PY'
+import sqlite3
+con = sqlite3.connect("file:/home/newuser/.local/share/kilo/kilo.db?mode=ro", uri=True)
+for r in con.execute(
+    "select id, agent, substr(title,1,50), datetime(time_updated/1000,'unixepoch','localtime') "
+    "from session order by time_updated desc limit 10"
+):
+    print(r)
+PY
+
+# анализ вызовов multi-cli
+python3 benchmark/multicli_usage_report.py
+
+# файловые логи: расширение
 LS=$(ls -td ~/.vscode-server/data/logs/* | head -1)
 rg -n 'error|failed|worktree health' "$LS"/exthost*/output_logging_*/1-Kilo\ Agent\ Manager.log
 
-# backend
+# файловые логи: backend
 LOG=~/.local/share/kilo/log
 NEW=$(ls -t "$LOG"/20*.log | head -1)   # 20*.log — процессные, opencode.log — глобальный
 rg -n '^(WARN|ERROR)' "$NEW"
 rg -n 'level=(WARN|ERROR)' "$LOG/opencode.log"
 rg -n 'ses_<id>' "$LOG"/*.log
-
-# БД
-python3 - <<'PY'
-import sqlite3
-con = sqlite3.connect("file:/home/newuser/.local/share/kilo/kilo.db?mode=ro", uri=True)
-print(con.execute("select count(*) from session").fetchone())
-PY
 ```
 
 Поля-ключи для корреляции: `session.id` / `session_id` (`ses_*`),

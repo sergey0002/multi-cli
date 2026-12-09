@@ -6,7 +6,7 @@ preview_head: 120
 preview_tail: 30
 line_ops:
   truncate_line_at: 240
-hint: "дерево: multi-search --tree или tree; размеры: ls -la"
+hint: "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен."
 
 tests:
   - name: retains important output
