@@ -329,6 +329,15 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
     if cls is None:
         return None
 
+    # streams: какой поток анализирует плагин (§2.6)
+    streams = getattr(cls, "streams", "stdout")
+    if streams == "stderr":
+        doc.text = doc.stderr_text
+        doc.raw_text = doc.stderr_text
+    elif streams == "both" and doc.stderr_text:
+        doc.text = (doc.text + "\n" if doc.text else "") + doc.stderr_text
+    doc.streams = streams
+
     limit = int(pcfg.get("max_input_bytes", DEFAULT_MAX_INPUT_BYTES) or 0)
     if limit and len(doc.raw_text.encode("utf-8", errors="replace")) > limit:
         applied.append("skipped_plugin_input")
@@ -342,6 +351,14 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
         return None
     if not isinstance(out, OutputDoc):
         return None
+
+    # handles_failure: error-digest обязан сохранить строки, меняющие решение (6.25)
+    if getattr(cls, "handles_failure", False) and out.status in ("error", "timeout"):
+        from . import _critical
+        recovered = _critical.recovery_append(out.text, out.raw_text)
+        if recovered != out.text:
+            out.text = recovered
+            applied.append("failure_retention")
 
     name = getattr(cls, "name", None) or cls.__name__
     out.provenance["plugin"] = name
