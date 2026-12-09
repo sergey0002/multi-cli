@@ -7,7 +7,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
   [--mode sequential|parallel] [--timeout SEC]
   [--require "ID=ID[,ID]"]... [--stop-on-error]
   [--expect "ID=text"]... [--expect-re "ID=regex"]...
-  [--raw] [--lossless] [--detail meta|preview|full] [--gain]
+  [--raw] [--lossless] [--detail meta|preview|full] [--gain] [--row compact|full]
   [--expand ID [--view] [--bytes|--text] [--group N]]
   [--filter "|word|word"] [--since DATE] [--until DATE] [--attr key=value]...
   [--symbols FILE]
@@ -20,15 +20,16 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--input FILE` | str | JSON-массив элементов батча |
 | `--cmd "id=X :: command"` | str, повторяемый | команда Bash (каждый `--cmd` — отдельный процесс `bash -c`) |
 | `--read "id=X :: path [+offset] [limit] [signatures]"` | str, повторяемый | срез файла; `offset` с 1, по умолчанию `+1 100` |
-| `--mode` | `sequential` \| `parallel` | режим выполнения |
+| `--mode` | `sequential` \| `parallel` | режим выполнения. При parallel возвращаемый порядок исходный и `ms` остаётся длительностью каждой позиции |
 | `--timeout SEC` | int (конфиг `timeout`, 60) | таймаут на **каждую** команду, включая цепочку `&&`; `0` отключает лимит |
 | `--require "ID=DEP[,DEP]"` | str, повторяемый | запустить `ID` только если все `DEP` имеют `status=ok` |
 | `--stop-on-error` | flag | fail-fast: после первой не-`ok` позиции остальные получают `status=skipped` |
 | `--expect "ID=text"` | str, повторяемый | вывод позиции обязан содержать подстроку |
 | `--expect-re "ID=regex"` | str, повторяемый | вывод позиции обязан совпасть с regex (`re.search`) |
-| `--raw` | flag | обход движка: без rewrite и без view, только сырой spill; при `raw.plugins: true` пост-обработка плагинов остаётся |
+| `--raw` | flag | отключает rewrite и дедуп. Пост-обработка выключена по умолчанию, `raw.plugins: true` сохраняет её. Проекция ответа применяется отдельно |
 | `--lossless` | flag | отключить lossy-стадии (явный `--filter` всё равно действует) |
 | `--detail` | `meta` \| `preview` \| `full` | объём inline-вывода |
+| `--row` | `compact` (по умолчанию) \| `full` | компактная или полная строка метаданных. Переопределяет `MULTI_CLI_ROW` и `row.compact` |
 | `--gain` | flag | добавить `_meta.gain` (сэкономленные токены/деньги) |
 | `--expand ID` | str | standalone: вывести сохранённые байты по id |
 | `--view` | flag | с `--expand`: вывести view вместо сырого канала |
@@ -39,7 +40,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--attr key=value` | str, повторяемый | атрибуты плагина |
 | `--symbols FILE` | str | standalone: оглавление символов файла |
 
-Взаимные ограничения: `--bytes`/`--text` требуют `--expand` и несовместимы друг с другом; `--view` требует `--expand`; `--expand` и `--symbols` — standalone (нельзя сочетать с `--cmd/--read/--input`); `--detail` валидируется до запуска; `--require` и `--stop-on-error` несовместимы с `--mode parallel` (нужен порядок).
+`--expand` и `--symbols` вызываются отдельно от батча. `--bytes`/`--text` требуют `--expand`, взаимоисключают друг друга и не сочетаются с `--group`. `--view` требует `--expand` и не сочетается с `--group`. `--require` и `--stop-on-error` требуют sequential. `--expect` и `--expect-re` работают в обоих режимах.
 
 ## Элементы батча
 
@@ -52,8 +53,8 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 
 ## Режимы
 
-- `sequential` (по умолчанию) — любые команды, включая изменяющие файлы. Ошибка одной позиции не прерывает пачку; зависимые шаги объединяйте в один `--cmd` (`npm ci && npm test`) или используйте `--require`/`--stop-on-error`. Каждый `--cmd` — отдельный Bash-процесс: `cd`/`export` одной позиции не меняет окружение следующих.
-- `parallel` — реальная конкурентность через `ThreadPoolExecutor` (`parallel_workers`, по умолчанию 8); порядок результатов сохраняется. Разрешены только команды с префиксом из allowlist: `rg`, `grep`, `git log|diff|show|blame|status`, `php -l|-m|--version`, `ls`, `cat`, `head`, `tail`, `wc`, `file`, `stat`, `python3 .doc/jsondoc_scripts/jsondoc.py get|batch`; для `--read` проба — `cat`. Отклоняются составные shell-команды, shell-операторы, env-префиксы, интерактивные/streaming-команды и флаги `--output --ext-diff --textconv --pre --pre-glob`. Нарушение — отказ до запуска батча. **Это консервативный guard, а не песочница.**
+- `sequential` (по умолчанию) поддерживает разрешённые операции с изменениями. Ошибка одной позиции не прерывает пачку без `--require`/`--stop-on-error`. Разделяй известные зависимые шаги по `--cmd`, когда нужны независимые статусы и плагины. Каждый `--cmd` запускает отдельный Bash. `cd` и `export` не переносятся между позициями. Составные команды оставляй для случаев, где важны общий shell-контекст или поток данных.
+- `parallel` — конкурентный режим через `ThreadPoolExecutor` (`parallel_workers`, по умолчанию 8); порядок строк соответствует входу, `ms` в `_meta` агрегирует длительности задач и может превышать реальное время стены. Разрешены только команды с префиксом из allowlist: `rg`, `grep`, `git log|diff|show|blame|status`, `php -l|-m|--version`, `ls`, `cat`, `head`, `tail`, `wc`, `file`, `stat`, `python3 .doc/jsondoc_scripts/jsondoc.py get|batch`; для `--read` проба — `cat`. Отклоняются составные shell-команды, shell-операторы, env-префиксы, интерактивные/streaming-команды и флаги `--output --ext-diff --textconv --pre --pre-glob`. Нарушение — отказ до запуска батча. **Это консервативный guard, а не песочница.**
 
 ## Зависимости и критерии успеха
 
@@ -61,10 +62,8 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 
 ```bash
 multi-exec \
-  --cmd 'id=build :: npm run build' \
-  --cmd 'id=test :: npm test' --require 'test=build' \
-  --expect 'build=Build completed' \
-  --cmd 'id=deploy :: ./deploy.sh' --require 'deploy=build,test' \
+  --cmd 'id=build_a1 :: npm run build' \
+  --cmd 'id=test_a1 :: npm test' --require 'test_a1=build_a1' \
   --stop-on-error
 ```
 
@@ -90,7 +89,7 @@ multi-exec \
 
 ## Коды возврата
 
-`0` — все элементы `ok`; `1` — хотя бы один не `ok`, включая `skipped` (JSON всё равно полный); `2` — ошибка аргументов или батча. `--help`/`-h` печатает USAGE и возвращает `0`.
+`0` означает все элементы `ok`, `1` означает хотя бы один не `ok`, включая `skipped`, `2` означает ошибку аргументов или батча. При `_meta.truncated` часть строк может быть скрыта независимо от кода. `--help`/`-h` печатает USAGE и возвращает `0`.
 
 ## Известные ограничения exec
 

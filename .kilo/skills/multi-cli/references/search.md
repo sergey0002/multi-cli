@@ -20,7 +20,7 @@ multi-search [--root DIR] --pattern STR [--pattern STR ...] [POSITIONAL ...]
 | `--pattern STR` | str, повторяемый | regex; alternation `a\|b` и несколько `--pattern` объединяются по OR |
 | `--include GLOB` | str, повторяемый | включаемые файлы |
 | `--exclude GLOB` | str, повторяемый | исключаемые файлы/каталоги (приоритет над `--include`) |
-| `--results` | flag | искать по spill-файлам прошлых прогонов (`*.stdout *.stderr *.view *.errors`) |
+| `--results` | flag | искать по spill-файлам прошлых прогонов (`*.stdout *.stderr *.view *.errors *.groups`) |
 | `--max-per-file N` | int (5) | лимит совпадений на файл (flat) |
 | `--max-total N` | int (100) | общий лимит (flat) |
 | `--context N` | int (0) | строк контекста вокруг совпадения |

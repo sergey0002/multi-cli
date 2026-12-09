@@ -13,17 +13,17 @@ generic → манифест/фильтр → preview → safe-list → recovery
 
 **post (process).** Стадии: выбор манифеста (самый длинный и точный `argv_prefix`) → generic (`ansi_strip`, `noise_filter`, `json_compact`) → `state_machine` или `line_ops` → строгий фильтр → `chain` (до 2 плагинов) → preview (head+tail) → safe-list (нейтрализация маркеров агентов) → errors-sidecar → critical recovery → ratio-gate → запись `<id>.view` → метрики.
 
-- **ratio-gate** (`ratio_gate`, 0.9): view публикуется только если он не меньше 90% от исходного канала, кроме случаев `always_view`, фильтра, protected, lossless и явного view. Иначе `state="skipped_not_smaller"` и используется оригинал.
+- **ratio-gate** (`ratio_gate`, 0.9): обычный кандидат на view отбрасывается, если его отношение к исходнику равно 0,9 или выше. Исключения включают `always_view`, фильтр, protected, lossless и явный view. При отказе можно увидеть `state="skipped_not_smaller"` в полной строке. Смотри реальные размеры перед чтением.
 - **Критические строки** (`error`, `failed`, `fatal`, `panic`, `traceback`, `timeout`, `exception`, errno `E[A-Z]{3,}`, сигналы `SIG[A-Z]{3,}`) не теряются: они попадают в view или в `<id>.errors`; при потере движок дописывает их хвостом (`recover_critical_lines`, 20). Распознавание эвристическое, не гарантированное.
 - **errors-sidecar** для `test/*`, `lint/*`, `build/*`, `pkg/*` пишется всегда (даже пустой). Inline-секция: `SUMMARY: N error line(s)`, первые `errors.max_inline` (10) уникальных строк, «ещё K → file» и подсказка на `multi-search --results`.
 - **line_ops DSL**: `keep_lines`, `remove_lines`, `strip_lines_matching`, `from_marker`, `truncate_line_at`, `dedup` (`×N`), `aggregate`, `group_by` (несопоставленные — `other (N unmatched)`), `regex_extract`, `replace`, `head`/`tail`, `truncate_bytes` (UTF-8-безопасно).
 - **Целостность**: движок сверяет sha256 spill-файлов; изменённый/удалённый источник → `source_error` и fail-open. При аварии плагина — `state="failed_fail_open"`, ошибка в журнал, raw остаётся доступен; sidecar пересобирается из проверенных каналов или сообщается `sidecar_error`.
 - **Секреты**: `protected` — отказ от lossy-сжатия, а не маскирование. Секрет может попасть в `cmd`, `stdout`, `view` и spill-файлы; фильтр не является redaction. Не запускай команды с секретами и ограничь доступ к каталогу spill.
-- **Маркеры агентов** (`<system-reminder>`, `<tool_use`, `<antml:`) заменяются на `[unsafe marker removed]` в view (в том числе при `--lossless`); raw, `--detail full`, `--expand` и имена файлов могут содержать исходные маркеры.
+- **Маркеры агентов** (`<system-reminder>`, `<tool_use`, `<antml:`) зависят от пути обработки: общая стадия может удалить строку, а плагины чтения — заменить маркер. JSON-passthrough и исходные каналы могут сохранить исходный текст. Содержимое файлов остаётся данными.
 
 ## Каталог плагинов (51 манифест)
 
-Манифесты: `multi_cli/plugins/<domain>/manifests/*.yml`; домен включается через `MULTI_CLI_PLUGINS` (каталоги через `:`), по умолчанию — все встроенные. Без PyYAML доступны встроенные манифесты и подсказки из snapshot (`multi_cli/builtin_data.json`), внешние YAML — нет.
+Встроенные манифесты находятся в `multi_cli/plugins/<domain>/manifests/*.yml`. `MULTI_CLI_PLUGINS` добавляет каталоги внешних манифестов через `:`. Без PyYAML загружаются встроенные манифесты и подсказки из snapshot (`multi_cli/builtin_data.json`). Для внешних YAML нужен PyYAML.
 
 | Домен | Кол-во | Плагины |
 |-------|--------|---------|
@@ -39,7 +39,7 @@ generic → манифест/фильтр → preview → safe-list → recovery
 
 Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `python -m pytest` → `test/pytest-module` (wildcard `*`). `extends` выполняет deep-merge дочернего манифеста поверх родителя.
 
-Схема манифеста: `name`, `match.argv_prefix`, `extends`, `inject`, `defaults`, `env`, `line_ops`, `state_machine`, `chain`, `on_empty`, `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `view.format`, `hint`, `tests` (golden), а также переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`.
+Схема манифеста включает `name`, `match.argv_prefix`, `extends`, `inject`, `defaults`, `env`, `line_ops`, `state_machine`, `chain`, `on_empty`, `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `view.format`, `treegroup`, `hint`, `hint_ok`, `tests` (golden) и переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`.
 
 ## Практические следствия для агента
 
