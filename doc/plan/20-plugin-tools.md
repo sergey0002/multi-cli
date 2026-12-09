@@ -428,22 +428,26 @@ children:
 а частые специализации получают собственного ребёнка.
 
 **Начальный ассортимент** (числа — из бенчмарка и research/06; уточняются прогоном
-`scripts/kilo_history_stats.py` на реальной базе):
+`scripts/kilo_history_stats.py` на реальной базе). В колонке «Манифесты» — какие
+из текущих 51 покрывает строка; «новый» — кандидат из research/06.
 
-| Семейство | `argv_prefix` | Атрибутные наборы (дети) | Плагин / `caption` | Приоритет |
-|---|---|---|---|---|
-| pytest / unittest | `[pytest]`, `[python, -m, pytest]`, `[python, -m, unittest]` | `-q`; `--attr mode=ci`; `--attr mode=local` | `test/pytest`: «тесты: total/passed/failed/skipped + первые строки ошибок» | 1 |
-| jest / vitest / npm test | `[npx, jest]`, `[npx, vitest]`, `[npm, test]` | `--watch`; `--coverage` | `test/jest`: «тесты: упавшие + summary» | 2 |
-| git status / diff / log / show | `[git, status]`, `[git, diff]`, `[git, log]`, `[git, show]` | `--short`; `--oneline`; `--stat` | `git/*`: «git: изменённые файлы / коммиты / hunk-выжимка» | 3 |
-| ruff / clippy / eslint / tsc / mypy | `[ruff]`, `[cargo, clippy]`, `[eslint]`, `[tsc]`, `[mypy]` | `--fix`; `--format` | `lint/*`: «линт: файл:строка + правило, группировка по типу» | 4 |
-| cargo / go / make | `[cargo, build]`, `[go, build]`, `[make]` | `--release`; `-j` | `build/*`: «сборка: ошибки компиляции + итог» | 5 |
-| npm install / pip / uv | `[npm, install]`, `[pip, install]`, `[uv, sync]` | `--frozen`; `-q` | `pkg/*`: «установка: добавлено/изменено, итог» | 6 |
-| docker ps / logs | `[docker, ps]`, `[docker, logs]` | `--format`; `-f` | `docker/*`: «docker: состояние контейнеров / хвост лога» | 7 |
-| gh pr / run | `[gh, pr]`, `[gh, run]` | `--json`; `--list` | `gh/*`: «gh: список PR/прогонов + статус» | 8 |
-| чтение (cat/head/tail/sed/nl) | `[cat]`, `[head]`, `[tail]`, `[sed]`, `[nl]` | `-n`; диапазоны | `read/*`: «файл: нужный диапазон, счётчики» | 9 |
-| поиск (grep/rg/find/ls/tree) | `[grep]`, `[rg]`, `[find]`, `[ls]`, `[tree]` | `-n`; `-l`; `--json` | `search/*`: «поиск: файлы/строки, группировка» | 10 |
-| curl / HTTP | `[curl]` | `-s`; `-I`; `-w` | `build/curl`: «HTTP: статус, размер, ошибки» | 11 |
-| shell-error (контентный) | без префикса — по `status: error` | — | `generic/shell-error`: «команда не найдена / доступ / синтаксис» | обязательный |
+| Семейство | `argv_prefix` | Манифесты (51) | Атрибутные наборы (дети) | Плагин / `caption` | Приоритет |
+|---|---|---|---|---|---|
+| pytest / unittest | `[pytest]`, `[python, -m, pytest]`, `[python, -m, unittest]` | `test/pytest`, `test/pytest-module` | `-q`; `--attr mode=ci`; `--attr mode=local` | `test/pytest`: «тесты: total/passed/failed/skipped + первые строки ошибок» | 1 |
+| jest / vitest / npm test | `[npx, jest]`, `[npx, vitest]`, `[npm, test]` | `test/jest`, `test/jest-npx` (+ новый vitest/npm-test) | `--watch`; `--coverage` | `test/jest`: «тесты: упавшие + summary» | 2 |
+| прочие тест-раннеры | `[go, test]`, `[cargo, test]` | `test/go-test`, `test/cargo-test` | `--json`; `--nocapture` | `test/*`: «тесты: итог + упавшие» | 3 |
+| git status/diff/log/show | `[git, status]`, `[git, diff]`, `[git, log]`, `[git, show]` | `git/status`, `git/diff`, `git/log`, `git/show` | `--short`; `--oneline`; `--stat` | `git/*`: «git: изменённые файлы / коммиты / hunk-выжимка» | 4 |
+| git (остальное) | `[git, add\|commit\|push\|branch\|remote\|stash\|blame]` | `git/_parent`, `git/add`, `git/blame`, `git/branch`, `git/commit`, `git/push`, `git/remote`, `git/stash` | `--short`; `--oneline` | `git/*`: «git: результат операции + список ссылок» | 5 |
+| ruff / clippy / eslint / tsc / mypy / prettier | `[ruff]`, `[cargo, clippy]`, `[eslint]`, `[tsc]`, `[mypy]`, `[prettier]` | `lint/ruff`, `lint/clippy`, `lint/eslint`, `lint/tsc`, `lint/mypy`, `lint/prettier` | `--fix`; `--format` | `lint/*`: «линт: файл:строка + правило, группировка по типу» | 6 |
+| cargo / make / go build | `[cargo, build]`, `[cargo]`, `[make]`, `[go, build]` | `build_ops/cargo`, `build_ops/cargo-build` (+ новый make/go-build) | `--release`; `-j` | `build/*`: «сборка: ошибки компиляции + итог» | 7 |
+| npm install / pip / uv | `[npm, install]`, `[npm, i]`, `[pip, install]`, `[uv, sync]` | `build_ops/npm-install`, `build_ops/npm-i`, `pkg/pip-install`, `pkg/pip3-install` (+ новый uv) | `--frozen`; `-q` | `pkg/*`: «установка: добавлено/изменено, итог» | 8 |
+| npm run / npm ls | `[npm, run]`, `[npm, ls]` | `build_ops/npm-run`, `pkg/npm-ls` | `--json`; `--depth` | `pkg/*`: «скрипт: итог + ошибки» | 9 |
+| docker ps / logs / build / kubectl | `[docker, ps]`, `[docker, logs]`, `[docker, build]`, `[kubectl]` | `docker/ps`, `docker/logs`, `docker/kubectl`, `build_ops/docker-build` | `--format`; `-f` | `docker/*`: «docker: состояние контейнеров / хвост лога» | 10 |
+| gh pr / run / api | `[gh, pr]`, `[gh, run]`, `[gh, api]` | `gh/pr`, `gh/run`, `gh/run-view`, `gh/api` | `--json`; `--list` | `gh/*`: «gh: список PR/прогонов + статус» | 11 |
+| чтение (cat/head/tail/sed/nl) | `[cat]`, `[head]`, `[tail]`, `[sed]`, `[nl]` | `read/cat`, `read/head`, `read/tail`, `read/sed`, `read/nl` | `-n`; диапазоны | `read/*`: «файл: нужный диапазон, счётчики» | 12 |
+| поиск (grep/rg/find/ls/tree) | `[grep]`, `[rg]`, `[find]`, `[ls]`, `[tree]` | `search/grep`, `search/rg`, `search/find`, `search/ls`, `search/tree` | `-n`; `-l`; `--json` | `search/*`: «поиск: файлы/строки, группировка» | 13 |
+| curl / HTTP | `[curl]` | `build_ops/curl` | `-s`; `-I`; `-w` | `build/curl`: «HTTP: статус, размер, ошибки» | 14 |
+| shell-error (контентный) | без префикса — по `status: error` | — (новый) | — | `generic/shell-error`: «команда не найдена / доступ / синтаксис» | обязательный |
 
 Числа приоритета — не константа: после прогона скрипта на `kilo.db` таблица
 пересобирается по `priority` (п. 5), а семейства ниже порога уходят в generic.
