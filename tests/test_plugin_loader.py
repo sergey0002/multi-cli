@@ -35,7 +35,7 @@ def _clean():
 def test_load_project_dropin(tmp_path):
     _write_plugin(tmp_path / ".multi-cli" / "plugins", "demo")
     report = _loader.load_plugins(force=True)
-    assert report["loaded"] == {"dropin/hello": "project"}
+    assert report["loaded"].get("dropin/hello") == "project"
     assert report["errors"] == []
     assert _pyplugin.match(("hello", "x")) is not None
 

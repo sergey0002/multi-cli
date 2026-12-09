@@ -1,0 +1,20 @@
+{
+  "manifest": "test/jest",
+  "argv": [
+    "jest"
+  ],
+  "cases": [
+    {
+      "name": "failure retains expectation",
+      "input": "PASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\n",
+      "view": "FAIL order.test.js\n  Expected: 42\n  Received: 41\n",
+      "has_view": true,
+      "applied": [
+        "state_machine",
+        "errors_section_skipped"
+      ],
+      "state": "applied",
+      "hint": "паттерн: jest -t <name>; watch: jest --watch"
+    }
+  ]
+}

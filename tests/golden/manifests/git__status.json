@@ -1,0 +1,20 @@
+{
+  "manifest": "git/status",
+  "argv": [
+    "git",
+    "status"
+  ],
+  "cases": [
+    {
+      "name": "groups by xy",
+      "input": "## main\n M a.py\n M b.py\n?? c.py\n",
+      "view": "## (1)\n## main\n M (2)\n M a.py\n M b.py\n?? (1)\n?? c.py",
+      "has_view": true,
+      "applied": [
+        "line_ops"
+      ],
+      "state": "applied",
+      "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>"
+    }
+  ]
+}

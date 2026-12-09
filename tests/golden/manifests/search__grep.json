@@ -1,0 +1,19 @@
+{
+  "manifest": "search/grep",
+  "argv": [
+    "grep"
+  ],
+  "cases": [
+    {
+      "name": "groups by file",
+      "input": "a.py:1:x\na.py:2:y\nb.py:1:z\n",
+      "view": "a.py:1:x\na.py:2:y\nb.py:1:z\n",
+      "has_view": true,
+      "applied": [
+        "search_group_ambiguous"
+      ],
+      "state": "applied",
+      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N"
+    }
+  ]
+}

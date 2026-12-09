@@ -1,0 +1,19 @@
+{
+  "manifest": "build/curl",
+  "argv": [
+    "curl"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "{\n  \"ok\": true\n}\n",
+      "view": "{\"ok\":true}",
+      "has_view": true,
+      "applied": [
+        "json_compact"
+      ],
+      "state": "applied",
+      "hint": "HTTP-статус: curl -w '%{http_code}'; полный вывод: stdout.path"
+    }
+  ]
+}

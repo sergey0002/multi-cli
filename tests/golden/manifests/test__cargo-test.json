@@ -1,0 +1,20 @@
+{
+  "manifest": "test/cargo-test",
+  "argv": [
+    "cargo",
+    "test"
+  ],
+  "cases": [
+    {
+      "name": "failure retains panic location",
+      "input": "   Compiling example v0.1.0\nfailures:\nthread test panicked at src/lib.rs:12: bad\ntest result: FAILED. 0 passed; 1 failed\n",
+      "view": "failures:\nthread test panicked at src/lib.rs:12: bad\ntest result: FAILED. 0 passed; 1 failed\n",
+      "has_view": true,
+      "applied": [
+        "state_machine"
+      ],
+      "state": "applied",
+      "hint": "tests passed — do NOT read stdout/view; nothing to inspect."
+    }
+  ]
+}

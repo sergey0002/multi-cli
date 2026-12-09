@@ -1,0 +1,19 @@
+{
+  "manifest": "lint/ruff",
+  "argv": [
+    "ruff"
+  ],
+  "cases": [
+    {
+      "name": "groups by file",
+      "input": "a.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\n",
+      "view": "a.py (2)\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py (1)\nb.py:1:1: F401 unused",
+      "has_view": true,
+      "applied": [
+        "line_ops"
+      ],
+      "state": "applied",
+      "hint": "lint clean — do NOT read stdout/view."
+    }
+  ]
+}

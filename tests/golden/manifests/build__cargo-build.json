@@ -1,0 +1,18 @@
+{
+  "manifest": "build/cargo-build",
+  "argv": [
+    "cargo",
+    "build"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "",
+      "view": "",
+      "has_view": false,
+      "applied": [],
+      "state": "skipped_not_smaller",
+      "hint": "release: cargo build --release; зависимости: cargo tree"
+    }
+  ]
+}

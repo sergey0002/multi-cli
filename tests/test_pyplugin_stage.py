@@ -104,14 +104,22 @@ def test_build_doc_fields():
 
 def test_engine_stage_integration(tmp_path):
     spill = tmp_path / "out.txt"
-    spill.write_text("hello world\n", encoding="utf-8")
+    # Плагин обязан уменьшить вывод: иначе ratio-gate не публикует view.
+    spill.write_text("hello world\n" + "noise line\n" * 40, encoding="utf-8")
     row = {"id": "int1", "cmd": "mytool run", "status": "ok", "exit": 0,
            "stdout": {"path": str(spill)}, "attrs": {}}
-    _pyplugin.register(Upper)
+    class Shrink(Upper):
+        name = "test/shrink"
+        argv_prefix = ("mytool",)
+
+        def transform(self, doc):
+            return doc.replace("HELLO WORLD\n")
+
+    _pyplugin.register(Shrink)
     result = process(row, {})
-    assert "plugin:test/upper" in result["processing"]["applied"]
+    assert "plugin:test/shrink" in result["processing"]["applied"]
     view_text = open(result["view"]["path"], encoding="utf-8").read()
-    assert "HELLO WORLD" in view_text
+    assert view_text == "HELLO WORLD\n"
 
 
 def test_engine_stage_skipped_by_guard(tmp_path):

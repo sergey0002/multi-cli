@@ -1,0 +1,19 @@
+{
+  "manifest": "lint/mypy",
+  "argv": [
+    "mypy"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "src/order.py:4: error: incompatible return value [return-value]\n",
+      "view": "src/order.py (1)\nsrc/order.py:4: error: incompatible return value [return-value]",
+      "has_view": true,
+      "applied": [
+        "line_ops"
+      ],
+      "state": "applied",
+      "hint": "type check clean — do NOT read stdout/view."
+    }
+  ]
+}

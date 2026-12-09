@@ -1,0 +1,18 @@
+{
+  "manifest": "gh/pr",
+  "argv": [
+    "gh",
+    "pr"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "42\\tFix order\\tOPEN\n43\\tAdd test\\tOPEN\n",
+      "view": "42\\tFix order\\tOPEN\n43\\tAdd test\\tOPEN\n",
+      "has_view": true,
+      "applied": [],
+      "state": "applied",
+      "hint": "создать: gh pr create; проверки: gh pr checks"
+    }
+  ]
+}

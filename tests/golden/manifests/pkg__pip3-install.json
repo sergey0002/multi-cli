@@ -1,0 +1,18 @@
+{
+  "manifest": "pkg/pip3-install",
+  "argv": [
+    "pip3",
+    "install"
+  ],
+  "cases": [
+    {
+      "name": "keeps installed line",
+      "input": "Collecting x\nSuccessfully installed x-1.0\n",
+      "view": "Collecting x\nSuccessfully installed x-1.0\n",
+      "has_view": true,
+      "applied": [],
+      "state": "applied",
+      "hint": "версия: pip show <pkg>; lock: pip freeze"
+    }
+  ]
+}

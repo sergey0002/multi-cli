@@ -38,7 +38,11 @@ def _plugin_classes(module: Any) -> list[type]:
     from ._pyplugin import Plugin
     out = []
     for value in vars(module).values():
-        if isinstance(value, type) and issubclass(value, Plugin) and value is not Plugin:
+        if (isinstance(value, type) and issubclass(value, Plugin)
+                and value is not Plugin
+                # только классы, определённые в этом модуле (не импортированные
+                # базовые классы вроде GitPlugin)
+                and value.__module__ == module.__name__):
             out.append(value)
     return out
 

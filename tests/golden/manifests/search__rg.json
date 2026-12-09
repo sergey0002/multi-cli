@@ -1,0 +1,19 @@
+{
+  "manifest": "search/rg",
+  "argv": [
+    "rg"
+  ],
+  "cases": [
+    {
+      "name": "groups by file",
+      "input": "src/main.py:10:run()\nsrc/util.py:3:help()\n",
+      "view": "src/main.py:10:run()\nsrc/util.py:3:help()\n",
+      "has_view": true,
+      "applied": [
+        "search_group_ambiguous"
+      ],
+      "state": "applied",
+      "hint": "narrow: -w, --type, -g '!*test*'; дерево с реранком: multi-search PATTERN"
+    }
+  ]
+}

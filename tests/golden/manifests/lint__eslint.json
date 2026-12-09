@@ -1,0 +1,19 @@
+{
+  "manifest": "lint/eslint",
+  "argv": [
+    "eslint"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "src/order.js:4:2: error Unexpected var [no-var]\n",
+      "view": "src/order.js (1)\nsrc/order.js:4:2: error Unexpected var [no-var]",
+      "has_view": true,
+      "applied": [
+        "line_ops"
+      ],
+      "state": "applied",
+      "hint": "lint clean — do NOT read stdout/view."
+    }
+  ]
+}

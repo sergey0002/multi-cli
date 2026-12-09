@@ -372,6 +372,111 @@ class OutputDoc:
         from ..tools.group import group_files
         return group_files(paths)
 
+    # --- строкные операции (универсальный API §2.3.1) ---------------------
+
+    def _edit_lines(self, fn, *, terminator: bool = True) -> "OutputDoc":
+        """Применить fn к списку строк, сохранив правило хвостового \n."""
+        text = self.text
+        lines = text.split("\n") if text else []
+        had = text.endswith("\n")
+        if had and lines and lines[-1] == "":
+            lines.pop()
+        lines = fn(lines)
+        out = "\n".join(lines)
+        if had and terminator and lines:
+            out += "\n"
+        return self.replace(out)
+
+    def keep_lines(self, *patterns: str) -> "OutputDoc":
+        """Оставить строки, совпадающие хотя бы с одним шаблоном."""
+        pats = [self._rx(p) for p in patterns]
+        return self._edit_lines(
+            lambda ls: [ln for ln in ls if any(p.search(ln) for p in pats)])
+
+    def remove_lines(self, *patterns: str) -> "OutputDoc":
+        """Удалить строки, совпадающие хотя бы с одним шаблоном."""
+        pats = [self._rx(p) for p in patterns]
+        return self._edit_lines(
+            lambda ls: [ln for ln in ls if not any(p.search(ln) for p in pats)])
+
+    def strip_lines(self, *patterns: str) -> "OutputDoc":
+        """Синоним ``remove_lines`` (семантика strip_lines_matching)."""
+        return self.remove_lines(*patterns)
+
+    def truncate_lines(self, limit: int) -> "OutputDoc":
+        """Обрезать длинные строки с маркером; ``limit <= 0`` — не резать."""
+        if limit <= 0:
+            return self
+        return self._edit_lines(
+            lambda ls: [ln if len(ln) <= limit else ln[:limit] + " …[cut]"
+                        for ln in ls])
+
+    def replace_lines(self, *rules: tuple[str, str]) -> "OutputDoc":
+        """Последовательные regex-замены в каждой строке."""
+        def apply(lines: list[str]) -> list[str]:
+            for pattern, repl in rules:
+                rx = self._rx(pattern)
+                lines = [rx.sub(repl, ln) for ln in lines]
+            return lines
+        return self._edit_lines(apply)
+
+    def head_tail(self, head: int, tail: int) -> "OutputDoc":
+        """Окно head+tail с маркером omits; терминатор не возвращается."""
+        def cut(lines: list[str]) -> list[str]:
+            if len(lines) > head + tail and (head or tail):
+                return (lines[:head]
+                        + [f"… [{len(lines) - head - tail} lines omitted]"]
+                        + (lines[-tail:] if tail else []))
+            return lines
+        return self._edit_lines(cut, terminator=False)
+
+    def dedup_lines(self) -> "OutputDoc":
+        """Схлопнуть повторы с маркером ``×N``."""
+        def dedup(lines: list[str]) -> list[str]:
+            seen: dict[str, int] = {}
+            order: list[str] = []
+            for ln in lines:
+                if ln not in seen:
+                    seen[ln] = 0
+                    order.append(ln)
+                seen[ln] += 1
+            return [f"{ln} ×{seen[ln]}" if seen[ln] > 1 else ln for ln in order]
+        return self._edit_lines(dedup)
+
+    def group_by_lines(self, key_pattern: str) -> "OutputDoc":
+        """Секции ``<key> (N)`` + строки группы; терминатор не возвращается."""
+        rx = self._rx(key_pattern)
+
+        def group(lines: list[str]) -> list[str]:
+            groups: dict[tuple[bool, str], list[str]] = {}
+            order: list[tuple[bool, str]] = []
+            for ln in lines:
+                m = rx.search(ln)
+                captured = (m.group(1) if m.re.groups else m.group(0)) if m else None
+                key = (captured is None, captured if captured is not None else "other")
+                if key not in groups:
+                    groups[key] = []
+                    order.append(key)
+                groups[key].append(ln)
+            out: list[str] = []
+            for key in order:
+                unmatched, label = key
+                suffix = " unmatched" if unmatched else ""
+                out.append(f"{label} ({len(groups[key])}{suffix})")
+                out.extend(groups[key])
+            return out
+        return self._edit_lines(group, terminator=False)
+
+    def aggregate_lines(self, **named: str) -> "OutputDoc":
+        """Заменить текст на ``name: count`` по шаблонам."""
+        def aggregate(lines: list[str]) -> list[str]:
+            out: list[str] = []
+            for name, pattern in named.items():
+                rx = self._rx(pattern)
+                out.append(f"{name}: {sum(1 for ln in lines if rx.search(ln))}")
+            return out
+        return self._edit_lines(aggregate, terminator=False)
+
     # --- решение и ответ (6.17–6.26) --------------------------------------
 
     def has(self, pattern: str) -> bool:

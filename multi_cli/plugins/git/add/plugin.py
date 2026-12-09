@@ -1,0 +1,10 @@
+"""git add — молчит при успехе (on_empty), ошибки остаются в stderr."""
+from multi_cli.plugins.git._base import GitPlugin
+
+
+class GitAdd(GitPlugin):
+    name = "git/add"
+    argv_prefix = ("git", "add")
+    truncate = 300
+    on_empty = "git add completed (no stdout)"
+    hint = "проверка: git status; откат: git restore --staged <path>"

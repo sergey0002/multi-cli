@@ -1,0 +1,21 @@
+{
+  "manifest": "git/show",
+  "argv": [
+    "git",
+    "show"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "commit abc123\n\n    fix total\n\n+return 42\n",
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "noise_filter",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "только имена файлов: git show --stat; конкретный файл: git show <rev>:<path>"
+    }
+  ]
+}

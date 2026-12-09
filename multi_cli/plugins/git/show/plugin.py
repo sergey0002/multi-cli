@@ -1,0 +1,13 @@
+"""git show — компактно: index-шум убран, окно 80+20."""
+from multi_cli.plugins.git._base import GitPlugin
+
+
+class GitShow(GitPlugin):
+    name = "git/show"
+    argv_prefix = ("git", "show")
+    hint = "только имена файлов: git show --stat; конкретный файл: git show <rev>:<path>"
+
+    def transform(self, doc):
+        doc = doc.remove_lines(r"^index [0-9a-f]{6,}\.")
+        doc = doc.strip_lines("^$")
+        return doc.head_tail(80, 20)

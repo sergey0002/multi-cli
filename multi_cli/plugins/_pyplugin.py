@@ -28,6 +28,12 @@ METADATA_TYPES: dict[str, tuple[type, ...]] = {
     "handles_failure": (bool,),
     "streams": (str,),
     "exclude_argv": (tuple, list),
+    "hint": (str,),
+    "hint_ok": (str,),
+    "always_view": (bool,),
+    "preview": (bool,),
+    "defaults": (dict,),
+    "env": (dict,),
     "tests": (tuple, list),
     "children": (tuple, list),
 }
@@ -363,5 +369,9 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
     name = getattr(cls, "name", None) or cls.__name__
     out.provenance["plugin"] = name
     out.provenance["answers"] = getattr(cls, "answers", None)
+    for key in ("always_view", "preview", "hint", "hint_ok", "on_empty"):
+        value = getattr(cls, key, None)
+        if value is not None:
+            out.provenance[key] = value
     applied.append(f"plugin:{name}")
     return _apply_children(cls, out, cfg, applied)

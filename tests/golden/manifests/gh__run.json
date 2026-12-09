@@ -1,0 +1,19 @@
+{
+  "manifest": "gh/run",
+  "argv": [
+    "gh",
+    "run",
+    "list"
+  ],
+  "cases": [
+    {
+      "name": "retains successful and failed runs",
+      "input": "✓  success CI 1\nX  failed CI 2\n",
+      "view": "✓  success CI 1\nX  failed CI 2\n",
+      "has_view": true,
+      "applied": [],
+      "state": "applied",
+      "hint": "логи: gh run view <id> --log; ретрай: gh run rerun <id>"
+    }
+  ]
+}

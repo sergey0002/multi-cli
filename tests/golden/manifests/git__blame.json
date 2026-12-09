@@ -1,0 +1,20 @@
+{
+  "manifest": "git/blame",
+  "argv": [
+    "git",
+    "blame"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "abc123 (Alice 2025-01-01 1) def total():\n",
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "автор одной строки: git blame -L N,N <file>"
+    }
+  ]
+}

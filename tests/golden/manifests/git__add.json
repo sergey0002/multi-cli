@@ -1,0 +1,20 @@
+{
+  "manifest": "git/add",
+  "argv": [
+    "git",
+    "add"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "",
+      "view": "git add completed (no stdout)",
+      "has_view": true,
+      "applied": [
+        "on_empty"
+      ],
+      "state": "applied",
+      "hint": "проверка: git status; откат: git restore --staged <path>"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "manifest": "read/nl",
+  "argv": [
+    "nl"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "     1  alpha\n     2  beta\n",
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "окно: --read FILE +off lim"
+    }
+  ]
+}

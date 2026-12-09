@@ -1,0 +1,19 @@
+{
+  "manifest": "read/tail",
+  "argv": [
+    "tail"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "theta\niota\nkappa\n",
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "начало файла: head -n 100 FILE"
+    }
+  ]
+}

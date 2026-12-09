@@ -320,8 +320,20 @@ def _attach_manifest_hint(row: dict) -> dict:
     try:
         manifest, _ = _dispatch.match_manifest(cmd, _manifest.load_manifests())
     except Exception:
-        return row
+        manifest = None
     if not manifest:
+        # Python-плагин (D1): hint/hint_ok — атрибуты класса.
+        from . import _pyplugin
+        cls = _pyplugin.match(tuple(_dispatch.tokenize(cmd)))
+        if cls is None:
+            return row
+        ok = (row.get("status") == "ok" and row.get("exit", 0) == 0
+              and not row.get("timeout")
+              and not int((row.get("errors") or {}).get("count") or 0))
+        text = getattr(cls, "hint_ok", None) if ok else None
+        text = text or getattr(cls, "hint", None) or ""
+        if isinstance(text, str) and text.strip():
+            row["hint"] = (row.get("hint", "") + " " + text.strip()).strip()
         return row
     ok = (row.get("status") == "ok" and row.get("exit", 0) == 0
           and not row.get("timeout")
@@ -624,13 +636,26 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             and not json_passthrough and not preserve_list_rows and summarized_diff is None
             and tg_nodes is None):
         from . import _pyplugin
+        text_before_plugin = text
         plugin_doc = _pyplugin.apply(
             _pyplugin.build_doc(row, text, orig, err_text, cfg, pcfg),
             cfg, pcfg, applied)
         if plugin_doc is not None:
             text = plugin_doc.text
             proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
-            row["_explicit_view"] = True  # явное решение плагина — мимо gate
+            # on_empty (6.2): пустой stdout при успехе → сообщение плагина.
+            on_empty = plugin_doc.provenance.get("on_empty")
+            if (on_empty and not text.strip() and row.get("status") == "ok"
+                    and row.get("exit") == 0 and not row.get("timeout")
+                    and not row.get("output_incomplete")):
+                text = str(on_empty)
+                applied.append("on_empty")
+            # Явное решение — только при always_view / on_empty / original:
+            # обычный digest плагина проходит через ratio-gate, как YAML.
+            if (plugin_doc.provenance.get("always_view")
+                    or "on_empty" in applied
+                    or plugin_doc.original is not None):
+                row["_explicit_view"] = True
 
     # --- манифест: state_machine → line_ops → on_empty ---
     # Сработавшее правило state_machine ЗАМЕНЯЕТ base line_ops (семантика
@@ -694,7 +719,9 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         row["filter"]["matched"] = final_filter["matched"]
 
     # --- preview (до ratio-gate: именно он уменьшает) ---
-    preview_ok = not (manifest and manifest.get("preview") is False)
+    preview_ok = (not (manifest and manifest.get("preview") is False)
+                  and not (plugin_doc is not None
+                           and plugin_doc.provenance.get("preview") is False))
     if (preview_ok and summarized_diff is None and not filt and not protected and not json_passthrough and not preserve_list_rows
             and "… [" not in text and not pcfg.get("lossless") and tg_nodes is None):
         pv = _generic.preview(text, pcfg, path=stdout_path)
@@ -702,7 +729,9 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             text = pv
             applied.append("preview")
 
-    if manifest and manifest.get("always_view"):
+    if ((manifest and manifest.get("always_view"))
+            or (plugin_doc is not None
+                and plugin_doc.provenance.get("always_view"))):
         row["_explicit_view"] = True
     # Use the byte-exact spill size: decoding with replacement and newline
     # normalization can otherwise inflate or shrink the denominator.
@@ -814,6 +843,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     ratio = len(text.encode()) / orig_bytes if orig_bytes else 1.0
     if (not redacts and not protected and not filt and not cap_errors and not hit and not unsafe_source and not pcfg.get("lossless")
             and not row.get("_explicit_view") and orig_bytes
+            and not (plugin_doc is not None
+                     and plugin_doc.provenance.get("answers"))
             and ratio >= float(pcfg.get("ratio_gate", 0.9))
             and proc["state"] == "applied"):
         proc["state"] = "skipped_not_smaller"
@@ -849,6 +880,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         fmt = "tree"
     # --- байтовый gate плагина (B4/E4): digest не раздувает маленький вывод ---
     if (plugin_doc is not None and orig_bytes
+            and not plugin_doc.provenance.get("always_view")
             and "failure_retention" not in applied
             and not plugin_doc.provenance.get("keep_raw")
             and plugin_doc.original is None
@@ -889,6 +921,12 @@ def pre_rewrite(cmd: str, cfg: dict) -> dict:
     from . import _pre
     manifests = _manifest.load_manifests()
     manifest, _ = _dispatch.match_manifest(cmd, manifests)
+    if not manifest:
+        # Python-плагин (D1): defaults — атрибут класса, синтетический manifest.
+        from . import _pyplugin
+        cls = _pyplugin.match(tuple(_dispatch.tokenize(cmd)))
+        if cls is not None and getattr(cls, "defaults", None):
+            manifest = {"name": cls.name, "defaults": cls.defaults}
     dated_cmd = cmd
     date_applied = []
     dates = cfg.get("_date_epochs") or {}
