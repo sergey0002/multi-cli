@@ -1,3 +1,0 @@
-aws cloudformation list-stacks --stack-status-filter CREATE_COMPLETE
-web CREATE_COMPLETE
-api CREATE_COMPLETE

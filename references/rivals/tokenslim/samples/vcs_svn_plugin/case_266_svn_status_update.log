@@ -1,6 +1,0 @@
-svn status -u
-*      12345            src/core/text_slicer/cache.rs
-M                      src/core/text_slicer/rules.rs
-*      12344            src/api/server.rs
-Status against revision:   12346
-?                      scratch/notes.md

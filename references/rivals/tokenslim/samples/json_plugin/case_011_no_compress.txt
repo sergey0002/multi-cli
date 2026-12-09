@@ -1,3 +1,0 @@
-This is not JSON.
-Just regular text.
-No compression needed.

@@ -1,3 +1,0 @@
-git diff --stat
-src/core/text_slicer/methods.rs | 5 +++++
-1 file changed, 5 insertions(+)

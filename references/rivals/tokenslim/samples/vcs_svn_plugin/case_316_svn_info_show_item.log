@@ -1,2 +1,0 @@
-svn info --show-item url
-https://svn.example.com/repo/project/trunk/src/main.rs

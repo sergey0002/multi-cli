@@ -1,2 +1,0 @@
-helm uninstall web --namespace prod
-release "web" uninstalled

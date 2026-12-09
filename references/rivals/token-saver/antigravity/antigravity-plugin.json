@@ -1,5 +1,0 @@
-{
-  "name": "token-saver",
-  "version": "3.0.1",
-  "description": "Compresses verbose tool outputs to save tokens while preserving critical information"
-}

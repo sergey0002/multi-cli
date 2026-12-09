@@ -1,1 +1,0 @@
-generated fixture without provenance metadata

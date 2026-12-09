@@ -1,3 +1,0 @@
-az repos create --name infra-tools
-✓ Repository created: infra-tools
-SyncStatus: up to date

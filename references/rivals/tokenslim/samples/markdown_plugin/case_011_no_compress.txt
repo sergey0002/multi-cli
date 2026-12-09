@@ -1,3 +1,0 @@
-This is not markdown.
-Just regular text.
-No compression needed.

@@ -1,5 +1,0 @@
-svn st
-M       src/core/text_slicer/rules.rs
-A       tests/slice_test.rs
-D       src/legacy/slicer_old.rs
-?       scratch/notes.md

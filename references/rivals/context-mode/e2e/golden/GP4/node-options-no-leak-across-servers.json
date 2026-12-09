@@ -1,9 +1,0 @@
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "## v\n<node-version>"
-    }
-  ],
-  "isError": false
-}

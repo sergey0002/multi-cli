@@ -1,4 +1,0 @@
-svn status src/core/
-M       src/core/config.rs
-A       src/core/plugins/loader.rs
-D       src/core/plugins/legacy.rs
