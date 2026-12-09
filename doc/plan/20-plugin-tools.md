@@ -77,6 +77,10 @@ multi_cli/plugins/<domain>/<name>/
 После P4 все встроенные манифесты лежат в папках; YAML-only плагин = папка с одним
 `manifest.yml` (или старый одиночный файл).
 
+**Область действия:** Python-плагины вызываются для **exec-строк** (команда +
+stdout/stderr). Строки `--read` обрабатываются отдельным контуром `_process_read`
+(`_engine.py:219-300`), манифесты там не применяются — это не дефект, а граница.
+
 ### 2.2. `OutputDoc` — документ вместо строки
 
 ```python
@@ -104,6 +108,7 @@ class OutputDoc:
     def bytes(self) -> int: ...
     def replace(self, text: str) -> "OutputDoc": ...
     def with_original(self, text: str | None = None) -> "OutputDoc": ...  # §2.2.1
+    def clear_original(self) -> "OutputDoc": ...                          # §2.2.1
 ```
 
 - **Команда обязательна:** решения принимаются по `command` + `attrs` + `exit` + `status`
@@ -111,6 +116,22 @@ class OutputDoc:
 - **`status` вычисляет движок до плагина** (L0, без чтения текста), приоритет:
   `fail_open` → `timeout` → `error` (exit ≠ 0) → `empty` (exit 0, вывода нет) → `ok`.
   Пустой вывод — **явный статус**, а не «успех».
+- **`status` — производный статус документа, а не row.** `row.status` остаётся
+  `ok|error|timeout|skipped` (контракт `doc/state/11-data-formats.md`); `OutputDoc.status`
+  не записывается в row и не меняет exit. Соответствие:
+
+| `row.status` / `processing.state` | `OutputDoc.status` | Плагин вызывается? |
+|---|---|---|
+| `ok`, exit 0, текст пустой | `empty` | да (если `on_empty` не запретил) |
+| `ok`, exit 0, текст есть | `ok` | да |
+| `error` | `error` | да, если `handles_failure` |
+| `timeout` | `timeout` | нет |
+| `skipped` | `skipped` | нет |
+| `failed_fail_open` | `fail_open` | нет (уже отработал fail-open) |
+
+- **Guard входа:** если `raw_text` больше `plugin.max_input_bytes` (по умолчанию
+  1 МБ), плагин не вызывается, `processing.state=skipped_plugin_input`, raw сохраняется.
+  Это защищает от OOM/лагов на гигантских логах (практика agentgrep: bounded capture).
 - **`raw_text`** — оригинал как параметр: ребёнок видит и результат родителя (`text`),
   и оригинал (`raw_text`).
 - Плагин получает и возвращает документ. Никакого I/O внутри плагина: файлы уже прочитаны
@@ -136,10 +157,24 @@ class OutputDoc:
   `only` (только оригинал, выжимка не строится). Политика применяется движком
   **после** `transform`, поэтому YAML-плагину не нужен код.
 - **Сериализация:** если `original` задан, в результат добавляется блок
-  `original` (полный текст); если `text` пуст — блок один, без дублирования.
+  `original`; если `text` пуст — блок один, без дублирования.
   Если `original` не задан — блока нет, как сегодня.
+- **Ref-режим для крупного оригинала:** `original` публикуется как `{text}` только
+  при размере ≤ `original.max_inline_bytes` (по умолчанию 64 КБ); иначе —
+  `{path, bytes, lines, sha256}` + маркер, а полный текст остаётся в spill.
+  Это сохраняет «полный оригинал» доступным, не раздувая row и контекст.
+- **`original` вне `view`:** digest-гейт (`view.bytes <= source.bytes`, 6.23) и
+  `ratio_gate` применяются к **digest**; `original` — отдельное поле, поэтому
+  `digest + original` не отбрасывается как «больше источника». Режим `original`-only
+  не создаёт `view` и обходит `ratio_gate` (`processing.state=original_only`).
+- **Приоритет:** pass-through одиночной короткой команды (4.20) и дубли (`dup_of`)
+  приоритетнее — `original` для них не публикуется, чтобы не дублировать уже
+  отданный текст и не публиковать пустой канал.
 - **Бюджет:** `original` учитывается в `budget` отдельно; если оригинал не влезает —
   движок пишет маркер `… [original truncated, N tokens]`, а не теряет его молча.
+- **Семантика методов:** `replace(text)` сохраняет уже установленный `original`;
+  `with_original()`/`with_original(digest)` устанавливает его; `clear_original()`
+  снимает. `keep_raw(doc)` ≡ `doc.with_original()`.
 - **Не путать:** `raw_text` — вход для плагина (анализ), `original` — выход для модели
   (что попадёт в контекст). Плагин может прочитать `raw_text`, ничего не выдав.
 
@@ -170,6 +205,8 @@ class Plugin:
 
 Публичный импорт: `from multi_cli.plugins import Plugin` (реализация — `_pyplugin.py`).
 Дочерние плагины — такие же наследники `Plugin`; движок вызывает их по условиям (§2.10).
+`doc.lines` — свойство документа; `Plugin.lines(doc)` оставлен как sugar для YAML-формы,
+в новом коде предпочтителен `doc.lines` (одно чтение, без дублирования API).
 
 ### 2.4. `Table` — то, чего не хватает
 
@@ -225,10 +262,14 @@ multi_cli/tools/
 | `name`, `match.argv_prefix` | идентификация и диспетчер: плагин **привязан к команде** |
 | `defaults`, `env`, `inject` | pre-rewrite (безопасные подстановки) |
 | `hint`, `hint_ok` | подсказки агенту |
-| `on_empty` | политика пустого вывода: `ok` (пусто ожидаемо) / `warn` (подозрительно, default) / `error` (недопустимо) / `original` (показать как есть) |
+| `on_empty` | пустой вывод: **строка** — легаси-сообщение (≡ `{policy: message}`); **объект** `{policy: ok\|warn\|error\|original\|message, message: "..."}`. `ok` — пусто ожидаемо; `warn` — default, пустой view + hint; `error` — `verdict: failed`, `state=empty_error`, **exit не меняется** (6.2); `original` — показать пустой оригинал; `message` — синтетическая строка |
 | `original` | политика выдачи оригинала: `never` (default) / `always` / `on_error` / `only` (§2.2.1) |
-| `caption` | короткая подпись для модели (≤ 80 символов): что плагин делает с выводом |
-| `tests` | golden-кейсы `input → expected` |
+| `caption` | metadata для выбора плагина и документации: ASCII English, ≤ 80 символов, без директив; в compact-вывод **не публикуется** (4.19), доступен в полном row |
+| `answers` | обязательный вопрос плагина из закрытого списка 6.18 (для отвечающих плагинов); `expect_answer` — в golden-тесте |
+| `handles_failure` | `true` для error-digest (тесты/линт/сборка): плагин обязан сохранить строки, меняющие решение (тест «failure retention») |
+| `streams` | `stdout` (default) / `stderr` / `both` — какой поток анализирует плагин/ребёнок |
+| `match.exclude_argv` | список токенов/флагов; если встретились — команда не матчится (практика Snip `exclude_flags`: явный `--porcelain`/`--json` = «пользователь хочет машинный формат») |
+| `tests` | golden-кейсы `input → expected`; для каждой формы вывода — отдельный кейс (6.33) |
 | `capabilities` | какие инструменты нужны плагину |
 | `children` | дочерние плагины с условиями `when` (§2.10) |
 | `line_ops` / `state_machine` | операции над строками, включая `table.*`; **игнорируются**, если рядом есть `plugin.py` |
@@ -323,21 +364,33 @@ children:
 1. **Контракт тот же:** дочерний — обычный `Plugin` со своим `transform(doc) -> OutputDoc`;
    получает документ, возвращённый родителем (`text`), и оригинал (`raw_text`).
 2. **Условие `when`** — детерминированный предикат по `OutputDoc`: `status`, `exit`
-   (значение или `!=0`), `attrs` (комбинации атрибутов вызова), `match`/`not_match`
-   (регэксп по тексту, `count` — число вхождений), `tokens` (пороги `min`/`max`).
-   Никакого времени, случайности, сети.
+   (`0`, `!=0` или список значений), `attrs` (subset: все перечисленные должны
+   совпасть, значения — точные строки), `attrs_not` (ни один из перечисленных не
+   совпал), `streams` (`stdout|stderr`), `match`/`not_match` (регэксп по текущему
+   `text`, `count` — число вхождений), `raw_match` (регэксп по `raw_text`),
+   `tokens` (пороги `min`/`max`). Никакого времени, случайности, сети.
 3. **Выбор:** дети проверяются по порядку объявления; срабатывает **первый** подходящий
    (`mode: first`, по умолчанию). Опционально `mode: all` — все подходящие по очереди.
 4. **Ни один не подошёл** — документ остаётся таким, каким его вернул родитель;
-   опционально можно указать `default`-ребёнка.
+   опционально `children.default: <name>` задаёт ребёнка по умолчанию.
 5. **Рекурсия и защита:** у дочернего могут быть свои `children`; **циклы запрещены**,
    глубина ограничена (8 уровней) — проверяется при загрузке манифеста.
-6. **Общий бюджет:** `budget` (в токенах) один на всю цепочку; каждый уровень видит остаток.
+6. **Общий бюджет:** `budget` (в токенах, default `plugin.budget_tokens`, 0 = без
+   лимита) один на всю цепочку; каждый уровень видит остаток.
 7. **Fail-open:** ошибка на любом уровне → сырой вывод для всей цепочки,
-   статус `failed_fail_open`.
+   `processing.state=failed_fail_open`, `OutputDoc.status=fail_open`.
 8. **YAML-only дети:** дочерний может быть и без `plugin.py` — тогда его обработка
-   это его `state_machine`/`line_ops`.
-9. В `processing.applied[]` пишется путь цепочки: `pytest > pytest/errors > pytest/errors/many`.
+   это его `state_machine`/`line_ops`. Путь `plugin:` разрешается относительно
+   папки манифеста.
+9. **`chain` и `children` вместе — ошибка загрузки.** В новых плагинах используется
+   `children`; `chain` (глубина 2, `_engine.py:~660`) сохранён для YAML-only
+   совместимости и не комбинируется с детьми.
+10. **Видимость данных:** ребёнок получает `text` = результат родителя и `raw_text` =
+    исходный вывод. `original` родителя — **выходное** поле и как вход ребёнку не
+    передаётся.
+11. В `processing.applied[]` пишутся стадии; путь цепочки — в `processing.chain[]`
+    (`pytest > pytest/errors > pytest/errors/many`), а `proc.plugin` для старого
+    `chain` остаётся `a->b`.
 
 ### 2.11. Уровни решений и подготовка данных для модели
 
@@ -465,14 +518,14 @@ children:
 |---|---|---|---|
 | `kind` | `digest \| original \| digest+original \| refuse` | всегда | форма вывода (конституция 6.27) |
 | `text` | `str` | `digest`, `digest+original` | выжимка: `answer`-строки, таблица или строки |
-| `original` | `str` | `original`, `digest+original` | полный оригинал, байт-в-байт = `raw_text` |
-| `status` | `ok \| empty \| error \| timeout \| fail_open` | всегда | статус выполнения, считает движок |
+| `original` | `str \| {text,path,bytes,lines,sha256}` | `original`, `digest+original` | полный оригинал: inline ≤ `original.max_inline_bytes`, иначе ref на spill (§2.2.1) |
+| `status` | `ok \| empty \| error \| timeout \| skipped \| fail_open` | всегда | производный статус, `row.status` не меняет |
 | `verdict` | `ok \| failed \| empty \| partial \| unknown` | если плагин отвечает (6.17) | однозначный итог |
 | `counts` | `dict` | если применимо | полные счётчики (`passed/failed/...`) |
 | `items` | `list[str]` | если применимо | только элементы, меняющие решение |
 | `where` | `dict` | если применимо | указатели на полные данные (`full/errors/view`) |
-| `caption` | `str` | всегда | подпись из `manifest.caption` (≤ 80 символов) |
-| `metrics` | `dict` | всегда | `tokens`, `chars`, `bytes` по факту |
+| `caption` | `str` | всегда (в **полном** row) | metadata из `manifest.caption`; в compact не публикуется |
+| `metrics` | `dict` | всегда (в **полном** row) | `tokens`, `chars`, `bytes` по факту; в compact скрыто (4.19) |
 
 Правила:
 
@@ -484,6 +537,14 @@ children:
 4. **Ни прозы, ни директив, ни выдуманных фактов** (конституция 6.29, 6.26).
 5. **Усечение — с маркером** (6.31); бюджет — в токенах (6.32).
 6. **Проверяемость:** golden-тест на каждую форму (6.33).
+7. **Таблица — это `digest`:** рендерится в ASCII-текст (`format: lines`), новый
+   `view.format` не вводится (конституция 6.11 без изменений). Детерминизм: порядок
+   колонок, сортировка с tie-break по всем колонкам, числа в ASCII, фиксированная сетка.
+8. **`answers` обязателен** для плагинов, которые отвечают на вопрос (6.17–6.18);
+   golden содержит `expect_answer`. Плагин без `answers` может только сохранять
+   оригинал (`refuse`/`original`).
+9. **`caption` и `metrics` не публикуются в compact** (4.19): caption — metadata,
+   metrics — отладка/полный row. В view попадает только то, что меняет решение.
 
 ## 3. Жизненный цикл вызова
 
@@ -522,6 +583,11 @@ load_manifests (обе формы)
 10. `caption` — короткая подпись для модели (≤ 80 символов): что плагин делает с выводом.
 11. Ассортимент — только по статистике (§2.12): перед новым плагином показать
     `calls`/`tokens`/`unique_attr_sets` из `kilo_history_stats.py` или research/06.
+12. `handles_failure: true` — обязателен для error-digest (тесты/линт/сборка);
+    golden проверяет, что все строки, меняющие решение, сохранены.
+13. `on_empty` — либо строка-сообщение (легаси), либо `{policy, message}`;
+    `policy: error` не меняет exit (конституция 6.2), только `verdict`/`state`.
+14. `caption` — ASCII English, ≤ 80 символов, без директив; в compact не публикуется.
 9. Покрытие — 100% (`pyproject.toml: --cov-fail-under=100`).
 
 ## 5. Миграция
@@ -531,11 +597,23 @@ load_manifests (обе формы)
 | **P0** | Валидация манифестов + отчёт по 51 файлу | **выполнено** (`c6c8f07d`): неизвестный ключ = ошибка, `verify_manifests.py`, 51/51 чистые |
 | **P1** | `tools/` + `OutputDoc` с `command`/`status`/`tokens`/`chars`/`bytes` (без смены поведения) | golden-тесты байт-в-байт; покрытие 100% |
 | **P2** | `Table` + `table.*`, `sort`, `topk`, `stats` (в токенах), `group_files` (доступны и YAML, и Python) | golden-кейс «лог → таблица»; `stats` и `--gain` в токенах |
-| **P3** | Базовый `Plugin`, загрузчик `plugin.py`, **иерархия `children`**, стадия в движке | фичу можно включить/выключить; YAML-ONLY не изменился |
-| **P4** | Миграция **всех 51** манифестов на папки одной фазой; `plugin.py` — где нужен Python-анализ; `children` — где полезно (pytest: empty/errors/ci/local) | байт-в-байт совпадение golden; счётчики `verify_docs` обновлены |
+| **P3** | Базовый `Plugin`, загрузчик `plugin.py` (папки `sub/*/manifest.yml` + `sub/manifests/*.yml`), **иерархия `children`**, `streams`/`exclude_argv`, реализация **6.17–6.26** (`answers`, `view.format=answer`, `skipped_no_answer`), `capabilities`, стадия в движке | фичу можно включить/выключить; YAML-ONLY не изменился; `answers`-golden проходит |
+| **P4** | Миграция **всех 51** манифестов на папки одной фазой; `plugin.py` — где нужен Python-анализ; `children` — где полезно (pytest: empty/errors/ci/local); `on_empty`-строки → `{policy: message}`; регенерация `builtin_data.json`, `ratchet_known_plugins.json`, `verify_docs` | байт-в-байт совпадение golden; parity-гейты (exit, stderr, raw exactness); `handles_failure`-тесты; snapshot/ratchet/verify_docs зелёные |
 | **P5** | Документация автора плагина + `verify_docs` | регламент §4 в `doc/state/05-plugin-engine.md` |
 
 P0–P1 раньше P3: без контракта и `OutputDoc` Python-плагины не проверить.
+
+**Чек-лист миграции P4 (обязательный, из аудита `20-audit.md`):**
+
+- [ ] `_candidate_dirs` видит обе формы; `generate_builtin_snapshot.py` включает
+      `sub/*/manifest.yml`; `test_builtin_snapshot_in_sync_and_no_yaml` зелёный.
+- [ ] `builtin_data.json` перегенерирован; `tests/ratchet_known_plugins.json`
+      обновлён; `doc/state/verify_docs.py` знает новые ключи.
+- [ ] Все 51 golden совпадают байт-в-байт; `answers`/`expect_answer` у отвечающих.
+- [ ] Parity-гейты: exit-code, stderr, raw exactness (практика agentgrep).
+- [ ] `handles_failure`-тесты для `test/*`, `lint/*`, `build/*`, `pkg/*`.
+- [ ] `on_empty`-строки (`git/add`) мигрированы в `{policy: message}`.
+- [ ] Покрытие новых модулей 100%; полный набор тестов без новых падений.
 
 **Журнал выполнения (что уже сделано):**
 
@@ -564,8 +642,13 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 - **Иерархия:** первый подходящий ребёнок; ни один не подошёл → документ родителя;
   `mode: all`; цикл и глубина > 8 → ошибка загрузки; fail-open на любом уровне;
   общий `budget` по цепочке; путь в `processing.applied[]`.
-- **Статус и пусто:** `empty` ≠ `ok`; политика `on_empty` (`ok/warn/error/original`)
-  применяется до плагина; ребёнок по `status: empty` выбирается без чтения текста.
+- **Статус и пусто:** `empty` ≠ `ok`; `on_empty` в обеих формах (строка и
+  `{policy, message}`), политики `ok/warn/error/original/message`; `error` не меняет
+  exit; ребёнок по `status: empty` выбирается без чтения текста.
+- **Матч и потоки:** `match.exclude_argv` пропускает явный `--porcelain`/`--json`;
+  `streams: stderr|both` читает нужный поток; `when.attrs_not` исключает атрибуты.
+- **Таблицы:** детерминизм `Table` (порядок колонок, tie-break, ASCII-числа),
+  `to_text` стабилен между прогонами; YAML-форма `table.*` эквивалентна Python.
 - **Оригинал:** `original` по умолчанию не выдаётся; `doc.with_original()` даёт только
   оригинал, `doc.with_original(digest)` — выжимку + оригинал; YAML-политики
   `never/always/on_error/only` дают тот же результат без кода; `original` учитывается
@@ -606,4 +689,7 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 истории Kilo — `scripts/kilo_history_stats.py`, поле `original` — §2.2.1.
 **P0 (валидация манифестов) выполнен** — `c6c8f07d`; скрипт статистики Kilo —
 `4ab3d554`; манифест вывода — §2.13; правила вывода закреплены в конституции
-(6.27–6.33). Следующие фазы требуют подтверждения.
+(6.27–6.35). Глубокий аудит плана против кода и конкурентов —
+[`20-audit.md`](20-audit.md): исправлены `on_empty`/`status`/`answers`/loader/
+`original`-semantics, добавлены `streams`/`exclude_argv`/`attrs_not`/guard входа.
+Следующие фазы требуют подтверждения.
