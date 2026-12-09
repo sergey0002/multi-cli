@@ -10,6 +10,10 @@ requires-python = ">=3.10"
 dependencies = ["PyYAML>=6.0"]
 authors = [{name = "CopyTrust"}]
 
+[project.optional-dependencies]
+# Точный подсчёт токенов (cl100k_base). Дефолт — эвристика bytes//4 (конституция 2.8).
+tokens = ["tiktoken>=0.7"]
+
 [project.scripts]
 multi-exec = "multi_cli.exec:main_entry"
 multi-search = "multi_cli.search:main_entry"
@@ -20,7 +24,7 @@ multi-metrics = "multi_cli.metrics:main_entry"
 include = ["multi_cli*"]
 
 [tool.setuptools.package-data]
-"multi_cli" = ["hints.yml", "builtin_data.json"]
+"multi_cli" = ["hints.yml", "builtin_data.json", "tokens/*.tiktoken"]
 "multi_cli.plugins.git" = ["manifests/*.yml"]
 "multi_cli.plugins.search" = ["manifests/*.yml"]
 "multi_cli.plugins.read" = ["manifests/*.yml"]
