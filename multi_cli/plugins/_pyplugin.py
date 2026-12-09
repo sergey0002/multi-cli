@@ -203,6 +203,120 @@ def _instantiate(cls: type, cfg: dict) -> Any:
         return cls()
 
 
+def _when_ok(spec: dict, doc: OutputDoc) -> bool:
+    """Детерминированный предикат ``when`` по документу (§2.10)."""
+    if "status" in spec and doc.status != spec["status"]:
+        return False
+    if "exit" in spec:
+        expected = spec["exit"]
+        if isinstance(expected, str) and expected.startswith("!="):
+            if str(doc.exit_code) == expected[2:]:
+                return False
+        elif isinstance(expected, (list, tuple)):
+            if str(doc.exit_code) not in {str(v) for v in expected}:
+                return False
+        elif str(doc.exit_code) != str(expected):
+            return False
+    attrs = spec.get("attrs") or {}
+    if any(doc.attrs.get(k) != v for k, v in attrs.items()):
+        return False
+    attrs_not = spec.get("attrs_not") or {}
+    if any(doc.attrs.get(k) == v for k, v in attrs_not.items()):
+        return False
+    if "streams" in spec and doc.streams != spec["streams"]:
+        return False
+    for key, present in (("match", True), ("not_match", False)):
+        pattern = spec.get(key)
+        if pattern is None:
+            continue
+        import re as _re
+        found = bool(_re.search(pattern, doc.text))
+        if found is not present:
+            return False
+    if "raw_match" in spec:
+        import re as _re
+        if not _re.search(spec["raw_match"], doc.raw_text):
+            return False
+    tokens = spec.get("tokens") or {}
+    if "min" in tokens and doc.tokens < int(tokens["min"]):
+        return False
+    if "max" in tokens and doc.tokens > int(tokens["max"]):
+        return False
+    if "count" in spec and doc.count(spec.get("match", "")) != int(spec["count"]):
+        return False
+    return True
+
+
+def _load_child(parent_cls: type, spec: dict) -> type | None:
+    """Класс дочернего плагина из ``plugin: <file>`` рядом с родителем."""
+    import sys
+    from pathlib import Path
+    from . import _loader
+
+    ref = spec.get("plugin")
+    if not ref:
+        return None
+    module = sys.modules.get(getattr(parent_cls, "__module__", ""))
+    base = Path(getattr(module, "__file__", "") or ".").parent
+    classes = _loader._import_file(base / ref)
+    name = spec.get("name")
+    for cls in classes:
+        if name and getattr(cls, "name", "") == name:
+            return cls
+    return classes[0] if classes else None
+
+
+def _apply_children(parent_cls: type, doc: OutputDoc, cfg: dict,
+                    applied: list[str]) -> OutputDoc:
+    """Применить детей по ``when`` (first/all/default), контракт §2.10.1."""
+    children = tuple(getattr(parent_cls, "children", ()) or ())
+    if not children:
+        return doc
+    if doc.depth >= 8:
+        raise ValueError("children: depth > 8")
+    mode = "first"
+    matched = []
+    for spec in children:
+        when = (spec or {}).get("when") or {}
+        if _when_ok(when, doc):
+            matched.append(spec)
+            if mode == "first":
+                break
+    if not matched:
+        default = next((c for c in children if (c or {}).get("default")), None)
+        if default is not None:
+            matched = [default]
+    for spec in matched:
+        name = spec.get("name", "")
+        if name and name in doc.chain:
+            raise ValueError(f"children: cycle at {name}")
+        child_cls = _load_child(parent_cls, spec)
+        if child_cls is None:
+            continue
+        child_doc = OutputDoc(
+            command=doc.command, argv=doc.argv, attrs=doc.attrs,
+            text=doc.text, raw_text=doc.raw_text, stderr_text=doc.stderr_text,
+            status=doc.status, exit_code=doc.exit_code,
+            streams=getattr(child_cls, "streams", doc.streams),
+            budget_tokens=doc.budget_tokens, settings=doc.settings,
+            provenance={"parent": doc.provenance.get("plugin")},
+            chain=doc.chain + [doc.provenance.get("plugin", "")],
+            depth=doc.depth + 1,
+        )
+        child_doc.verdict = doc.verdict
+        child_doc.answer_counts = doc.answer_counts
+        child_doc.items = doc.items
+        child_doc.where_refs = doc.where_refs
+        out = _instantiate(child_cls, cfg).transform(child_doc)
+        if not isinstance(out, OutputDoc):
+            continue
+        applied.append(f"child:{name or getattr(child_cls, 'name', '')}")
+        doc = out
+        doc.chain = child_doc.chain
+        doc.depth = child_doc.depth
+    return doc
+
+
 def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
           applied: list[str]) -> OutputDoc | None:
     """Стадия Python-плагина: матч, guard, transform, fail-open.
@@ -233,4 +347,4 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
     out.provenance["plugin"] = name
     out.provenance["answers"] = getattr(cls, "answers", None)
     applied.append(f"plugin:{name}")
-    return out
+    return _apply_children(cls, out, cfg, applied)

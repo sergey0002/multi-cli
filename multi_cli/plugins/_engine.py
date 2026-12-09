@@ -815,7 +815,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
            if manifest else "lines")
     # --- контракт ответа (6.17–6.26): view.format=answer ---
     if plugin_doc is not None:
-        if plugin_doc.verdict is not None:
+        if plugin_doc.verdict is not None and plugin_doc.provenance.get(
+                "answer_only", True):
             answer_cfg = pcfg.get("answer") or {}
             text = plugin_doc.render_answer(
                 max_items=int(answer_cfg.get("max_items", 20) or 20),

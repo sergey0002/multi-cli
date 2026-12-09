@@ -433,6 +433,7 @@ class OutputDoc:
         self.items = list(items) if items is not None else None
         self.where_refs = dict(where) if where is not None else None
         self.kind = "digest"
+        self.provenance["answer_only"] = True
         return self
 
     def refuse(self, reason: str) -> "OutputDoc":
@@ -492,6 +493,7 @@ class OutputDoc:
     def replace(self, text: str) -> "OutputDoc":
         """Заменить текст digest'а, сохранив уже установленный ``original``."""
         self.text = text
+        self.provenance["answer_only"] = False
         self._sync_kind()
         return self
 
