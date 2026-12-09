@@ -330,6 +330,35 @@ def transform(self, doc):
     return doc.replace(self.render_tree(tree))
 ```
 
+### 2.3.2. Что ещё переиспользуем из кода движка
+
+В движке уже есть готовые механизмы, которые заперты в стадиях и недоступны
+плагину. Переносим их в `tools/` (один код для движка и плагинов) и даём тонкий
+сахар в API:
+
+| Механизм | Источник | Метод API | Зачем плагину |
+|---|---|---|---|
+| Критические строки | `_critical.find_critical`, `missing_critical` | `doc.critical()`, `doc.missing_critical(view)` | failure retention: проверить, что digest не потерял строки, меняющие решение (6.25, `handles_failure`) |
+| Дедуп строк | `_lineops.dedup` | `doc.dedup(marker="×N")` | повторы → `×N`, компактнее digest |
+| JSON-компакт | `_generic.json_compact`, `is_json` | `doc.json_compact()`, `doc.is_json` | JSON → строки без потери полей |
+| Шум | `_generic.noise_filter` | `doc.noise(*patterns)` | progress-бары, таймстампы, спиннеры |
+| ANSI | `_generic.ansi_strip` | `self.strip_ansi(text)` | чистка `raw_text`/`stderr_text` |
+| Preview | `_generic.preview_lines` | `doc.preview(head, tail)` | head+tail в compact-выводе |
+| Относительные пути | `rowview.relativize_text` | `doc.relativize()` | сократить абсолютные пути в digest |
+| Символы кода | `symbols.scan_text` | `doc.symbols()` | digest чтения/поиска: определения, классы, функции |
+| Ранжирование строк | `search.py` (BM25) | `doc.rank(query, k)` | топ-k релевантных строк для длинного вывода |
+| Дерево поиска | `search._build_tree` | сливается с `doc.tree_files` | один builder деревьев вместо двух |
+
+**Что НЕ выносим в API плагинов:**
+
+- `_pre.rewrite` / `deny_reason` / `is_state_change` — плагин не меняет семантику
+  команды (6.2); pre-rewrite остаётся стадией движка.
+- `_dedup` (storage, `record`/`lookup`) — это I/O и сессионный индекс, запрещённые
+  плагину (6.10); дедуп **строк** — другое, он выносится (`doc.dedup`).
+- `rowview.project_row` — компакт-проекция row, стадия движка после плагина.
+- `config.py`, `hints.py` — данные CLI/конфига, плагин получает готовый `cfg` в
+  `__init__` и статический `hint`-атрибут.
+
 ### 2.4. `Table` — то, чего не хватает
 
 ```python

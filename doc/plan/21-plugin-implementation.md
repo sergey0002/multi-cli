@@ -61,12 +61,13 @@ Kilo **уточняет**, а не разрешает: без него реал�
 | B2 | Реестр `table.*`: вызовы из Python-плагинов (`self.table(...)`), без YAML-сахара | `tools/table.py`, `tools/base.py` | B1 | один реестр для всех плагинов | M |
 | B3 | `group_files`, `stats` в токенах, перенос `_treegroup.build` в `tools/group.py` (`doc.tree`, `doc.tree_files`, `render_tree`) | `tools/group.py`, `_treegroup.py` | A2 | golden «лог → дерево/таблица»; движок и плагин используют один builder | M |
 | B4 | Бенчмарк: добавить ошибочные кейсы и per-family отчёт | `scripts/bench_representative.py`, `benchmark/` | B1 | `test-fail`/`build-error` ≥ 0 | M |
+| B5 | Перенос механизмов движка в `tools/` (§2.3.2): `_critical` (critical/missing_critical), `_generic` (json_compact/noise/ansi/preview), `symbols.scan_text`, BM25 из `search.py` | `tools/scan.py`, `tools/text.py`, `tools/rank.py`, источники | A1 | один код для движка и плагинов; старые вызовы — обёртки | M |
 
 ### Workstream C — плагин, загрузчик, ответы, дети (P3)
 
 | ID | Задача | Файлы | Зависит | Критерий | Размер |
 |---|---|---|---|---|---|
-| C1 | Базовый `Plugin`: метаданные-атрибуты (`name`, `argv_prefix`, `on_empty`, `original`, `answers`, `caption`, `capabilities`, `tests`, `children`) + `transform` + универсальный API §2.3.1 (запросы `grep/keep/drop/between/counts/group_by/stats`, рендер `render_*`, решение `verdict`, ответ `answer`/`refuse`) | `multi_cli/plugins/_pyplugin.py`, `multi_cli/plugins/_doc.py` | A2 | unit-тесты; 100% coverage; валидация атрибутов | L |
+| C1 | Базовый `Plugin`: метаданные-атрибуты (`name`, `argv_prefix`, `on_empty`, `original`, `answers`, `caption`, `capabilities`, `tests`, `children`) + `transform` + универсальный API §2.3.1 (запросы `grep/keep/drop/between/counts/group_by/stats`, рендер `render_*`, решение `verdict`, ответ `answer`/`refuse`) + переиспользование движка §2.3.2 (`critical`/`missing_critical`, `dedup`, `json_compact`, `noise`, `preview`, `relativize`, `symbols`, `rank`) | `multi_cli/plugins/_pyplugin.py`, `multi_cli/plugins/_doc.py`, `tools/` | A2 | unit-тесты; 100% coverage; валидация атрибутов | L |
 | C2 | Loader: папки `plugin.py` + drop-in (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`), приоритет, `shadowed` | `_manifest.py` | C1 | загрузка без флагов; shadowing в отчёте | M |
 | C3 | **Демонтаж YAML-DSL:** `_lineops`-интерпретатор, `_state`, `builtin_data.json`, `generate_builtin_snapshot.py`, `verify_manifests.py`, YAML-ветки loader | `_lineops.py`, `_state.py`, `_manifest.py`, `scripts/`, `tests/` | C2, D1 | YAML-файлов и веток нет; набор тестов зелёный | M |
 | C4 | Реализовать 6.17–6.26: `answers`, `expect_answer`, `view.format=answer`, `skipped_no_answer`, byte-gate | `_engine.py`, `rowview.py`, `_pyplugin.py` | A3 | golden ответа; ответ достаточен без stdout | L |
@@ -106,7 +107,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 | Веха | Включает | Результат |
 |---|---|---|
 | **M1 — контракт** | A1–A4 | `OutputDoc` и tools без смены поведения |
-| **M2 — таблицы** | B1–B4 | digest-таблицы, негативные кейсы ≥ 0 |
+| **M2 — таблицы** | B1–B5 | digest-таблицы и деревья, перенос механизмов движка, негативные кейсы ≥ 0 |
 | **M3 — плагин** | C1, C2, C4–C6 | Python-плагины, drop-in, `answers`, дети |
 | **M4 — миграция** | D1–D4, C3 | 51 YAML → классы, демонтаж DSL, docs, coverage |
 | **M5 — ассортимент v0** | E1–E4 | ранжирование без Kilo |
