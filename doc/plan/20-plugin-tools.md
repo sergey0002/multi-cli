@@ -716,6 +716,7 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 [`20-audit.md`](20-audit.md): исправлены `on_empty`/`status`/`answers`/loader/
 `original`-semantics, добавлены `streams`/`exclude_argv`/`attrs_not`/guard входа.
 Структура файлов и примеры формата вывода — [`20-examples.md`](20-examples.md).
+Оценка идей плана против конкурентов — [`20-assessment.md`](20-assessment.md).
 Решения по открытым вопросам аудита: **drop-in каталоги** (без реестра, полный
 доверий), `caption` — **ASCII English**, `on_empty: error` → `verdict: failed`
 без смены exit, repeat cache — вне плана 20 (достаточно dedup), таблицы —
