@@ -59,7 +59,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 |---|---|---|---|---|---|
 | B1 | `Table`: `parse/filter/sort/topk/aggregate/to_text`; детерминизм | `tools/table.py` | A1 | тест порядка колонок/tie-break/ASCII | M |
 | B2 | Реестр `table.*`: вызовы из Python-плагинов (`self.table(...)`), без YAML-сахара | `tools/table.py`, `tools/base.py` | B1 | один реестр для всех плагинов | M |
-| B3 | `group_files`, `stats` в токенах (`count/min/max/avg/p50/p95`) | `tools/group.py` | A2 | golden «лог → таблица»; токены | M |
+| B3 | `group_files`, `stats` в токенах, перенос `_treegroup.build` в `tools/group.py` (`doc.tree`, `doc.tree_files`, `render_tree`) | `tools/group.py`, `_treegroup.py` | A2 | golden «лог → дерево/таблица»; движок и плагин используют один builder | M |
 | B4 | Бенчмарк: добавить ошибочные кейсы и per-family отчёт | `scripts/bench_representative.py`, `benchmark/` | B1 | `test-fail`/`build-error` ≥ 0 | M |
 
 ### Workstream C — плагин, загрузчик, ответы, дети (P3)
