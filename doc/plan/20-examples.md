@@ -305,7 +305,7 @@ where: full=cli-results/.../tests.stdout errors=cli-results/.../tests.errors
   "processing": {
     "plugin": "test/pytest",
     "chain": ["test/pytest", "test/pytest/errors", "test/pytest/errors/many"],
-    "applied": ["state_machine", "child:test/pytest/errors", "child:test/pytest/errors/many"],
+    "applied": ["plugin:test/pytest", "child:test/pytest/errors", "child:test/pytest/errors/many"],
     "state": "applied"
   }
 }

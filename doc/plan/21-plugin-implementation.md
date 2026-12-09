@@ -145,10 +145,17 @@ python3 scripts/plugin_assortment.py \
 
 ## 6. Подготовка (что сделать до кода)
 
-- [x] Контракты зафиксированы: план 20, конституция 6.27–6.36.
+- [x] Контракты зафиксированы: план 20 v4 (Python-only), §2.3.1 (универсальный API),
+      §2.3.2 (проброс методов ядра + сводный реестр), §2.10.1 (документ ребёнка),
+      конституция ред. 2.5.
 - [x] Валидация манифестов (P0) — `c6c8f07d`, 51/51.
 - [x] Kilo-скрипт и синтетический тест — `4ab3d554`.
 - [x] Обновить индекс `doc/plan/README.md`.
+- [ ] **Снять baseline перед первым коммитом кода:** пересобрать `.venv`
+      (`python3 -m venv .venv && .venv/bin/pip install -e . pytest pyyaml coverage pytest-cov`),
+      прогнать полный набор, зафиксировать известные падения
+      (`test_builtin_snapshot_in_sync_and_no_yaml`, `verify_docs` — 3 ключа,
+      coverage 99,92% < 100, smoke A13/G3) — не чинить до D1/C3.
 - [ ] Демонтировать YAML-DSL (C3) — после конвертации D1; падающий
       `test_builtin_snapshot_in_sync_and_no_yaml` уходит вместе со снапшотом.
 - [ ] Собрать golden-фикстуры из `tests/samples` для новых digest.
@@ -156,6 +163,9 @@ python3 scripts/plugin_assortment.py \
 - [ ] Добавить ошибочные кейсы в бенчмарк (B4/E4).
 - [ ] Определить rollback-переключатель Python-стадии: конфиг-ключ (не trust);
       для drop-in остаётся kill-switch `MULTI_CLI_NO_PROJECT_PLUGINS=1` из плана 20.
+- [ ] **Первый шаг реализации — A1** (каркас `tools/`: `Op`, `REGISTRY`), затем
+      A2 (`OutputDoc` с запросами §2.3.1/§2.3.2); старт — только после явного
+      подтверждения пользователя.
 
 ## 7. Риски
 
@@ -170,7 +180,7 @@ python3 scripts/plugin_assortment.py \
 
 ## 8. Definition of Done
 
-- A1–A4, B1–B4, C1–C6, D1–D4, E1–E4, F1–F4 выполнены.
+- A1–A4, B1–B5, C1–C6, D1–D4, E1–E4, F1–F4 выполнены.
 - E5 заблокирован базой; критерий — v1 и объяснённые дельты.
 - Полный набор тестов зелёный; coverage новых модулей 100%.
 - 51 YAML конвертирован в классы byte-for-byte; YAML-DSL и файлы удалены;

@@ -359,6 +359,20 @@ def transform(self, doc):
 - `config.py`, `hints.py` — данные CLI/конфига, плагин получает готовый `cfg` в
   `__init__` и статический `hint`-атрибут.
 
+**Сводный реестр проброса (метод → источник → задача плана 21):**
+
+| Слой | Методы | Источник в коде | Задача |
+|---|---|---|---|
+| `OutputDoc`: данные | `text`, `raw_text`, `lines`, `stderr_text`, `status`, `exit_code`, `argv`, `attrs`, `attr` | `_engine`, `_state` | A2 |
+| `OutputDoc`: запросы | `grep`, `keep`, `drop`, `first`, `last`, `from_marker`, `between`, `count`, `counts`, `extract`, `findall`, `numbers`, `group_by`, `count_by`, `top`, `stats`, `sub`, `cut_lines`, `fit`, `tokens` | `_lineops`, `_generic` | A2, B5 |
+| `OutputDoc`: дерево | `tree`, `tree_files` | `_treegroup.build`, `search._build_tree` | B3 |
+| `OutputDoc`: ответ | `has`, `has_any`, `where`, `answer`, `refuse` | контракт 6.17–6.26 | C4 |
+| `OutputDoc`: эмиссия | `replace`, `with_original`, `clear_original` | §2.2.1 | A2 |
+| `Plugin`: рендер | `render_kv`, `render_counts`, `render_section`, `render_tree`, `table`, `treegroup`, `critical` | `_critical`, `_treegroup`, `Table` | C1, B1, B3 |
+| `Plugin`: решение | `verdict`, `keep_raw` | `_critical` | C1 |
+| `tools/`: чистые функции | `lines.py`, `group.py`, `table.py`, `text.py`, `scan.py`, `rank.py` | перенос из движка | A1, B5 |
+| Дочерний плагин | контракт `text`/`raw_text`/`answer`/`budget`/`chain` (§2.10.1) | — | C5 |
+
 ### 2.4. `Table` — то, чего не хватает
 
 ```python
