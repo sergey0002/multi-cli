@@ -354,8 +354,8 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
 
     # handles_failure: error-digest обязан сохранить строки, меняющие решение (6.25)
     if getattr(cls, "handles_failure", False) and out.status in ("error", "timeout"):
-        from . import _critical
-        recovered = _critical.recovery_append(out.text, out.raw_text)
+        from ..tools import scan as _scan
+        recovered = _scan.recovery_append(out.text, out.raw_text)
         if recovered != out.text:
             out.text = recovered
             applied.append("failure_retention")

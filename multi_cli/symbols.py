@@ -1,23 +1,23 @@
 """symbols.py — оглавление символов файла (C6.4).
 
-Детерминированные regex (без tree-sitter/LSP — вне scope):
-def/class/fn/function/const/method-сигнатуры. Экспорт: scan(path) → rows.
+Файловый I/O остаётся здесь; сканирование — ``tools.scan.scan_text`` (B5).
 """
-import re
 from pathlib import Path
 
-PATTERNS: list[tuple[str, re.Pattern]] = [
-    ("def", re.compile(r"^\s*(?:async\s+)?def\s+(\w+)")),
-    ("class", re.compile(r"^\s*class\s+(\w+)")),
-    ("fn", re.compile(r"^\s*(?:pub\s+)?(?:async\s+)?fn\s+(\w+)")),
-    ("function", re.compile(r"^\s*(?:export\s+)?function\s+(\w+)")),
-    ("const", re.compile(r"^\s*(?:export\s+)?const\s+(\w+)\s*[=:]")),
-    ("method", re.compile(
-        r"^\s{2,}(?:(?:public|private|protected)\s+)?(?:async\s+)?"
-        r"(\w+)\s*\([^)]*\)\s*(?:->[^{]+)?\{")),
-]
+from .tools.scan import MAX_ROWS, PATTERNS
+from .tools.scan import scan_text as _scan_text
 
-MAX_ROWS = 5000
+__all__ = ["PATTERNS", "MAX_ROWS", "scan", "scan_text"]
+
+
+def scan_text(path: str, text: str, *, offset: int = 1,
+              limit: int | None = None) -> tuple[list[dict], dict]:
+    """Сканировать текст; ``limit=None`` → текущий ``symbols.MAX_ROWS``.
+
+    Обёртка нужна, чтобы патчи ``symbols.MAX_ROWS`` (тесты, конфиг) работали.
+    """
+    return _scan_text(path, text, offset=offset,
+                      limit=MAX_ROWS if limit is None else limit)
 
 
 def scan(path: str) -> tuple[list[dict] | None, dict]:
@@ -27,35 +27,6 @@ def scan(path: str) -> tuple[list[dict] | None, dict]:
     except OSError:
         return None, {}
     return scan_text(path, text)
-
-
-def scan_text(path: str, text: str, *, offset: int = 1,
-              limit: int | None = None) -> tuple[list[dict], dict]:
-    """Scan a snapshot, returning at most MAX_ROWS from a 1-based symbol window."""
-    # Match Path.read_text's universal-newline behavior for raw snapshots.
-    text = text.replace("\r\n", "\n").replace("\r", "\n")
-    cap = min(MAX_ROWS, limit) if limit is not None else MAX_ROWS
-    rows: list[dict] = []
-    total = 0
-    for i, line in enumerate(text.split("\n"), start=1):
-        for kind, pat in PATTERNS:
-            m = pat.match(line)
-            if m:
-                total += 1
-                if total >= offset and len(rows) < cap:
-                    rows.append({"file": path, "line": i, "kind": kind,
-                                 "name": m.group(1)})
-                break
-    truncated = total > len(rows)
-    meta = {
-        "total": total,
-        "shown": len(rows),
-        "truncated": truncated,
-        "file": path,
-        "hint": (f"{len(rows)} of {total} symbols. Context: --read "
-                 f"{path} +<line> 40"),
-    }
-    return rows, meta
 
 
 def main(argv: list[str]) -> int:

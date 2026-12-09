@@ -15,6 +15,8 @@ import re
 from statistics import fmean, median
 from typing import Any, Iterable, Sequence
 
+from ..tools import scan as _scan
+from ..tools import text as _text
 from . import _critical, _generic, _treegroup
 from .. import symbols as _symbols
 from ..rowview import relativize_text
@@ -104,7 +106,7 @@ class OutputDoc:
 
     @property
     def is_json(self) -> bool:
-        return _generic.is_json(self.text)
+        return _text.is_json(self.text)
 
     def attr(self, key: str, default: Any = None) -> Any:
         """Атрибут команды (из ``--attr``) или значение по умолчанию."""
@@ -308,25 +310,25 @@ class OutputDoc:
                 for ln in order]
 
     def critical(self) -> list[str]:
-        """Строки, меняющие решение (reuse ``_critical.find_critical``)."""
-        return _critical.find_critical(self.text)
+        """Строки, меняющие решение (reuse ``_scan.find_critical``)."""
+        return _scan.find_critical(self.text)
 
     def missing_critical(self, view: str | None = None) -> list[str]:
         """Критические строки оригинала, потерянные digest'ом (6.25)."""
-        return _critical.missing_critical(
+        return _scan.missing_critical(
             self.text if view is None else view, self.raw_text)
 
     def json_compact(self) -> str:
         """JSON → компактные строки без потери полей (reuse ``_generic``)."""
-        return _generic.json_compact(self.text)
+        return _text.json_compact(self.text)
 
     def noise(self, *patterns: str) -> str:
-        """Убрать строки-шум по шаблонам (reuse ``_generic.noise_filter``)."""
-        return _generic.noise_filter(self.text, list(patterns))
+        """Убрать строки-шум по шаблонам (reuse ``_text.noise_filter``)."""
+        return _text.noise_filter(self.text, list(patterns))
 
     def strip_ansi(self, text: str | None = None) -> str:
-        """Убрать ANSI-последовательности (reuse ``_generic.ansi_strip``)."""
-        return _generic.ansi_strip(self.text if text is None else text)
+        """Убрать ANSI-последовательности (reuse ``_text.ansi_strip``)."""
+        return _text.ansi_strip(self.text if text is None else text)
 
     def relativize(self) -> str:
         """Сократить абсолютные пути (reuse ``rowview.relativize_text``)."""
