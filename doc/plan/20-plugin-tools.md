@@ -189,6 +189,10 @@ class OutputDoc:
   отданный текст и не публиковать пустой канал.
 - **Бюджет:** `original` учитывается в `budget` отдельно; если оригинал не влезает —
   движок пишет маркер `… [original truncated, N tokens]`, а не теряет его молча.
+- **Порог для `original`:** `original.min_raw_tokens` (по умолчанию 200) — если
+  raw меньше порога, оригинал не прикрепляется даже при `always`/`on_error`:
+  иначе `digest + original` может быть больше raw (бенчмарк: `test-fail`
+  −46,8%, `build-error` −142,5%).
 - **Семантика методов:** `replace(text)` сохраняет уже установленный `original`;
   `with_original()`/`with_original(digest)` устанавливает его; `clear_original()`
   снимает. `keep_raw(doc)` ≡ `doc.with_original()`.
@@ -280,7 +284,7 @@ multi_cli/tools/
 | `defaults`, `env`, `inject` | pre-rewrite (безопасные подстановки) |
 | `hint`, `hint_ok` | подсказки агенту |
 | `on_empty` | пустой вывод: **строка** — легаси-сообщение (≡ `{policy: message}`); **объект** `{policy: ok\|warn\|error\|original\|message, message: "..."}`. `ok` — пусто ожидаемо; `warn` — default, пустой view + hint; `error` — `verdict: failed`, `state=empty_error`, **exit не меняется** (6.2); `original` — показать пустой оригинал; `message` — синтетическая строка |
-| `original` | политика выдачи оригинала: `never` (default) / `always` / `on_error` / `only` (§2.2.1) |
+| `original` | `never` (default) / `always` / `on_error` / `only` — строкой или `{policy: ..., min_raw_tokens: 200}`; порог не прикрепляет оригинал к мелкому выводу (§2.2.1) |
 | `caption` | metadata для выбора плагина и документации: ASCII English, ≤ 80 символов, без директив; в compact-вывод **не публикуется** (4.19), доступен в полном row |
 | `answers` | обязательный вопрос плагина из закрытого списка 6.18 (для отвечающих плагинов); `expect_answer` — в golden-тесте |
 | `handles_failure` | `true` для error-digest (тесты/линт/сборка): плагин обязан сохранить строки, меняющие решение (тест «failure retention») |
@@ -717,6 +721,7 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 `original`-semantics, добавлены `streams`/`exclude_argv`/`attrs_not`/guard входа.
 Структура файлов и примеры формата вывода — [`20-examples.md`](20-examples.md).
 Оценка идей плана против конкурентов — [`20-assessment.md`](20-assessment.md).
+Потенциал выигрыша токенов после реализации — [`20-token-potential.md`](20-token-potential.md).
 Решения по открытым вопросам аудита: **drop-in каталоги** (без реестра, полный
 доверий), `caption` — **ASCII English**, `on_empty: error` → `verdict: failed`
 без смены exit, repeat cache — вне плана 20 (достаточно dedup), таблицы —
