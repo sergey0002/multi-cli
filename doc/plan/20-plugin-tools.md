@@ -75,7 +75,8 @@ multi_cli/plugins/<domain>/<name>/
 
 Новые встроенные плагины — папкой; форма 1 остаётся поддерживаемой для совместимости.
 После P4 все встроенные манифесты лежат в папках; YAML-only плагин = папка с одним
-`manifest.yml` (или старый одиночный файл).
+`manifest.yml` (или старый одиночный файл). Полная структура файлов, анатомия
+манифеста/класса и примеры вывода — [`20-examples.md`](20-examples.md).
 
 **Область действия:** Python-плагины вызываются для **exec-строк** (команда +
 stdout/stderr). Строки `--read` обрабатываются отдельным контуром `_process_read`
@@ -565,6 +566,9 @@ children:
 9. **`caption` и `metrics` не публикуются в compact** (4.19): caption — metadata,
    metrics — отладка/полный row. В view попадает только то, что меняет решение.
 
+Готовые примеры всех форм (digest, таблица, original, digest+original, refuse,
+`on_empty: error`, цепочка детей) — [`20-examples.md`](20-examples.md) §4.
+
 ## 3. Жизненный цикл вызова
 
 ```
@@ -711,6 +715,7 @@ P0–P1 раньше P3: без контракта и `OutputDoc` Python-пла�
 (6.27–6.35). Глубокий аудит плана против кода и конкурентов —
 [`20-audit.md`](20-audit.md): исправлены `on_empty`/`status`/`answers`/loader/
 `original`-semantics, добавлены `streams`/`exclude_argv`/`attrs_not`/guard входа.
+Структура файлов и примеры формата вывода — [`20-examples.md`](20-examples.md).
 Решения по открытым вопросам аудита: **drop-in каталоги** (без реестра, полный
 доверий), `caption` — **ASCII English**, `on_empty: error` → `verdict: failed`
 без смены exit, repeat cache — вне плана 20 (достаточно dedup), таблицы —
