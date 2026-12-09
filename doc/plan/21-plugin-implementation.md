@@ -49,7 +49,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 | ID | Задача | Файлы | Зависит | Критерий | Размер |
 |---|---|---|---|---|---|
 | A1 | Каркас `tools/`: `Op` (Protocol), `REGISTRY`, регистрация | `multi_cli/tools/{__init__,base}.py` | — | unit-тесты; 100% coverage | S |
-| A2 | `OutputDoc`: command/attrs/text/raw_text/original/streams/exit/status/budget/settings/provenance; `tokens/chars/bytes`; `replace`/`with_original`/`clear_original` | `multi_cli/plugins/_doc.py` | A1 | unit-тесты; fallback `n//4` (точный счёт — план 19 T1, словарь `multi_cli/tokens/cl100k_base.tiktoken` уже добавлен); детерминизм | M |
+| A2 | `OutputDoc`: command/attrs/text/raw_text/original/streams/exit/status/budget/settings/provenance; `tokens/chars/bytes`; запросы к тексту §2.3.1 (`grep/keep/drop/first/last/between/counts/extract/group_by/count_by/stats/sub/fit`); `replace`/`with_original`/`clear_original`/`answer`/`refuse` | `multi_cli/plugins/_doc.py` | A1 | unit-тесты; fallback `n//4` (точный счёт — план 19 T1, словарь `multi_cli/tokens/cl100k_base.tiktoken` уже добавлен); детерминизм | L |
 | A3 | Интеграция в `process()`: построить `OutputDoc` из row без смены поведения; вызывать класс плагина через диспетчер | `_engine.py`, `multi_cli/plugins/_pyplugin.py` | A2 | golden byte-for-byte; существующие YAML проходят прежние тесты | M |
 | A4 | Guard `plugin.max_input_bytes` → `skipped_plugin_input` | `_engine.py`, config | A3 | тест на 2 МБ raw; raw сохранён | S |
 
@@ -66,7 +66,7 @@ Kilo **уточняет**, а не разрешает: без него реал�
 
 | ID | Задача | Файлы | Зависит | Критерий | Размер |
 |---|---|---|---|---|---|
-| C1 | Базовый `Plugin`: метаданные-атрибуты (`name`, `argv_prefix`, `on_empty`, `original`, `answers`, `caption`, `capabilities`, `tests`, `children`) + `transform` + инструменты `lines/group_by/treegroup/table/sort/topk/stats/critical/keep_raw/with_original` | `multi_cli/plugins/_pyplugin.py` | A2 | unit-тесты; 100% coverage; валидация атрибутов | M |
+| C1 | Базовый `Plugin`: метаданные-атрибуты (`name`, `argv_prefix`, `on_empty`, `original`, `answers`, `caption`, `capabilities`, `tests`, `children`) + `transform` + универсальный API §2.3.1 (запросы `grep/keep/drop/between/counts/group_by/stats`, рендер `render_*`, решение `verdict`, ответ `answer`/`refuse`) | `multi_cli/plugins/_pyplugin.py`, `multi_cli/plugins/_doc.py` | A2 | unit-тесты; 100% coverage; валидация атрибутов | L |
 | C2 | Loader: папки `plugin.py` + drop-in (`<cwd>/.multi-cli/plugins`, `~/.config/multi-cli/plugins`), приоритет, `shadowed` | `_manifest.py` | C1 | загрузка без флагов; shadowing в отчёте | M |
 | C3 | **Демонтаж YAML-DSL:** `_lineops`-интерпретатор, `_state`, `builtin_data.json`, `generate_builtin_snapshot.py`, `verify_manifests.py`, YAML-ветки loader | `_lineops.py`, `_state.py`, `_manifest.py`, `scripts/`, `tests/` | C2, D1 | YAML-файлов и веток нет; набор тестов зелёный | M |
 | C4 | Реализовать 6.17–6.26: `answers`, `expect_answer`, `view.format=answer`, `skipped_no_answer`, byte-gate | `_engine.py`, `rowview.py`, `_pyplugin.py` | A3 | golden ответа; ответ достаточен без stdout | L |
