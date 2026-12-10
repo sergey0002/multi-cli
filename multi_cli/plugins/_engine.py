@@ -319,7 +319,8 @@ def _attach_manifest_hint(row: dict) -> dict:
     from . import _pyplugin
     try:
         _pyplugin._ensure_loaded()
-        cls = _pyplugin.match(tuple(_dispatch.tokenize(cmd)))
+        cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
+        _dispatch.tokenize(cmd))))
     except Exception:
         return row  # fail-open: подсказка — необязательная надстройка
     if cls is None:
@@ -455,7 +456,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     stdout_path = (row.get("stdout") or {}).get("path", "")
     from . import _pyplugin
     _pyplugin._ensure_loaded()
-    cls = _pyplugin.match(tuple(_dispatch.tokenize(cmd)))
+    cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
+        _dispatch.tokenize(cmd))))
     plugin = cls.name if cls is not None else "generic"
     proc["plugin"] = plugin
     pcfg = _settings(cfg, plugin)
@@ -671,8 +673,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         row["filter"]["matched"] = final_filter["matched"]
 
     # --- preview (до ratio-gate: именно он уменьшает) ---
-    preview_ok = not (plugin_doc is not None
-                      and plugin_doc.provenance.get("preview") is False)
+    preview_ok = not (cls is not None and getattr(cls, "preview", None) is False)
     if (preview_ok and summarized_diff is None and not filt and not protected and not json_passthrough and not preserve_list_rows
             and "… [" not in text and not pcfg.get("lossless") and tg_nodes is None):
         pv = _generic.preview(text, pcfg, path=stdout_path)
@@ -680,8 +681,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             text = pv
             applied.append("preview")
 
-    if (plugin_doc is not None
-            and plugin_doc.provenance.get("always_view")):
+    if cls is not None and getattr(cls, "always_view", False):
         row["_explicit_view"] = True
     # Use the byte-exact spill size: decoding with replacement and newline
     # normalization can otherwise inflate or shrink the denominator.
@@ -870,7 +870,8 @@ def pre_rewrite(cmd: str, cfg: dict) -> dict:
     """Фаза pre: подбор плагина + rewrite дефолтных аргументов (C1.2)."""
     from . import _pre, _pyplugin
     _pyplugin._ensure_loaded()
-    cls = _pyplugin.match(tuple(_dispatch.tokenize(cmd)))
+    cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
+        _dispatch.tokenize(cmd))))
     plugin = cls.name if cls is not None else "generic"
     # defaults — атрибут класса; синтетический словарь для чистой логики _pre.
     manifest = None

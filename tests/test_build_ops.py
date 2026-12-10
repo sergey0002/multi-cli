@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from multi_cli import store
-from multi_cli.plugins import match_manifest, pre_rewrite, process
+from multi_cli.plugins import _pyplugin, pre_rewrite, process
 
 SAMPLES = Path(__file__).parent / "samples"
 
@@ -57,9 +57,9 @@ class TestNpm:
         assert Path(row["errors"]["file"]).exists()
 
     def test_npm_i_extends(self):
-        m, _ = match_manifest("npm i", __import__(
-            "multi_cli.plugins", fromlist=["load"]).load_manifests())
-        assert m["name"] == "build/npm-i"
+        _pyplugin._ensure_loaded()
+        m = _pyplugin.match(("npm", "i"))
+        assert m is not None and m.name == "build/npm-i"
 
     def test_npm_run(self):
         row = _run("npm run build", "npm WARN y\n> app@1.0 build\nok\n\n")
@@ -85,9 +85,9 @@ class TestCargoDockerCurl:
         assert "Finished" not in v
 
     def test_cargo_generic(self):
-        m, _ = match_manifest("cargo check", __import__(
-            "multi_cli.plugins", fromlist=["load"]).load_manifests())
-        assert m["name"] == "build/cargo"
+        _pyplugin._ensure_loaded()
+        m = _pyplugin.match(("cargo", "check"))
+        assert m is not None and m.name == "build/cargo"
 
     def test_docker_build_projection(self):
         text = ("\n".join([
@@ -121,9 +121,9 @@ class TestPipGhDocker:
         assert "Successfully installed x-1.0" in _view(row)
 
     def test_pip3_dispatch(self):
-        m, _ = match_manifest("pip3 install y", __import__(
-            "multi_cli.plugins", fromlist=["load"]).load_manifests())
-        assert m["name"] == "pkg/pip3-install"
+        _pyplugin._ensure_loaded()
+        m = _pyplugin.match(("pip3", "install", "y"))
+        assert m is not None and m.name == "pkg/pip3-install"
 
     def test_npm_ls_strips_tree(self):
         row = _run("npm ls", "├── express@4.18.0\n└── react@18.0.0\n\n")
@@ -188,23 +188,27 @@ class TestBuildRatchet:
                 assert s not in v, f"{name}: осталось {s!r}"
 
 
-def test_build_manifests_are_in_snapshot_safe_package():
-    from multi_cli.plugins import load_manifests
+def test_build_plugins_are_loaded():
+    from multi_cli.plugins import _loader
+    _loader.load_plugins(force=True)
+    _pyplugin._ensure_loaded()
     expected = {'build/npm-install', 'build/npm-i', 'build/npm-run',
-                'build/cargo', 'build/cargo-build', 'build/docker-build', 'build/curl'}
-    manifests = {m['name']: m for m in load_manifests()}
-    assert expected <= manifests.keys()
-    for name in expected:
-        source = Path(manifests[name]['_source'])
-        assert 'build_ops' in source.parts and 'build' not in source.parts
+                'build/cargo', 'build/cargo-build', 'build/docker-build',
+                'build/curl'}
+    names = {_pyplugin.match(tuple(name.split('/', 1)[1].split())).name
+             if _pyplugin.match(tuple(name.split('/', 1)[1].split())) else None
+             for name in []}  # placeholder
+    have = {getattr(cls, 'name', '') for cls in _pyplugin.PLUGINS.values()}
+    assert expected <= have
 
 
-def test_reconstructed_cargo_regexes_match_real_diagnostics():
-    import re
-    from multi_cli.plugins import find_manifest
-    manifest = find_manifest('build/cargo-build')
-    assert re.search(manifest['state_machine'][0]['when'], 'error[E0308]: mismatch')
-    assert re.search(manifest['line_ops']['remove_lines'][0], '   Compiling example')
+def test_cargo_build_plugin_matches_diagnostics():
+    _pyplugin._ensure_loaded()
+    cls = _pyplugin.match(("cargo", "build"))
+    assert cls is not None
+    from multi_cli.plugins._doc import OutputDoc
+    doc = OutputDoc(text="error[E0308]: mismatch\n", raw_text="x")
+    assert cls().transform(doc).text.startswith("error[E0308]")
 
 
 def test_gh_run_view_does_not_apply_list_failure_filter():

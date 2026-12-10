@@ -6,6 +6,7 @@ class NpmI(Plugin):
     name = "build/npm-i"
     argv_prefix = ("npm", "i")
     always_view = True
+    noise_lines = []
     defaults = {"args": ["--no-audit", "--no-fund", "--loglevel=error"],
                 "skip_if_present": ["--no-audit", "--audit", "--no-fund",
                                     "--fund", "--loglevel"]}

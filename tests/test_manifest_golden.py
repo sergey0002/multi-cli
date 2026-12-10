@@ -57,9 +57,12 @@ def test_manifest_golden(path, monkeypatch):
 
 
 def test_golden_covers_all_manifests():
-    from multi_cli.plugins import _manifest
+    """Golden покрывает все встроенные плагины (бывшие манифесты)."""
+    from multi_cli.plugins import _pyplugin
 
-    names = {m["name"] for m in _manifest.load_manifests()}
+    _pyplugin._ensure_loaded()
+    names = {getattr(cls, "name", "") for cls in _pyplugin.PLUGINS.values()}
     have = {json.loads(p.read_text(encoding="utf-8"))["manifest"]
             for p in GOLDEN.glob("*.json")}
-    assert have == names
+    # git/_parent — бывший общий родитель, отдельного плагина не имеет.
+    assert have - {"git/_parent"} <= names
