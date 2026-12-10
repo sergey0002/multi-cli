@@ -4,7 +4,23 @@ from pathlib import Path
 import pytest
 
 from multi_cli import store
-from multi_cli.plugins import _manifest, process
+from multi_cli.plugins import process
+
+def plugin_prefix(name):
+    """argv_prefix плагина по имени (замена find_manifest)."""
+    from multi_cli.plugins import _pyplugin
+    _pyplugin._ensure_loaded()
+    for cls in _pyplugin.PLUGINS.values():
+        if getattr(cls, "name", "") == name:
+            return list(getattr(cls, "argv_prefix", ()))
+    raise KeyError(name)
+
+
+def builtin_plugin_names():
+    from multi_cli.plugins import _pyplugin
+    _pyplugin._ensure_loaded()
+    return {getattr(cls, "name", "") for cls in _pyplugin.PLUGINS.values()}
+
 
 ERROR_PLUGINS = {
     'build/cargo', 'build/cargo-build', 'build/curl', 'build/docker-build',
@@ -17,8 +33,8 @@ ERROR_PLUGINS = {
 
 
 def test_sidecar_matrix_covers_all_builtin_error_plugins():
-    actual = {m['name'] for m in _manifest.load_manifests()
-              if m['name'].startswith(('test/', 'lint/', 'build/', 'pkg/'))}
+    actual = {name for name in builtin_plugin_names()
+              if name.startswith(('test/', 'lint/', 'build/', 'pkg/'))}
     assert actual == ERROR_PLUGINS
 
 
@@ -26,8 +42,7 @@ def test_sidecar_matrix_covers_all_builtin_error_plugins():
 @pytest.mark.parametrize('scenario', ['success', 'failure', 'timeout', 'filter',
                                        'min_length', 'lossless', 'nul', 'json', 'protected', 'stderr'])
 def test_error_plugin_sidecar_for_processing_modes(name, scenario):
-    manifest = _manifest.find_manifest(name)
-    prefix = ['python' if value == '*' else value for value in manifest['match']['argv_prefix']]
+    prefix = ['python' if value == '*' else value for value in plugin_prefix(name)]
     cmd = ' '.join(prefix)
     ident = 'sidecar-matrix'
     status = 'ok' if scenario in ('success', 'nul', 'json', 'protected') else 'error'
