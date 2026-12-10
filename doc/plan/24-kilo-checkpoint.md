@@ -1,8 +1,15 @@
 # 24. Kilo checkpoint (E5): задание агенту на сбор данных
 
-**Статус:** заблокирован доступом к `kilo.db` · **План:** [21](21-plugin-implementation.md),
-пункт **E5 / M6 «Kilo checkpoint»** · **Зависимости:** [20-token-potential](20-token-potential.md)
+**Статус:** ВЫПОЛНЕН 2026-12-10 (окно 2026-12-01 — 2026-12-11, проект
+`multicall`) · **План:** [21](21-plugin-implementation.md), пункт **E5 / M6
+«Kilo checkpoint»** · **Зависимости:** [20-token-potential](20-token-potential.md)
 §6 (методика), [22](22-plugin-hardening.md) §7 (DoD).
+
+Артефакты: `benchmark/kilo-history-stats.{json,md}`,
+`benchmark/multicli-usage-report.{json,md}`,
+`benchmark/multicli-usage-invocations.jsonl`, `benchmark/assortment-v1.md`.
+Итог: `realized` 137 646 токенов, `no_full_read_rate` 49.7%, `R = 34.7%`
+(между «сейчас» и консервативным сценарием; прогноз 40–50% не подтверждён).
 
 Этот документ — самодостаточная карточка: агенту, у которого есть доступ к
 реальной базе Kilo, достаточно **этого файла** и документов из §1, чтобы собрать
