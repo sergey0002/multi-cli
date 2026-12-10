@@ -54,13 +54,26 @@ def test_count_is_deterministic_across_processes():
     assert first == second and int(first) > 0
 
 
-def test_without_tiktoken_falls_back_to_heuristic(monkeypatch):
+def test_without_tiktoken_falls_back_to_heuristic(monkeypatch, capsys):
     _reset(monkeypatch)
     monkeypatch.setitem(sys.modules, "tiktoken", None)
     tokens.reset()
     assert tokens.source() == "heuristic"
     assert tokens.count("hello world") == 2      # 11 байт // 4
     assert "tiktoken" in tokens.error()
+    # Штатный режим без extra [tokens] — без шума в stderr.
+    assert capsys.readouterr().err == ""
+
+
+def test_explicit_tokenizer_without_extra_warns(monkeypatch, capsys, tmp_path):
+    _reset(monkeypatch)
+    copy = tmp_path / "ranks.tiktoken"
+    copy.write_bytes(tokens.RANKS_PATH.read_bytes())
+    monkeypatch.setenv("MULTI_CLI_TOKENIZER", str(copy))
+    monkeypatch.setitem(sys.modules, "tiktoken", None)
+    tokens.reset()
+    assert tokens.source() == "heuristic"
+    assert "tokenizer unavailable" in capsys.readouterr().err
 
 
 def test_env_heuristic_off(monkeypatch):
