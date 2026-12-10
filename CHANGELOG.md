@@ -1,5 +1,14 @@
 # Changelog
 
+## Не выпущено — план 21: ассортимент v0 и Kilo-checkpoint (E1–E4, F1–F4)
+- Реестр кандидатов `research/plugin-assortment.json`: 50 встроенных классов + 10 Tier A + 16 Tier B (семья, `argv_prefix`, attrs, caption, evidence).
+- `scripts/plugin_assortment.py`: детерминированный рейтинг `priority = 100*(0.45*impact + 0.30*volume + 0.15*spread − 0.05*risk − 0.05*size)` и жадный set-cover атрибутов до 95% массы; `--kilo`, `--candidates`, `--out`, `--json`; проверка схемы реестра и Kilo-отчёта (обратная совместимость: отчёт без версии считается версией 1).
+- Ассортимент v0 — `benchmark/assortment-v0.md` (без истории Kilo, с уверенностью `high/medium/low`).
+- Бенчмарк E4: добавлены `test-fail-large` и `shell-error`, отчёт `error_cases` требует неотрицательной экономии; замер гейта `original.min_raw_tokens` (малый вывод — без `original`, крупный — ссылка на spill).
+- `scripts/kilo_history_stats.py`: `--redact` по умолчанию (`Bearer`, `token=`, `api_key=`, `password=`, `--password …` → `<REDACTED>`), `--no-redact` для локального анализа, `--schema` и `schema_version` в JSON; e2e на синтетическом `tests/fixtures/kilo/sample.db`.
+- Rollback drop-in: `MULTI_CLI_NO_PROJECT_PLUGINS=1` отключает env/project/user плагины, остаются встроенные.
+- Документация: `doc/kilo-code-logs.md` §11, `doc/plan/20-examples.md` §8, `doc/state/05-plugin-engine.md`, `doc/plan/21-plugin-implementation.md` (чек-лист закрыт, E5 заблокирован базой).
+
 ## Не выпущено — план 21: плагины только на Python (C3/D2/D3)
 - Демонтаж YAML-DSL (C3): удалены `_lineops.py`, `_state.py`, `_manifest.py`, `builtin_snapshot.py`, `scripts/generate_builtin_snapshot.py`, `scripts/verify_manifests.py` и все `*/manifests/*.yml`. Плагины — только Python-классы `multi_cli/plugins/<domain>/<name>/plugin.py` (конституция 6.1, ред. 2.5); общая логика — наследование (`git/_base.py`), синонимы — отдельные классы.
 - Подсказки переехали из YAML: `multi_cli/hints.yml` → `multi_cli/hints.json`; `PyYAML` больше не требуется (`dependencies = []`). Override — `MULTI_CLI_HINTS` → `./hints.json` → встроенный.
