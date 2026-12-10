@@ -1,3 +1,0 @@
-name: build/npm-i
-extends: build/npm-install
-match: {argv_prefix: [npm, i]}

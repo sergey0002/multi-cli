@@ -1,3 +1,0 @@
-name: test/jest-npx
-extends: test/jest
-match: {argv_prefix: [npx, jest]}

@@ -1,9 +1,0 @@
-# An individual workflow run is not a list and must not be projected as one.
-name: gh/run-view
-match: {argv_prefix: [gh, run, view]}
-hint: "логи упавших задач: gh run view <id> --log-failed; полный вывод: stdout.path"
-
-tests:
-  - name: retains important output
-    input: "Workflow successful\nJob test completed\n"
-    expected: "Job test completed"
