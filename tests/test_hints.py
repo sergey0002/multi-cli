@@ -165,6 +165,13 @@ class TestErrorHint:
         hints.reset_cache()
         assert hints.error_hint("exec", "unknown_flag") == ""
 
+    def test_bad_input_substitutes_error_keeps_literal_braces(self):
+        """{id,cmd} — литерал, а не плейсхолдер: {error} обязан подставиться."""
+        hints.reset_cache()
+        s = hints.error_hint("exec", "bad_input", error="boom")
+        assert "--input unreadable: boom." in s
+        assert "{id,cmd} or {id,file,offset,limit}" in s
+
 
 class TestInfoHint:
     def test_view_file(self):

@@ -1,5 +1,10 @@
 # Changelog
 
+## Не выпущено — exec: понятная ошибка для `--require ''`
+- Ошибка значения `--require/--expect/--expect-re` больше не выдаёт подсказку от `--input` («--input unreadable…»): `_parse_gates` и `_load_items` разведены по разным `try`, флаговые ошибки получают hint `bad_gate` с форматом `ID=DEP[,DEP]`.
+- Починен шаблон `bad_input` в `hints.json`: фигурные скобки `{id,cmd}`/`{id,file,offset,limit}` не были экранированы, `str.format` падал по `KeyError`, и `{error}` оставался неподставленным (выводился литералом).
+- Пустое значение флага показывается явно: `--require needs ID=value, got: ''` вместо `got: ` с невидимым пустым аргументом.
+
 ## Не выпущено — bench: явный preflight вместо «потери фактов»
 - `scripts/bench_representative.py`: если в интерпретаторе нет `pytest` (или нет `git`), скрипт сразу завершается с rc 2 и понятным сообщением вместо 33/45 «пропавших фактов» — так выглядит запуск через системный `python3` без venv. Для прогона: `.venv/bin/python scripts/bench_representative.py --runs 3`.
 

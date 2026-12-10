@@ -32,12 +32,13 @@
       "bad_mode": "bad --mode \"{value}\". Use sequential|parallel.",
       "duplicate_id": "duplicate id. Each id must be unique.",
       "empty_batch": "empty batch. Format: --cmd \"id=X :: command\". Args: {args}",
-      "bad_input": "--input unreadable: {error}. Need JSON array of {id,cmd} or {id,file,offset,limit}.",
+      "bad_input": "--input unreadable: {error}. Need JSON array of {{id,cmd}} or {{id,file,offset,limit}}.",
       "parallel_denied": "id \"{id}\" not allowed in parallel (read-only only). Use sequential.",
       "dep_missing": "\"{dep}\" not found. Install it and retry.",
       "bad_detail": "bad --detail \"{value}\". Use meta|preview|full.",
       "expand_missing": "no spill for id={id}. Run the batch first, then --expand ID.",
       "bad_gate": "{error}. --require \"ID=DEP\" / --expect \"ID=text\" / --expect-re \"ID=regex\".",
+      "gate_format": "Format: --require \"ID=DEP[,DEP]\"; --expect \"ID=text\"; --expect-re \"ID=regex\".",
       "gate_parallel": "--require/--stop-on-error need --mode sequential (order matters)."
     }
   },
