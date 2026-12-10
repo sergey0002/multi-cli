@@ -12,5 +12,6 @@ __pycache__/
 .venv/
 .venv-rivals/
 .rivals-src/
+references/rivals/
 *.egg-info/
 *,cover
