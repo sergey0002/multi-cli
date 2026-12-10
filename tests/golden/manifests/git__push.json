@@ -1,0 +1,22 @@
+{
+  "manifest": "git/push",
+  "argv": [
+    "git",
+    "push"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "Enumerating objects: 10\n   main -> main\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "   main -> main\n",
+      "has_view": true,
+      "applied": [
+        "plugin:git/push"
+      ],
+      "state": "applied",
+      "hint": "force-with-lease: git push --force-with-lease; remote: git remote -v"
+    }
+  ]
+}

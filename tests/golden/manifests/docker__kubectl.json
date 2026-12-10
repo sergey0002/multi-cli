@@ -1,0 +1,19 @@
+{
+  "manifest": "docker/kubectl",
+  "argv": [
+    "kubectl"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "NAME READY STATUS\napi-abc 1/1 Running\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "NAME READY STATUS\napi-abc 1/1 Running\n",
+      "has_view": true,
+      "applied": [],
+      "state": "applied",
+      "hint": "события: kubectl get events; описания: kubectl describe <res>"
+    }
+  ]
+}

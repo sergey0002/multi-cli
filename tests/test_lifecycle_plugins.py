@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from multi_cli import store
-from multi_cli.plugins import match_manifest, pre_rewrite, process
+from multi_cli.plugins import _pyplugin, pre_rewrite, process
 
 SAMPLES = Path(__file__).parent / "samples"
 
@@ -57,9 +57,9 @@ class TestPytest:
         assert "ERROR file_not_found.py" in v
 
     def test_module_invocation(self):
-        m, _ = match_manifest("python3 -m pytest -q", __import__(
-            "multi_cli.plugins", fromlist=["load"]).load_manifests())
-        assert m["name"] == "test/pytest-module"
+        _pyplugin._ensure_loaded()
+        m = _pyplugin.match(("python3", "-m", "pytest"))
+        assert m is not None and m.name == "test/pytest-module"
         pre = pre_rewrite("python3 -m pytest -q", {})
         assert pre["exec"] == "python3 -m pytest -q"
 
@@ -106,9 +106,9 @@ class TestGoJestCargo:
         assert "1 failed" in v
 
     def test_jest_npx_dispatch(self):
-        m, _ = match_manifest("npx jest --watch", __import__(
-            "multi_cli.plugins", fromlist=["load"]).load_manifests())
-        assert m["name"] == "test/jest-npx"
+        _pyplugin._ensure_loaded()
+        m = _pyplugin.match(("npx", "jest", "--watch"))
+        assert m is not None and m.name == "test/jest-npx"
 
     def test_cargo_test_noise_stripped(self):
         text = ("   Compiling demo v0.1.0\n"
@@ -165,10 +165,9 @@ class TestLint:
         assert "app.py (2)" in v
 
     def test_clippy_extends_ruff(self):
-        m, _ = match_manifest("cargo clippy", __import__(
-            "multi_cli.plugins", fromlist=["load"]).load_manifests())
-        assert m["name"] == "lint/clippy"
-        assert "group_by" in m["line_ops"]      # унаследовано от ruff
+        _pyplugin._ensure_loaded()
+        m = _pyplugin.match(("cargo", "clippy"))
+        assert m is not None and m.name == "lint/clippy"
 
     def test_prettier(self):
         text = ("Checking formatting...\n"

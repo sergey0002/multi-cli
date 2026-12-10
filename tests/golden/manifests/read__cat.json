@@ -1,0 +1,21 @@
+{
+  "manifest": "read/cat",
+  "argv": [
+    "cat"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "alpha\nbeta\ngamma\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100"
+    }
+  ]
+}

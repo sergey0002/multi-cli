@@ -1,0 +1,21 @@
+{
+  "manifest": "lint/prettier",
+  "argv": [
+    "prettier"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "Checking formatting...\n[warn] src/order.js\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "[warn] src/order.js\n",
+      "has_view": true,
+      "applied": [
+        "plugin:lint/prettier"
+      ],
+      "state": "applied",
+      "hint": "формат: prettier --write ."
+    }
+  ]
+}

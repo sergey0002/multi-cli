@@ -1,5 +1,8 @@
-"""Тесты движка плагинов (C1): manifest/dispatch/lineops/critical/generic/
-state/pre/metrics/engine. Каждая ветка — 100% coverage."""
+"""Тесты движка плагинов (C1/C3): critical/generic/pre/metrics/engine.
+
+YAML-манифесты удалены (C3): плагины — Python-классы, поэтому фикстуры
+регистрируют классы-наследники Plugin.
+"""
 import json
 import os
 from pathlib import Path
@@ -8,41 +11,31 @@ import pytest
 
 from multi_cli import store
 from multi_cli.plugins import (
-    find_manifest, load_manifests, match_manifest, normalize_tokens,
-    pre_rewrite, process, reset_cache, tokenize,
+    Plugin, normalize_tokens, pre_rewrite, process, register_plugin,
+    reset_plugins, tokenize,
 )
-from multi_cli.plugins import _critical, _dispatch, _generic, _lineops
-from multi_cli.plugins import _manifest, _metrics, _pre, _state
+from multi_cli.plugins import _critical, _generic, _metrics, _pre, _pyplugin
 from multi_cli.plugins import _engine
 
 
 # ---------- фикстуры ----------
 
-@pytest.fixture
-def manifest_dir(tmp_path, monkeypatch):
-    d = tmp_path / "manifests"
-    d.mkdir()
-    monkeypatch.setenv("MULTI_CLI_PLUGINS", str(d))
-    # изоляция: только env-манифесты, без builtin git/*
-    monkeypatch.setattr(_manifest, "_BUILTIN_ROOT", Path("/nonexistent"))
-    reset_cache()
-    yield d
-    reset_cache()
+@pytest.fixture(autouse=True)
+def _isolated_plugins():
+    """Каждый тест стартует с чистым реестром (без builtin-плагинов)."""
+    reset_plugins()
+    yield
+    reset_plugins()
 
 
-def write_manifest(d: Path, name: str, body: str) -> Path:
-    p = d / f"{name}.yml"
-    p.write_text(body, encoding="utf-8")
-    return p
-
-
-BASIC = """
-name: demo/cat
-match: {argv_prefix: [demo-cat]}
-view: {format: table}
-line_ops: {strip_lines_matching: ["^noise"]}
-hint: "try demo-cat --help"
-"""
+def make_plugin(name="demo/cat", prefix=("demo-cat",), **attrs):
+    """Собрать и зарегистрировать плагин (замена YAML-манифеста)."""
+    body = {"name": name, "argv_prefix": tuple(prefix)}
+    body.update(attrs)
+    body.setdefault("transform", lambda self, doc: doc)
+    cls = type("T" + name.replace("/", "_").replace("-", "_"), (Plugin,), body)
+    register_plugin(cls)
+    return cls
 
 
 def make_row(id_, text, err="", cmd="echo x", exit_=0):
@@ -57,300 +50,6 @@ def make_row(id_, text, err="", cmd="echo x", exit_=0):
                        "defaults_used": False, "ratio": 1.0,
                        "state": "applied"},
     }
-
-
-# ---------- _manifest ----------
-
-class TestManifest:
-    def test_load_valid(self, manifest_dir):
-        write_manifest(manifest_dir, "a", BASIC)
-        ms = load_manifests()
-        assert [m["name"] for m in ms] == ["demo/cat"]
-        assert ms[0]["_source"].endswith("a.yml")
-
-    def test_sorted_by_name(self, manifest_dir):
-        write_manifest(manifest_dir, "z", BASIC)
-        write_manifest(manifest_dir, "a",
-                       BASIC.replace("demo/cat", "demo/aaa")
-                       .replace("[demo-cat]", "[demo-aaa]"))
-        assert [m["name"] for m in load_manifests()] == ["demo/aaa", "demo/cat"]
-
-    def test_bad_yaml_ignored(self, manifest_dir):
-        write_manifest(manifest_dir, "bad", "name: [oops\n  :")
-        write_manifest(manifest_dir, "ok", BASIC)
-        assert [m["name"] for m in load_manifests()] == ["demo/cat"]
-
-    @pytest.mark.parametrize("body", [
-        "- just a list\n",
-        "name: x\n",                      # нет match
-        "match: {argv_prefix: [x]}\n",    # нет name
-        "name: x\nmatch: {argv_prefix: notalist}\n",
-        "name: 5\nmatch: {argv_prefix: [x]}\n",
-    ])
-    def test_invalid_shape(self, manifest_dir, body):
-        write_manifest(manifest_dir, "v", body)
-        write_manifest(manifest_dir, "ok", BASIC)
-        assert [m["name"] for m in load_manifests()] == ["demo/cat"]
-
-    def test_directory_as_yml_oserror(self, manifest_dir):
-        (manifest_dir / "dir.yml").mkdir()
-        write_manifest(manifest_dir, "ok", BASIC)
-        assert [m["name"] for m in load_manifests()] == ["demo/cat"]
-
-    def test_missing_env_dir(self, monkeypatch):
-        monkeypatch.setenv("MULTI_CLI_PLUGINS", "/nonexistent/plugins")
-        monkeypatch.setattr(_manifest, "_BUILTIN_ROOT", Path("/nonexistent"))
-        reset_cache()
-        assert load_manifests() == []
-
-    def test_builtin_git_present(self):
-        # без изоляции — builtin git-манифесты видны
-        names = {m["name"] for m in load_manifests()}
-        assert "git/status" in names
-
-    def test_cache_and_force(self, manifest_dir):
-        write_manifest(manifest_dir, "a", BASIC)
-        assert len(load_manifests()) == 1
-        write_manifest(manifest_dir, "b",
-                       BASIC.replace("demo/cat", "demo/b")
-                       .replace("[demo-cat]", "[demo-b]"))
-        assert len(load_manifests()) == 1          # из кеша
-        assert len(load_manifests(force=True)) == 2
-
-    def test_find_manifest(self, manifest_dir):
-        write_manifest(manifest_dir, "a", BASIC)
-        assert find_manifest("demo/cat")["name"] == "demo/cat"
-        assert find_manifest("nope") is None
-
-    def test_builtin_scan_no_crash(self):
-        # встроенные каталоги manifests/ сейчас отсутствуют — просто не падаем
-        reset_cache()
-        assert isinstance(load_manifests(), list)
-
-    def test_builtin_root_missing(self, monkeypatch):
-        monkeypatch.setattr(_manifest, "_BUILTIN_ROOT", Path("/nonexistent"))
-        reset_cache()
-        assert load_manifests() == []
-
-    def test_builtin_dir_scanned(self, monkeypatch, tmp_path):
-        root = tmp_path / "plug"
-        (root / "git" / "manifests").mkdir(parents=True)
-        (root / "git" / "manifests" / "g.yml").write_text(
-            "name: demo/bi\nmatch: {argv_prefix: [demo-bi]}\n")
-        monkeypatch.setattr(_manifest, "_BUILTIN_ROOT", root)
-        reset_cache()
-        names = [m["name"] for m in load_manifests()]
-        assert "demo/bi" in names
-
-
-# ---------- _dispatch ----------
-
-class TestDispatch:
-    @pytest.mark.parametrize("cmd,toks", [
-        ("ls -la", ["ls", "-la"]),
-        ("echo 'a b' c", ["echo", "a b", "c"]),
-        ('echo "x|y"', ["echo", "x|y"]),
-        ("echo a\\ b", ["echo", "a b"]),
-        ('echo "unterminated', ["echo", "unterminated"]),
-        ("echo 'single", ["echo", "single"]),
-        ("", []),
-    ])
-    def test_tokenize(self, cmd, toks):
-        assert tokenize(cmd) == toks
-
-    def test_normalize_tokens(self):
-        assert normalize_tokens(["/usr/bin/git", "status"]) == ["git", "status"]
-        assert normalize_tokens(["git", "s"]) == ["git", "s"]
-        assert normalize_tokens([]) == []
-
-    def test_match_specificity(self):
-        ms = [
-            {"name": "long", "match": {"argv_prefix": ["git", "status"]}},
-            {"name": "short", "match": {"argv_prefix": ["git"]}},
-        ]
-        m, spec = match_manifest("git status --porcelain", ms)
-        assert m["name"] == "long" and spec == 2
-        m, spec = match_manifest("git log -1", ms)
-        assert m["name"] == "short" and spec == 1
-
-    def test_match_wildcard(self):
-        ms = [{"name": "w", "match": {"argv_prefix": ["*", "status"]}}]
-        m, _ = match_manifest("anything status", ms)
-        assert m["name"] == "w"
-        m, _ = match_manifest("anything else", ms)
-        assert m is None
-
-    def test_match_none(self):
-        m, spec = match_manifest("nope nope", [
-            {"name": "x", "match": {"argv_prefix": ["other"]}}])
-        assert m is None and spec == 0
-
-    def test_match_tie_deterministic(self):
-        ms = [
-            {"name": "bbb", "match": {"argv_prefix": ["same"]}},
-            {"name": "aaa", "match": {"argv_prefix": ["same"]}},
-        ]
-        m1, _ = match_manifest("same arg", ms)
-        m2, _ = match_manifest("same arg", list(reversed(ms)))
-        # ничья по score → детерминированный победитель по имени
-        assert m1["name"] == m2["name"] == "aaa"
-
-    def test_match_short_tokens_vs_long_prefix(self):
-        ms = [{"name": "x", "match": {"argv_prefix": ["git", "status"]}}]
-        m, spec = match_manifest("git", ms)   # токенов меньше префикса
-        assert m is None and spec == 0
-
-    def test_match_empty_prefix(self):
-        ms = [{"name": "x", "match": {"argv_prefix": []}}]
-        m, _ = match_manifest("anything", ms)
-        assert m is None
-
-    def test_tokenize_double_space(self):
-        assert tokenize("a  b") == ["a", "b"]
-
-    def test_match_by_name(self):
-        ms = [{"name": "x", "match": {"argv_prefix": ["x"]}}]
-        assert _dispatch.match_by_name("x", ms) is ms[0]
-        assert _dispatch.match_by_name("y", ms) is None
-
-    def test_normalize_path_for_match(self):
-        ms = [{"name": "g", "match": {"argv_prefix": ["git", "diff"]}}]
-        m, _ = match_manifest("/usr/bin/git diff", ms)
-        assert m is not None
-
-
-# ---------- _lineops ----------
-
-class TestLineOps:
-    def test_no_ops(self):
-        assert _lineops.apply_line_ops("a\nb", None) == "a\nb"
-        assert _lineops.apply_line_ops("a", {}) == "a"
-
-    def test_keep_lines(self):
-        out = _lineops.apply_line_ops(
-            "keep1\nskip\nkeep2", {"keep_lines": ["^keep"]})
-        assert out == "keep1\nkeep2"
-
-    def test_remove_lines(self):
-        out = _lineops.apply_line_ops(
-            "a\nREMOVE\nb", {"remove_lines": ["REMOVE"]})
-        assert out == "a\nb"
-
-    def test_strip_bad_regex_ignored(self):
-        text = "a\nb"
-        assert _lineops.apply_line_ops(
-            text, {"keep_lines": ["[unclosed"]}) == text
-        # remove/strip с битыми regex — тоже no-op
-        assert _lineops.apply_line_ops(
-            text, {"remove_lines": ["[x"]}) == text
-        assert _lineops.apply_line_ops(
-            text, {"strip_lines_matching": ["[x"]}) == text
-
-    def test_strip_lines_matching(self):
-        out = _lineops.apply_line_ops(
-            "noise1\nreal\nnoise2", {"strip_lines_matching": ["^noise"]})
-        assert out == "real"
-
-    def test_truncate_line_at(self):
-        out = _lineops.apply_line_ops("x" * 500,
-                                      {"truncate_line_at": 100})
-        assert out.endswith("…[cut]") and len(out) == 107
-
-    def test_truncate_noop(self):
-        assert _lineops.apply_line_ops("short", {"truncate_line_at": 10}) == "short"
-        assert _lineops.apply_line_ops("x", {"truncate_line_at": 0}) == "x"
-
-    def test_dedup_counts(self):
-        out = _lineops.apply_line_ops(
-            "GET /a\nGET /b\nGET /a", {"dedup": True})
-        assert out == "GET /a ×2\nGET /b"
-
-    def test_aggregate(self):
-        out = _lineops.apply_line_ops(
-            "ERROR x\nok\nERROR y",
-            {"aggregate": {"errors": "^ERROR", "bad": "^nope"}})
-        assert out == "errors: 2\nbad: 0"
-
-    def test_aggregate_only_invalid_gives_empty(self):
-        # ни одной валидной группы → пустой список строк
-        assert _lineops.apply_line_ops("a\nb", {"aggregate": {"x": "["}}) == ""
-
-    def test_group_by(self):
-        out = _lineops.apply_line_ops(
-            "pkg ERR a\npkg ERR b\nok line",
-            {"group_by": r"^(\S+ ERR)"})
-        assert out.split("\n")[0] == "pkg ERR (2)"
-        assert "ok line" in out
-
-    def test_group_by_no_capture(self):
-        out = _lineops.apply_line_ops("aaa\nbbb",
-                                      {"group_by": r"^[ab]+"})
-        assert out.startswith("aaa (1)")
-
-    def test_group_by_bad_regex(self):
-        text = "a\nb"
-        assert _lineops.apply_line_ops(text, {"group_by": "["}) == text
-
-    def test_regex_extract(self):
-        out = _lineops.apply_line_ops(
-            "code=404 msg=fail\ncode=200",
-            {"regex_extract": r"code=(\d+)"})
-        assert out == "404\n200"
-
-    def test_regex_extract_no_groups(self):
-        out = _lineops.apply_line_ops(
-            "abc\ndef", {"regex_extract": r"a.c"})
-        assert out == "abc"
-
-    def test_regex_extract_bad(self):
-        text = "abc"
-        assert _lineops.apply_line_ops(text, {"regex_extract": "["}) == text
-
-    def test_replace(self):
-        out = _lineops.apply_line_ops(
-            "user=alice@x", {"replace": [{"from": r"@\S+", "to": "@…"}]})
-        assert out == "user=alice@…"
-
-    def test_replace_non_dict_and_bad(self):
-        text = "a@b"
-        out = _lineops.apply_line_ops(
-            text, {"replace": ["junk", {"from": "[", "to": "y"}]})
-        assert out == text
-
-    def test_head_tail(self):
-        lines = "\n".join(f"L{i}" for i in range(10))
-        out = _lineops.apply_line_ops(lines, {"head": 2, "tail": 2})
-        assert "6 lines omitted" in out
-        assert out.split("\n")[0] == "L0" and out.split("\n")[-1] == "L9"
-
-    def test_head_tail_small_input(self):
-        assert _lineops.apply_line_ops(
-            "a\nb", {"head": 5, "tail": 5}) == "a\nb"
-
-    def test_head_only(self):
-        out = _lineops.apply_line_ops(
-            "\n".join(f"L{i}" for i in range(10)), {"head": 3, "tail": 0})
-        assert "7 lines omitted" in out and "L9" not in out
-
-    def test_from_marker(self):
-        out = _lineops.apply_line_ops(
-            "preamble\n=== FAILURES ===\nboom",
-            {"from_marker": r"^=== FAILURES ==="})
-        assert out.startswith("=== FAILURES ===")
-
-    def test_from_marker_absent(self):
-        assert _lineops.apply_line_ops("nothing", {"from_marker": "^X"}) == ""
-
-    def test_from_marker_bad_regex(self):
-        assert _lineops.apply_line_ops("abc", {"from_marker": "["}) == "abc"
-
-    def test_truncate_bytes(self):
-        out = _lineops.apply_line_ops("x" * 100, {"truncate_bytes": 10})
-        assert out.endswith("…[bytes cut]")
-
-    def test_truncate_bytes_noop(self):
-        assert _lineops.apply_line_ops("abc", {"truncate_bytes": 100}) == "abc"
-        assert _lineops.apply_line_ops("abc", {"truncate_bytes": 0}) == "abc"
 
 
 # ---------- _critical ----------
@@ -491,36 +190,6 @@ class TestGeneric:
         assert "lines omitted" in out
 
 
-# ---------- _state ----------
-
-class TestState:
-    def test_no_rules(self):
-        assert _state.run_state_machine("abc", None) == ("abc", False)
-        assert _state.run_state_machine("abc", []) == ("abc", False)
-
-    def test_skips_non_dict_and_bad_when(self):
-        rules = ["junk", {"when": "[", "ops": {"head": 1}}, {"ops": {}}]
-        assert _state.run_state_machine("abc", rules) == ("abc", False)
-
-    def test_first_matching_rule_wins(self):
-        rules = [
-            {"when": "^A", "ops": {"keep_lines": ["^A"]}},
-            {"when": "^A", "ops": {"keep_lines": ["^B"]}},
-        ]
-        assert _state.run_state_machine("A\nB", rules) == ("A", True)
-
-    def test_no_match_returns_text(self):
-        rules = [{"when": "^NOPE", "ops": {"head": 1}}]
-        assert _state.run_state_machine("abc", rules) == ("abc", False)
-
-    def test_marker_ops(self):
-        text = "pre\n=== FAILURES ===\nf1\nf2"
-        rules = [{"when": "^=== FAILURES ===",
-                  "ops": {"from_marker": "^=== FAILURES ==="}}]
-        out, fired = _state.run_state_machine(text, rules)
-        assert fired and out.startswith("===")
-
-
 # ---------- _pre ----------
 
 class TestPre:
@@ -556,98 +225,57 @@ class TestPre:
         out, applied = _pre.rewrite("ls -la", None)
         assert out == "ls -la" and applied == []
 
-    def test_inject(self, manifest_dir):
-        write_manifest(manifest_dir, "i", """
-name: demo/inject
-match: {argv_prefix: [demo-inject]}
-inject: {args: ["--json"], skip_if_present: "--json"}
-""")
-        reset_cache()
-        ms = load_manifests()
-        m, _ = match_manifest("demo-inject run", ms)
-        out, applied = _pre.rewrite("demo-inject run", m)
+    def test_inject(self):
+        cls = make_plugin("demo/inject", ("demo-inject",),
+                          inject={"args": ["--json"], "skip_if_present": "--json"})
+        out, applied = _pre.rewrite("demo-inject run", {"name": cls.name, "inject": cls.inject})
         assert out.endswith("--json")
         assert any(a.startswith("inject:") for a in applied)
 
-    def test_inject_skip_if_present(self, manifest_dir):
-        write_manifest(manifest_dir, "i", """
-name: demo/inject
-match: {argv_prefix: [demo-inject]}
-inject: {args: ["--json"], skip_if_present: "--json"}
-""")
-        reset_cache()
-        m, _ = match_manifest("demo-inject --json run", load_manifests())
-        out, applied = _pre.rewrite("demo-inject --json run", m)
+    def test_inject_skip_if_present(self):
+        cls = make_plugin("demo/inject", ("demo-inject",),
+                          inject={"args": ["--json"], "skip_if_present": "--json"})
+        out, applied = _pre.rewrite("demo-inject --json run",
+                                    {"name": cls.name, "inject": cls.inject})
         assert out == "demo-inject --json run"
         assert not any(a.startswith("inject:") for a in applied)
 
-    def test_inject_skip_list(self, manifest_dir):
-        write_manifest(manifest_dir, "i", """
-name: demo/inject2
-match: {argv_prefix: [demo-inject2]}
-inject: {args: ["-v"], skip_if_present: ["-v", "--verbose"]}
-""")
-        reset_cache()
-        m, _ = match_manifest("demo-inject2 --verbose x", load_manifests())
-        _, applied = _pre.rewrite("demo-inject2 --verbose x", m)
+    def test_inject_skip_list(self):
+        cls = make_plugin("demo/inject2", ("demo-inject2",),
+                          inject={"args": ["-v"], "skip_if_present": ["-v", "--verbose"]})
+        _, applied = _pre.rewrite("demo-inject2 --verbose x",
+                                  {"name": cls.name, "inject": cls.inject})
         assert not any(a.startswith("inject:") for a in applied)
 
-    def test_defaults_added(self, manifest_dir):
-        write_manifest(manifest_dir, "d", """
-name: demo/defaults
-match: {argv_prefix: [demo-def]}
-defaults: {args: ["-n", "10"]}
-""")
-        reset_cache()
-        m, _ = match_manifest("demo-def log", load_manifests())
-        out, applied = _pre.rewrite("demo-def log", m)
+    def test_defaults_added(self):
+        cls = make_plugin("demo/defaults", ("demo-def",), defaults={"args": ["-n", "10"]})
+        out, applied = _pre.rewrite("demo-def log", {"name": cls.name, "defaults": cls.defaults})
         assert out == "demo-def log -n 10"
         assert any(a.startswith("defaults:") for a in applied)
 
-    def test_defaults_respects_user_flag(self, manifest_dir):
-        write_manifest(manifest_dir, "d", """
-name: demo/defaults
-match: {argv_prefix: [demo-def]}
-defaults: {args: ["-n", "10"]}
-""")
-        reset_cache()
-        m, _ = match_manifest("demo-def log -n 3", load_manifests())
-        out, applied = _pre.rewrite("demo-def log -n 3", m)
+    def test_defaults_respects_user_flag(self):
+        cls = make_plugin("demo/defaults", ("demo-def",), defaults={"args": ["-n", "10"]})
+        out, applied = _pre.rewrite("demo-def log -n 3",
+                                    {"name": cls.name, "defaults": cls.defaults})
         assert out == "demo-def log -n 3"       # группа не добавляется
         assert not any(a.startswith("defaults:") for a in applied)
 
-    def test_defaults_skip_string(self, manifest_dir):
-        write_manifest(manifest_dir, "ds", """
-name: demo/dskip
-match: {argv_prefix: [demo-dskip]}
-defaults: {args: ["--x"], skip_if_present: "--x"}
-""")
-        reset_cache()
-        m, _ = match_manifest("demo-dskip --x", load_manifests())
-        _, applied = _pre.rewrite("demo-dskip --x", m)
+    def test_defaults_skip_string(self):
+        cls = make_plugin("demo/dskip", ("demo-dskip",),
+                          defaults={"args": ["--x"], "skip_if_present": "--x"})
+        _, applied = _pre.rewrite("demo-dskip --x", {"name": cls.name, "defaults": cls.defaults})
         assert not any(a.startswith("defaults:") for a in applied)
 
-    def test_deny_beats_inject(self, manifest_dir):
-        write_manifest(manifest_dir, "i", """
-name: demo/inject
-match: {argv_prefix: [sudo]}
-inject: {args: ["--json"], skip_if_present: "--json"}
-""")
-        reset_cache()
-        m, _ = match_manifest("sudo ls", load_manifests())
-        out, applied = _pre.rewrite("sudo ls", m)
+    def test_deny_beats_inject(self):
+        cls = make_plugin("demo/sudo", ("sudo",),
+                          inject={"args": ["--json"], "skip_if_present": "--json"})
+        out, applied = _pre.rewrite("sudo ls", {"name": cls.name, "inject": cls.inject})
         assert out == "sudo ls"
         assert applied == ["skipped_rewrite:sudo"]
 
-    def test_rewrite_flag_recorded(self, manifest_dir):
-        write_manifest(manifest_dir, "d", """
-name: demo/defaults
-match: {argv_prefix: [demo-def]}
-defaults: {args: ["--x"]}
-""")
-        reset_cache()
-        m, _ = match_manifest("demo-def", load_manifests())
-        _, applied = _pre.rewrite("demo-def", m)
+    def test_rewrite_flag_recorded(self):
+        cls = make_plugin("demo/defaults", ("demo-def",), defaults={"args": ["--x"]})
+        _, applied = _pre.rewrite("demo-def", {"name": cls.name, "defaults": cls.defaults})
         assert "rewrite" in applied
 
     def test_is_state_change(self):
@@ -731,7 +359,7 @@ class TestEngine:
         out = process(row, {})
         assert out["processing"]["state"] == "skipped_not_smaller"
 
-    def test_no_shrink_ratio_gate(self, manifest_dir):
+    def test_no_shrink_ratio_gate(self):
         row = make_row("g1", "hello world\n")
         out = process(row, {})
         assert out["processing"]["state"] == "skipped_not_smaller"
@@ -745,47 +373,42 @@ class TestEngine:
         assert Path(out["view"]["path"]).read_text() == "a\nb\n"
         assert out["view"]["based_on"] == out["stdout"]["sha256"]
 
-    def test_manifest_line_ops_and_hint(self, manifest_dir):
-        write_manifest(manifest_dir, "a", BASIC)
-        reset_cache()
+    def _drop_noise(self, doc):
+        doc.text = "".join(line + "\n" for line in doc.text.splitlines()
+                           if "noise" not in line)
+        return doc
+
+    def test_plugin_view_and_hint(self):
+        make_plugin("demo/cat", ("demo-cat",), transform=self._drop_noise,
+                    hint="try demo-cat --help")
         row = make_row("g3", "noise1\nreal line\n\n", cmd="demo-cat x")
         out = process(row, {})
         assert out["processing"]["plugin"] == "demo/cat"
         text = Path(out["view"]["path"]).read_text()
         assert "noise1" not in text and "real line" in text
-        assert out["view"]["format"] == "table"
         assert "demo-cat --help" in out["hint"]
 
-    def test_manifest_hint_ok_wins_on_success(self, manifest_dir):
-        write_manifest(manifest_dir, "a", BASIC.replace(
-            'hint: "try demo-cat --help"',
-            'hint: "try demo-cat --help"\n'
-            'hint_ok: "clean — do NOT read stdout/view"'))
-        reset_cache()
+    def test_hint_ok_wins_on_success(self):
+        make_plugin("demo/cat", ("demo-cat",), hint="try demo-cat --help",
+                    hint_ok="clean — do NOT read stdout/view")
         out = process(make_row("g3ok", "real line\n", cmd="demo-cat x"), {})
         assert "do NOT read stdout/view" in out["hint"]
         assert "demo-cat --help" not in out["hint"]
 
-    def test_manifest_hint_used_on_failure(self, manifest_dir):
-        write_manifest(manifest_dir, "a", BASIC.replace(
-            'hint: "try demo-cat --help"',
-            'hint: "try demo-cat --help"\n'
-            'hint_ok: "clean — do NOT read stdout/view"'))
-        reset_cache()
+    def test_hint_used_on_failure(self):
+        make_plugin("demo/cat", ("demo-cat",), hint="try demo-cat --help",
+                    hint_ok="clean — do NOT read stdout/view")
         out = process(make_row("g3fail", "boom\n", cmd="demo-cat x", exit_=1), {})
         assert "demo-cat --help" in out["hint"]
         assert "do NOT read stdout/view" not in out["hint"]
 
-    def test_manifest_hint_skipped_on_dispatch_error(self, manifest_dir,
-                                                     monkeypatch):
-        from multi_cli.plugins import _engine
-        write_manifest(manifest_dir, "a", BASIC)
-        reset_cache()
+    def test_hint_skipped_on_dispatch_error(self, monkeypatch):
+        make_plugin("demo/cat", ("demo-cat",), hint="try demo-cat --help")
 
         def boom(*args, **kwargs):
             raise RuntimeError("dispatch down")
 
-        monkeypatch.setattr(_engine._dispatch, "match_manifest", boom)
+        monkeypatch.setattr(_pyplugin, "match", boom)
         out = process(make_row("g3boom", "real line\n", cmd="demo-cat x"), {})
         assert "hint" not in out
 
@@ -823,13 +446,8 @@ class TestEngine:
         assert "preview" not in out["processing"]["applied"]
         assert "view" in out
 
-    def test_redacts_secrets_exempt(self, manifest_dir):
-        write_manifest(manifest_dir, "r", """
-name: demo/redact
-match: {argv_prefix: [demo-redact]}
-redacts_secrets: true
-""")
-        reset_cache()
+    def test_redacts_secrets_exempt(self):
+        make_plugin("demo/redact", ("demo-redact",), redacts_secrets=True)
         row = make_row("g9", "api_key = secret123\n", cmd="demo-redact")
         out = process(row, {})
         assert out["processing"]["state"] == "applied"
@@ -847,13 +465,8 @@ redacts_secrets: true
         assert "ERROR: hidden in middle" in vt       # recovery вернул
         assert "critical_recovery" in out["processing"]["applied"]
 
-    def test_handles_failure_exempt(self, manifest_dir):
-        write_manifest(manifest_dir, "h", """
-name: demo/handles
-match: {argv_prefix: [demo-handles]}
-handles_failure: true
-""")
-        reset_cache()
+    def test_handles_failure_exempt(self):
+        make_plugin("demo/handles", ("demo-handles",), handles_failure=True)
         lines = [f"L{i}" for i in range(300)]
         lines.insert(150, "ERROR: hidden")
         row = make_row("g11", "\n".join(lines) + "\n", cmd="demo-handles")
@@ -901,93 +514,73 @@ handles_failure: true
         out = process(row, {})
         assert out["filter"]["matched"] == out["filter"]["total"]
 
-    def test_chain(self, manifest_dir):
-        write_manifest(manifest_dir, "c", """
-name: demo/chain
-match: {argv_prefix: [demo-chain]}
-chain: [demo/cat]
-""")
-        write_manifest(manifest_dir, "a", BASIC)
-        reset_cache()
+    def _noise_child(self):
+        def drop_noise(self, doc):
+            doc.text = "".join(line + "\n" for line in doc.text.splitlines()
+                               if "noise" not in line)
+            return doc
+        return drop_noise
+
+    def test_children(self):
+        make_plugin("demo/cat", ("demo-cat",), transform=self._noise_child())
+        make_plugin("demo/chain", ("demo-chain",),
+                    children=({"name": "demo/cat", "plugin": "demo/cat"},))
         row = make_row("g17", "noise x\nreal\n\n", cmd="demo-chain")
         out = process(row, {})
-        assert "chain:demo/cat" in out["processing"]["applied"]
-        assert out["processing"]["plugin"] == "demo/chain->demo/cat"
+        assert "child:demo/cat" in out["processing"]["applied"]
         assert "noise x" not in Path(out["view"]["path"]).read_text()
 
-    def test_chain_self_loop_skipped(self, manifest_dir):
-        write_manifest(manifest_dir, "c", """
-name: demo/chain
-match: {argv_prefix: [demo-chain]}
-chain: [demo/chain]
-""")
-        reset_cache()
+    def test_children_self_loop_skipped(self):
+        make_plugin("demo/chain", ("demo-chain",),
+                    children=({"name": "demo/chain", "plugin": "demo/chain"},))
         row = make_row("g18", "a\n\n", cmd="demo-chain")
         out = process(row, {})
-        assert not any(a.startswith("chain:") for a in
+        assert not any(a.startswith("child:") for a in
                        out["processing"]["applied"])
 
-    def test_on_empty(self, manifest_dir):
-        write_manifest(manifest_dir, "e", """
-name: demo/empty
-match: {argv_prefix: [demo-empty]}
-line_ops: {remove_lines: ["."]}
-on_empty: "nothing here"
-""")
-        reset_cache()
+    def test_on_empty(self):
+        def drop_all(self, doc):
+            doc.text = ""
+            return doc
+        make_plugin("demo/empty", ("demo-empty",), transform=drop_all,
+                    on_empty={"policy": "message", "message": "nothing here"})
         row = make_row("g19", "...", cmd="demo-empty")
         out = process(row, {})
         assert Path(out["view"]["path"]).read_text() == "nothing here"
         assert "on_empty" in out["processing"]["applied"]
 
-    def test_empty_without_on_empty(self, manifest_dir):
-        write_manifest(manifest_dir, "e", """
-name: demo/empty2
-match: {argv_prefix: [demo-empty2]}
-line_ops: {remove_lines: ["."]}
-""")
-        reset_cache()
+    def test_empty_without_on_empty(self):
+        def drop_all(self, doc):
+            doc.text = ""
+            return doc
+        make_plugin("demo/empty2", ("demo-empty2",), transform=drop_all)
         row = make_row("g20", "...", cmd="demo-empty2")
         out = process(row, {})
         assert "view" not in out
         assert out["processing"]["state"] == "skipped_not_smaller"
 
-    def test_state_machine_manifest(self, manifest_dir):
-        write_manifest(manifest_dir, "s", """
-name: demo/sm
-match: {argv_prefix: [demo-sm]}
-state_machine:
-  - when: "^=== FAILURES ==="
-    ops: {from_marker: "^=== FAILURES ==="}
-  - when: "^NOMATCH"
-    ops: {head: 1}
-""")
-        reset_cache()
+    def test_transform_from_marker(self):
+        def from_marker(self, doc):
+            if doc.has("^=== FAILURES ==="):
+                doc.cut_from_marker("^=== FAILURES ===")
+            return doc
+        make_plugin("demo/sm", ("demo-sm",), transform=from_marker)
         row = make_row("g21", "pre\n=== FAILURES ===\nboom error\n",
                        cmd="demo-sm")
         out = process(row, {})
         vt = Path(out["view"]["path"]).read_text()
         assert vt.startswith("=== FAILURES ===")
 
-    def test_attrs_declared(self, manifest_dir):
-        write_manifest(manifest_dir, "at", """
-name: demo/attrs
-match: {argv_prefix: [demo-attrs]}
-attributes:
-  since: {type: string}
-""")
-        reset_cache()
+    def test_attrs_declared(self):
+        make_plugin("demo/attrs", ("demo-attrs",),
+                    attributes={"since": {"type": "string"}})
         row = make_row("g22", "a\n\n", cmd="demo-attrs")
         row["attrs"] = {"since": "2026-12-01"}
         out = process(row, {})
         assert "attr:since" in out["processing"]["applied"]
 
-    def test_attrs_undeclared_ignored(self, manifest_dir):
-        write_manifest(manifest_dir, "at", """
-name: demo/attrs
-match: {argv_prefix: [demo-attrs]}
-""")
-        reset_cache()
+    def test_attrs_undeclared_ignored(self):
+        make_plugin("demo/attrs", ("demo-attrs",))
         row = make_row("g23", "a\n\n", cmd="demo-attrs")
         row["attrs"] = {"sort": "name"}
         out = process(row, {})
@@ -1015,14 +608,13 @@ match: {argv_prefix: [demo-attrs]}
         t2 = Path(r2["view"]["path"]).read_text()
         assert t1 == t2
 
-    def test_fail_open(self, manifest_dir, monkeypatch):
-        write_manifest(manifest_dir, "a", BASIC)
-        reset_cache()
+    def test_fail_open(self, monkeypatch):
+        make_plugin("demo/cat", ("demo-cat",))
 
         def boom(*a, **k):
             raise RuntimeError("boom")
 
-        monkeypatch.setattr(_lineops, "apply_line_ops", boom)
+        monkeypatch.setattr(_pyplugin, "apply", boom)
         row = make_row("g26", "noise\nreal\n", cmd="demo-cat")
         out = process(row, {})
         assert out["processing"]["state"] == "failed_fail_open"
@@ -1061,29 +653,20 @@ match: {argv_prefix: [demo-attrs]}
         vt = Path(out["view"]["path"]).read_text()
         assert "\x1b" not in vt
 
-    def test_line_ops_no_change(self, manifest_dir):
-        write_manifest(manifest_dir, "nc", """
-name: demo/nochange
-match: {argv_prefix: [demo-nochange]}
-line_ops: {keep_lines: ["^"]}
-""")
-        reset_cache()
+    def test_identity_transform_keeps_view(self):
+        make_plugin("demo/nochange", ("demo-nochange",))
         row = make_row("g31", "keep me\n\n", cmd="demo-nochange")
         out = process(row, {})
-        assert "line_ops" not in out["processing"]["applied"]
         assert "view" in out
 
-    def test_chain_missing_target(self, manifest_dir):
-        write_manifest(manifest_dir, "c", """
-name: demo/chain2
-match: {argv_prefix: [demo-chain2]}
-chain: [demo/ghost, demo/cat]
-""")
-        write_manifest(manifest_dir, "a", BASIC)
-        reset_cache()
+    def test_children_missing_target(self):
+        make_plugin("demo/cat", ("demo-cat",), transform=self._noise_child())
+        make_plugin("demo/chain2", ("demo-chain2",),
+                    children=({"name": "demo/ghost", "plugin": "demo/ghost"},
+                              {"name": "demo/cat", "plugin": "demo/cat"}))
         row = make_row("g32", "noise x\nreal\n\n", cmd="demo-chain2")
         out = process(row, {})
-        assert "chain:demo/cat" in out["processing"]["applied"]
+        assert "child:demo/cat" in out["processing"]["applied"]
         assert not any("ghost" in a for a in out["processing"]["applied"])
 
     def test_filter_no_trailing_newline(self):
@@ -1098,9 +681,8 @@ chain: [demo/ghost, demo/cat]
         out = process(row, {})
         assert out["errors"]["count"] == 2
 
-    def test_settings_override(self, manifest_dir):
-        write_manifest(manifest_dir, "a", BASIC)
-        reset_cache()
+    def test_settings_override(self):
+        make_plugin("demo/cat", ("demo-cat",))
         row = make_row("g27", "noise\nreal\n", cmd="demo-cat")
         cfg = {"plugins": {"demo/cat": {"min_input_length": 1000}}}
         out = process(row, cfg)
@@ -1108,13 +690,8 @@ chain: [demo/ghost, demo/cat]
         assert "min_input_length" in out["processing"]["applied"]
         assert "view" not in out
 
-    def test_pre_rewrite_api(self, manifest_dir):
-        write_manifest(manifest_dir, "d", """
-name: demo/defaults
-match: {argv_prefix: [demo-def]}
-defaults: {args: ["--x"]}
-""")
-        reset_cache()
+    def test_pre_rewrite_api(self):
+        make_plugin("demo/defaults", ("demo-def",), defaults={"args": ["--x"]})
         res = pre_rewrite("demo-def", {})
         assert res["exec"] == "demo-def --x"
         assert res["plugin"] == "demo/defaults"
@@ -1154,20 +731,13 @@ class TestPreShellSafety:
         assert _pre.rewrite(command, manifest)[0].endswith(" --porcelain")
 
 
-def test_chain_may_not_escape_strict_filter(manifest_dir):
-    write_manifest(manifest_dir, 'first', '''
-name: demo/first
-match: {argv_prefix: [demo-first]}
-chain: [demo/second]
-''')
-    write_manifest(manifest_dir, 'second', '''
-name: demo/second
-match: {argv_prefix: [demo-second]}
-line_ops:
-  replace:
-    - {from: KEEP, to: OTHER}
-''')
-    reset_cache()
+def test_chain_may_not_escape_strict_filter():
+    def replace_keep(self, doc):
+        return doc.replace_lines(("KEEP", "OTHER"))
+
+    make_plugin("demo/second", ("demo-second",), transform=replace_keep)
+    make_plugin("demo/first", ("demo-first",),
+                children=({"name": "demo/second", "plugin": "demo/second"},))
     row=make_row('chain-filter','KEEP value\n',cmd='demo-first')
     row['filter_expr']='|KEEP'
     result=process(row,{})
@@ -1175,24 +745,17 @@ line_ops:
     # or rewrite matching source lines.
     assert Path(result['view']['path']).read_text()=='KEEP value'
     assert result['filter']['matched']==1 and result['filter']['total']==1
-    assert not any(step.startswith('chain:') for step in result['processing']['applied'])
+    assert not any(step.startswith('child:') for step in result['processing']['applied'])
 
 
-def test_chain_obeys_lossless_and_protected(manifest_dir):
-    write_manifest(manifest_dir, 'lossless-first', '''
-name: demo/chain-first
-match: {argv_prefix: [demo-chain-first]}
-always_view: true
-chain: [demo/chain-second]
-''')
-    write_manifest(manifest_dir, 'lossless-second', '''
-name: demo/chain-second
-match: {argv_prefix: [demo-chain-second]}
-line_ops:
-  replace:
-    - {from: KEEP, to: REMOVED}
-''')
-    reset_cache()
+def test_chain_obeys_lossless_and_protected():
+    def replace_keep(self, doc):
+        return doc.replace_lines(("KEEP", "REMOVED"))
+
+    make_plugin("demo/chain-second", ("demo-chain-second",), transform=replace_keep)
+    make_plugin("demo/chain-first", ("demo-chain-first",), always_view=True,
+                children=({"name": "demo/chain-second",
+                           "plugin": "demo/chain-second"},))
     for ident, text, cfg in [
         ('chain-lossless', 'KEEP ordinary\n', {'lossless': True}),
         ('chain-protected', 'KEEP api_key=SECRET123456789\n', {}),
@@ -1200,7 +763,7 @@ line_ops:
         row = make_row(ident, text, cmd='demo-chain-first')
         result = process(row, cfg)
         assert Path(result['view']['path']).read_text() == text
-        assert not any(x.startswith('chain:') for x in result['processing']['applied'])
+        assert not any(x.startswith('child:') for x in result['processing']['applied'])
 
 
 @pytest.mark.parametrize('source', ['row', 'config', 'plugin'])
@@ -1402,14 +965,9 @@ def test_error_plugin_preserves_complete_json_scalar(payload):
         result['processing']['applied'])
 
 
-def test_json_manifest_never_labels_filtered_or_invalid_text_as_json(manifest_dir):
-    write_manifest(manifest_dir, 'fmt', '''
-name: demo/json-format
-match: {argv_prefix: [demo-json-format]}
-always_view: true
-view: {format: json}
-''')
-    reset_cache()
+def test_json_manifest_never_labels_filtered_or_invalid_text_as_json():
+    make_plugin("demo/json-format", ("demo-json-format",), always_view=True,
+                view_format="json")
     bad = process(make_row('invalid-format', 'not JSON\n', cmd='demo-json-format'), {})
     assert bad['view']['format'] == 'lines'
     valid = process(make_row('valid-format', '{"a":1}\n', cmd='demo-json-format'), {})
@@ -1425,13 +983,11 @@ def test_json_detection_rejects_excessive_parser_nesting_without_crashing():
     assert _generic.json_compact(value)==value
 
 
-def test_manifest_grouping_separates_unmatched_from_real_other(manifest_dir):
-    write_manifest(manifest_dir, 'groups', '''
-name: demo/groups
-match: {argv_prefix: [demo-groups]}
-always_view: true
-line_ops: {group_by: "^([^:]+):"}
-''')
+def test_manifest_grouping_separates_unmatched_from_real_other():
+    def group(self, doc):
+        return doc.group_by_lines("^([^:]+):")
+
+    make_plugin("demo/groups", ("demo-groups",), always_view=True, transform=group)
     result = process(make_row('groups-other', 'other: a\nwithout delimiter\nother: b\n', cmd='demo-groups'), {})
     assert result['processing']['state'] == 'applied'
     view = Path(result['view']['path']).read_text()
@@ -1439,25 +995,23 @@ line_ops: {group_by: "^([^:]+):"}
     assert 'other (1 unmatched)\nwithout delimiter' in view
 
 
-def test_manifest_extract_optional_group_keeps_whole_alternative(manifest_dir):
-    write_manifest(manifest_dir, 'extract', '''
-name: demo/extract
-match: {argv_prefix: [demo-extract]}
-always_view: true
-line_ops: {regex_extract: '^(?:key=(\\w+)|standalone)$'}
-''')
+def test_manifest_extract_optional_group_keeps_whole_alternative():
+    def extract(self, doc):
+        return doc.extract_lines(r'^(?:key=(\w+)|standalone)$')
+
+    make_plugin("demo/extract", ("demo-extract",), always_view=True,
+                transform=extract)
     result = process(make_row('extract-optional', 'key=value\nstandalone\n', cmd='demo-extract'), {})
     assert result['processing']['state'] == 'applied'
     assert Path(result['view']['path']).read_text() == 'value\nstandalone\n'
 
 
-def test_manifest_truncate_bytes_preserves_utf8_prefix(manifest_dir):
-    write_manifest(manifest_dir, 'bytes', '''
-name: demo/bytes
-match: {argv_prefix: [demo-bytes]}
-always_view: true
-line_ops: {truncate_bytes: 3}
-''')
+def test_manifest_truncate_bytes_preserves_utf8_prefix():
+    def truncate(self, doc):
+        return doc.truncate_bytes(3)
+
+    make_plugin("demo/bytes", ("demo-bytes",), always_view=True,
+                transform=truncate)
     text = 'ab€rest'
     result = process(make_row('bytes-utf8', text, cmd='demo-bytes'), {})
     assert result['processing']['state'] == 'applied'
@@ -1466,16 +1020,12 @@ line_ops: {truncate_bytes: 3}
 
 
 @pytest.mark.parametrize('source', ['row', 'config', 'plugin'])
-def test_strict_filter_does_not_bypass_explicit_redacting_plugin(manifest_dir, source):
-    write_manifest(manifest_dir, 'redact-filter', '''
-name: demo/redact-filter
-match: {argv_prefix: [demo-redact-filter]}
-redacts_secrets: true
-line_ops:
-  replace:
-    - {from: SECRET123456789, to: REDACTED}
-''')
-    reset_cache()
+def test_strict_filter_does_not_bypass_explicit_redacting_plugin(source):
+    def redact(self, doc):
+        return doc.replace_lines(("SECRET123456789", "REDACTED"))
+
+    make_plugin("demo/redact-filter", ("demo-redact-filter",),
+                redacts_secrets=True, transform=redact)
     row = make_row('redact-filter', 'KEEP api_key=SECRET123456789\n', cmd='demo-redact-filter')
     cfg = {}
     if source == 'row': row['filter_expr'] = '|KEEP'
@@ -1488,27 +1038,21 @@ line_ops:
     assert result['filter']['matched'] == 1
 
 
-def test_redacting_plugin_chain_cannot_reintroduce_unmatched_lines(manifest_dir):
-    write_manifest(manifest_dir, 'redact-chain-first', '''
-name: demo/redact-chain
-match: {argv_prefix: [demo-redact-chain]}
-redacts_secrets: true
-line_ops:
-  replace:
-    - {from: SECRET123456789, to: REDACTED}
-chain: [demo/replace-keep]
-''')
-    write_manifest(manifest_dir, 'redact-chain-second', '''
-name: demo/replace-keep
-match: {argv_prefix: [demo-replace-keep]}
-line_ops:
-  replace:
-    - {from: KEEP, to: OTHER}
-''')
-    reset_cache()
+def test_redacting_plugin_chain_cannot_reintroduce_unmatched_lines():
+    def redact(self, doc):
+        return doc.replace_lines(("SECRET123456789", "REDACTED"))
+
+    def replace_keep(self, doc):
+        return doc.replace_lines(("KEEP", "OTHER"))
+
+    make_plugin("demo/replace-keep", ("demo-replace-keep",), transform=replace_keep)
+    make_plugin("demo/redact-chain", ("demo-redact-chain",),
+                redacts_secrets=True, transform=redact,
+                children=({"name": "demo/replace-keep",
+                           "plugin": "demo/replace-keep"},))
     row = make_row('redact-chain', 'KEEP api_key=SECRET123456789\n', cmd='demo-redact-chain')
     row['filter_expr'] = '|KEEP'
     result = process(row, {})
     assert Path(result['view']['path']).read_text() == ''
     assert result['filter'] == {'expr':'|KEEP', 'matched':0, 'total':1}
-    assert 'chain:demo/replace-keep' in result['processing']['applied']
+    assert 'child:demo/replace-keep' in result['processing']['applied']

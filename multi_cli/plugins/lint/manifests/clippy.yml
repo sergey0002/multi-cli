@@ -1,5 +1,0 @@
-name: lint/clippy
-extends: lint/ruff
-match: {argv_prefix: [cargo, clippy]}
-hint: "фикс: cargo clippy --fix; все цели: cargo clippy -- -D warnings"
-hint_ok: "clippy clean — do NOT read stdout/view."

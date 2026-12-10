@@ -187,9 +187,8 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 
 ## 3. `hints.py` — подсказки для агентов
 
-- Источники (`_candidate_paths`, `hints.py:21`): `MULTI_CLI_HINTS` → `./hints.yml`
-  → встроенный `multi_cli/hints.yml`. Кешируется (`load_hints`).
-- Без PyYAML — `builtin_snapshot.load` (SHA-проверка).
+- Источники (`_candidate_paths`): `MULTI_CLI_HINTS` → `./hints.json`
+  → встроенный `multi_cli/hints.json`. Кешируется (`load_hints`).
 - `format_args(section)` — строка из `hints[section].args` вида `k — v; ...`.
 - `hint(section, key, **kw)` — шаблон из секции с подстановкой `{args}` и kw.
 - `error_hint(section, key, **kw)` — шаблон из `hints[section].errors[key]`.
@@ -197,7 +196,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 - При отсутствии шаблона возвращается `""`; ошибки форматирования не падают
   (возвращается исходный шаблон).
 
-Секции `hints.yml`: `exec` (args, hint_*, errors), `search` (args, hint_*, errors),
+Секции `hints.json`: `exec` (args, hint_*, errors), `search` (args, hint_*, errors),
 `info` (`view_file`).
 
 ## 4. `errlog.py` — журнал ошибок обёртки

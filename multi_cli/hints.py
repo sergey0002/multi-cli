@@ -1,19 +1,17 @@
 """hints.py — загрузка текстовых подсказок для агентов (самодокументирование).
 
-Источники hints.yml (приоритет):
+Источники hints.json (приоритет):
   1. MULTI_CLI_HINTS env → путь к файлу
-  2. ./hints.yml в CWD
-  3. встроенный multi_cli/hints.yml
+  2. ./hints.json в CWD
+  3. встроенный multi_cli/hints.json
+
+C3: YAML исключён — данные подсказок хранятся в JSON, PyYAML не требуется.
 """
+import json
 import os
 from pathlib import Path
 
-try:
-    import yaml
-except ImportError:  # pragma: no cover - pyyaml обычно есть
-    yaml = None
-
-BUILTIN = Path(__file__).resolve().parent / "hints.yml"
+BUILTIN = Path(__file__).resolve().parent / "hints.json"
 _CACHE: dict | None = None
 
 
@@ -22,19 +20,16 @@ def _candidate_paths() -> list[Path]:
     env = os.environ.get("MULTI_CLI_HINTS")
     if env:
         paths.append(Path(env))
-    paths.append(Path.cwd() / "hints.yml")
+    paths.append(Path.cwd() / "hints.json")
     paths.append(BUILTIN)
     return paths
 
 
-def _load_yaml(path: Path) -> dict:
-    if yaml is None:
-        from . import builtin_snapshot
-        return builtin_snapshot.load(path) or {}
+def _load_json(path: Path) -> dict:
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
-    except (OSError, yaml.YAMLError):
+    except (OSError, ValueError):
         return {}
 
 
@@ -46,7 +41,7 @@ def load_hints(force: bool = False) -> dict:
     data: dict = {}
     for p in _candidate_paths():
         if p.is_file():
-            loaded = _load_yaml(p)
+            loaded = _load_json(p)
             if loaded:
                 data = loaded
                 break

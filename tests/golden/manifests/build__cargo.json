@@ -1,0 +1,21 @@
+{
+  "manifest": "build/cargo",
+  "argv": [
+    "cargo"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "Installed Commands:\n    build    Compile the current package\n    test     Run the tests\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "подкоманды: build/test/check/run/clippy"
+    }
+  ]
+}

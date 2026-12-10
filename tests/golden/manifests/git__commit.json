@@ -1,0 +1,23 @@
+{
+  "manifest": "git/commit",
+  "argv": [
+    "git",
+    "commit"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "[main 4ba719a] fix order\n 1 file changed\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/commit",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "amend: git commit --amend; push: git push"
+    }
+  ]
+}

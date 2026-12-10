@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from multi_cli import store
-from multi_cli.plugins import _critical, load_manifests, process
+from multi_cli.plugins import _critical, _pyplugin, process
 from multi_cli.plugins import _dispatch
 
 SAMPLES = Path(__file__).parent / "samples"
@@ -112,29 +112,6 @@ def test_search_plugin_keeps_every_critical_line_in_sidecar():
     assert "error line(s)" not in view  # совпадения не выдаются за ошибки
 
 
-def test_manifest_golden_tests():
-    """Каждый манифест-тест: input → expected в view."""
-    ran = 0
-    for m in load_manifests():
-        for i, case in enumerate(m.get("tests") or []):
-            ran += 1
-            prefix = " ".join("python" if x == "*" else str(x)
-                              for x in m["match"]["argv_prefix"])
-            row = make_row_from(case["input"],
-                                f"mtest-{m['name']}-{i}", case.get("cmd", prefix or "x"),
-                                err=case.get("stderr", ""), exit_=case.get("exit", 0))
-            row = process(row, {})
-            assert row["processing"]["plugin"].split("->")[0] == m["name"], (
-                f"golden {m['name']}: command dispatched to {row['processing']['plugin']}")
-            view = (Path(row["view"]["path"]).read_text(encoding="utf-8")
-                    if row.get("view") else case["input"])
-            assert case["expected"] in view, (
-                f"{m['name']} test {case.get('name', i)}: "
-                f"{case['expected']!r} не найден")
-    # A vacuous check would pass when every golden fixture vanished.
-    assert ran > 0
-
-
 def _nonempty_facts(value):
     return (isinstance(value, list) and bool(value)
             and all(isinstance(fact, str) and bool(fact.strip()) for fact in value))
@@ -160,22 +137,29 @@ def test_new_plugins_require_nonvacuous_ratchet():
     The inventory is deliberately not an assertion that legacy plugins passed.
     """
     known = set(json.loads((Path(__file__).parent / "ratchet_known_plugins.json").read_text()))
-    manifests = load_manifests()
-    names = {m["name"] for m in manifests}
-    assert known <= names, f"previously registered manifests disappeared: {sorted(known - names)}"
-    for manifest in manifests:
-        name = manifest["name"]
-        if name in known:
+    _pyplugin._ensure_loaded()
+    names = {getattr(cls, "name", "") for cls in _pyplugin.PLUGINS.values()}
+    # git/_parent был шаблоном наследования, отдельного плагина не стало.
+    known.discard("git/_parent")
+    assert known <= names, f"previously registered plugins disappeared: {sorted(known - names)}"
+    golden_dir = Path(__file__).parent / "golden" / "manifests"
+    for name in sorted(names - known):
+        if name == "git/_parent":
             continue
-        assert any(_valid_golden(case) for case in manifest.get("tests") or []), (
-            f"{name}: new plugin requires a non-empty golden input and expected fact")
+        path = golden_dir / (name.replace("/", "__") + ".json")
+        assert path.exists(), f"{name}: new plugin requires a byte-for-byte golden"
+        cases = json.loads(path.read_text())["cases"]
+        assert any(c["input"].strip() and c["view"].strip() for c in cases), (
+            f"{name}: new plugin requires a non-empty golden input and view")
         candidates = []
         for directory in SAMPLES.iterdir():
             if not directory.is_dir():
                 continue
             base = json.loads((directory / "baseline.json").read_text())
-            matched, _ = _dispatch.match_manifest(base.get("cmd", ""), manifests)
-            if matched and matched["name"] == name:
+            from multi_cli.plugins import _dispatch
+            cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
+                _dispatch.tokenize(base.get("cmd", "")))))
+            if cls is not None and cls.name == name:
                 candidates.append((directory, base))
         assert candidates, f"{name}: new plugin requires a ratchet sample"
         saved = False

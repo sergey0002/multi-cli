@@ -1,6 +1,0 @@
-# Общий родитель git-плагинов (C2.1): extends подключает наследование.
-name: git/_parent
-match: {argv_prefix: ["__never_match__"]}
-line_ops:
-  strip_lines_matching: ["^$"]
-  truncate_line_at: 300

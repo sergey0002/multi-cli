@@ -1,0 +1,396 @@
+"""Python-плагины: реестр, сборка OutputDoc и стадия движка (план 21 A3/A4).
+
+Плагин — класс с атрибутами ``name`` и ``argv_prefix`` и методом
+``transform(doc) -> OutputDoc``. Базовый класс ``Plugin`` появляется в C1;
+до его готовности реестр принимает любой совместимый класс (утиная типизация).
+
+Стадия вызывается из ``_engine._process_inner`` после generic/treegroup и
+преобразование текста; если плагин вернул документ, используется он.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from ._dispatch import tokenize
+from ._doc import OutputDoc
+
+PLUGINS: dict[str, type] = {}
+
+DEFAULT_MAX_INPUT_BYTES = 1_000_000
+
+METADATA_TYPES: dict[str, tuple[type, ...]] = {
+    "name": (str,),
+    "argv_prefix": (tuple, list),
+    "on_empty": (str, dict),
+    "original": (str, dict),
+    "caption": (str,),
+    "answers": (str, type(None)),
+    "handles_failure": (bool,),
+    "streams": (str,),
+    "exclude_argv": (tuple, list),
+    "hint": (str,),
+    "hint_ok": (str,),
+    "always_view": (bool,),
+    "preview": (bool,),
+    "defaults": (dict,),
+    "env": (dict,),
+    "view_format": (str,),
+    "attributes": (dict,),
+    "redacts_secrets": (bool,),
+    "tests": (tuple, list),
+    "children": (tuple, list),
+}
+
+
+class Plugin:
+    """Базовый класс плагина (план 20 §2.3, план 21 C1).
+
+    Метаданные — атрибуты класса; анализ — ``transform(doc)``; рендер и
+    решение — тонкий сахар над ``tools/``. Никакого I/O и недетерминизма.
+    """
+
+    name: str = ""
+    argv_prefix: tuple[str, ...] = ()
+    capabilities: tuple[str, ...] = ()
+    on_empty: str | dict = "warn"          # ok|warn|error|original|message
+    original: str | dict = "never"         # never|always|on_error|only
+    caption: str = ""                      # ASCII English, <= 80
+    answers: str | None = None             # вопрос из закрытого списка 6.18
+    handles_failure: bool = False
+    streams: str = "stdout"                # stdout | stderr | both
+    exclude_argv: tuple[str, ...] = ()
+    tests: tuple[dict, ...] = ()           # golden: input -> expected
+    children: tuple[dict, ...] = ()
+
+    def __init__(self, cfg: dict | None = None) -> None:
+        self.cfg: dict = dict(cfg or {})
+
+    # точка решения — единственный обязательный метод
+    def transform(self, doc: OutputDoc) -> OutputDoc:
+        raise NotImplementedError
+
+    # --- рендер и анализ: сахар над tools/ (§2.3.1) ---
+    def table(self, lines: Any, regex: str):
+        """Таблица из строк по регэкспу с именованными группами."""
+        from ..tools.table import Table
+        return Table.parse(lines, regex)
+
+    def critical(self, text: str) -> list[str]:
+        """Строки, меняющие решение (reuse ``_critical``)."""
+        from . import _critical
+        return _critical.find_critical(text)
+
+    def render_kv(self, mapping: dict) -> str:
+        """``"key: value"`` по строкам, порядок словаря."""
+        return "\n".join(f"{k}: {v}" for k, v in mapping.items())
+
+    def render_counts(self, counts: dict) -> str:
+        """``"passed=3 failed=0"`` — одна строка, фиксированный порядок."""
+        return " ".join(f"{k}={v}" for k, v in counts.items())
+
+    def render_section(self, title: str, lines: Any) -> str:
+        """Заголовок секции + строки (детерминированно)."""
+        body = "\n".join(str(ln) for ln in lines)
+        return f"== {title} ==\n{body}" if body else f"== {title} =="
+
+    def render_tree(self, tree: str) -> str:
+        """ASCII-дерево уже готово — вернуть как есть."""
+        return tree
+
+    def verdict(self, doc: OutputDoc, ok: Any = (), fail: Any = ()) -> str:
+        """Вердикт по маркерам: fail сильнее ok; нет маркеров — unknown."""
+        if any(doc.has(p) for p in fail):
+            return "failed"
+        if any(doc.has(p) for p in ok):
+            return "ok"
+        return "unknown"
+
+    def keep_raw(self, doc: OutputDoc) -> OutputDoc:
+        """Осознанный отказ: выдать исходный вывод."""
+        return doc.with_original()
+
+
+def validate_plugin(cls: type) -> None:
+    """Проверить метаданные класса: типы и обязательный argv_prefix."""
+    name = getattr(cls, "name", None) or cls.__name__
+    for attr, types in METADATA_TYPES.items():
+        value = getattr(cls, attr, None)
+        if value is None:
+            continue  # атрибут не задан — используется значение по умолчанию
+        if not isinstance(value, types):
+            raise TypeError(
+                f"plugin {name}: {attr} must be {'|'.join(t.__name__ for t in types)}")
+    if not tuple(getattr(cls, "argv_prefix", ()) or ()):
+        raise ValueError(f"plugin {name}: argv_prefix is required")
+    streams = getattr(cls, "streams", "stdout")
+    if streams not in ("stdout", "stderr", "both"):
+        raise ValueError(f"plugin {name}: bad streams {streams!r}")
+
+
+def register(cls: type) -> type:
+    """Зарегистрировать класс плагина (name + argv_prefix обязательны)."""
+    validate_plugin(cls)
+    name = getattr(cls, "name", None) or cls.__name__
+    PLUGINS[name] = cls
+    return cls
+
+
+def reset() -> None:
+    """Очистить реестр (только для тестов)."""
+    PLUGINS.clear()
+    global _LOADED
+    _LOADED = False
+
+
+_LOADED = False
+
+
+def _ensure_loaded() -> None:
+    """Однократно загрузить drop-in и встроенные папки плагинов."""
+    global _LOADED
+    if _LOADED:
+        return
+    try:
+        from . import _loader
+        _loader.load_plugins()
+    except Exception:
+        pass
+    _LOADED = True
+
+
+def _prefix_score(argv, prefix) -> int | None:
+    """Специфичность префикса: ``*`` — любой токен; точное совпадение дороже."""
+    if not prefix or len(argv) < len(prefix):
+        return None
+    exact = 0
+    for index, want in enumerate(prefix):
+        if want == "*":
+            continue
+        if argv[index] != want:
+            return None
+        exact += 1
+    return len(prefix) * 100 + exact
+
+
+def match(argv: tuple[str, ...] | list[str]) -> type | None:
+    """Самый специфичный плагин по префиксу argv (``*`` = любой токен)."""
+    best: type | None = None
+    best_score = -1
+    for cls in PLUGINS.values():
+        prefix = tuple(getattr(cls, "argv_prefix", ()) or ())
+        score = _prefix_score(tuple(argv), prefix)
+        if score is None:
+            continue
+        exclude = tuple(getattr(cls, "exclude_argv", ()) or ())
+        if exclude and any(tok in exclude for tok in argv):
+            continue
+        name = getattr(cls, "name", "")
+        if (score > best_score
+                or (score == best_score and name < getattr(best, "name", ""))):
+            best, best_score = cls, score
+    return best
+
+
+def build_doc(row: dict, text: str, orig: str, err_text: str,
+              cfg: dict, pcfg: dict) -> OutputDoc:
+    """Собрать OutputDoc из строки движка (без I/O)."""
+    stdout_meta = row.get("stdout") or {}
+    stderr_meta = row.get("stderr") or {}
+    command = str(row.get("cmd", ""))
+    from ._dispatch import normalize_tokens
+    argv = (tuple(row.get("argv") or ())
+            or tuple(normalize_tokens(tokenize(command))))
+    return OutputDoc(
+        command=command,
+        argv=argv,
+        attrs=dict(row.get("attrs") or {}),
+        text=text,
+        raw_text=orig,
+        stderr_text=err_text,
+        status=str(row.get("status", "ok")),
+        exit_code=int(row.get("exit", 0) or 0),
+        streams="both" if stderr_meta.get("path") else "stdout",
+        budget_tokens=int(pcfg.get("budget_tokens", 0) or 0),
+        settings={
+            "stdout_path": stdout_meta.get("path", ""),
+            "stderr_path": stderr_meta.get("path", ""),
+        },
+        provenance={},
+        chain=[],
+        depth=0,
+    )
+
+
+def _instantiate(cls: type, cfg: dict) -> Any:
+    """Плагин принимает cfg, если его __init__ это умеет."""
+    try:
+        return cls(cfg)
+    except TypeError:
+        return cls()
+
+
+def _when_ok(spec: dict, doc: OutputDoc) -> bool:
+    """Детерминированный предикат ``when`` по документу (§2.10)."""
+    if "status" in spec and doc.status != spec["status"]:
+        return False
+    if "exit" in spec:
+        expected = spec["exit"]
+        if isinstance(expected, str) and expected.startswith("!="):
+            if str(doc.exit_code) == expected[2:]:
+                return False
+        elif isinstance(expected, (list, tuple)):
+            if str(doc.exit_code) not in {str(v) for v in expected}:
+                return False
+        elif str(doc.exit_code) != str(expected):
+            return False
+    attrs = spec.get("attrs") or {}
+    if any(doc.attrs.get(k) != v for k, v in attrs.items()):
+        return False
+    attrs_not = spec.get("attrs_not") or {}
+    if any(doc.attrs.get(k) == v for k, v in attrs_not.items()):
+        return False
+    if "streams" in spec and doc.streams != spec["streams"]:
+        return False
+    for key, present in (("match", True), ("not_match", False)):
+        pattern = spec.get(key)
+        if pattern is None:
+            continue
+        import re as _re
+        found = bool(_re.search(pattern, doc.text))
+        if found is not present:
+            return False
+    if "raw_match" in spec:
+        import re as _re
+        if not _re.search(spec["raw_match"], doc.raw_text):
+            return False
+    tokens = spec.get("tokens") or {}
+    if "min" in tokens and doc.tokens < int(tokens["min"]):
+        return False
+    if "max" in tokens and doc.tokens > int(tokens["max"]):
+        return False
+    if "count" in spec and doc.count(spec.get("match", "")) != int(spec["count"]):
+        return False
+    return True
+
+
+def _load_child(parent_cls: type, spec: dict) -> type | None:
+    """Класс дочернего плагина из ``plugin: <file>`` рядом с родителем."""
+    import sys
+    from pathlib import Path
+    from . import _loader
+
+    ref = spec.get("plugin")
+    if not ref:
+        return None
+    module = sys.modules.get(getattr(parent_cls, "__module__", ""))
+    base = Path(getattr(module, "__file__", "") or ".").parent
+    if not (base / ref).exists():
+        # Ребёнок может ссылаться на уже зарегистрированный плагин.
+        return PLUGINS.get(spec.get("name") or "")
+    classes = _loader._import_file(base / ref)
+    name = spec.get("name")
+    for cls in classes:
+        if name and getattr(cls, "name", "") == name:
+            return cls
+    return classes[0] if classes else None
+
+
+def _apply_children(parent_cls: type, doc: OutputDoc, cfg: dict,
+                    applied: list[str]) -> OutputDoc:
+    """Применить детей по ``when`` (first/all/default), контракт §2.10.1."""
+    children = tuple(getattr(parent_cls, "children", ()) or ())
+    if not children:
+        return doc
+    if doc.depth >= 8:
+        raise ValueError("children: depth > 8")
+    matched = [spec for spec in children
+               if _when_ok((spec or {}).get("when") or {}, doc)]
+    if not matched:
+        default = next((c for c in children if (c or {}).get("default")), None)
+        if default is not None:
+            matched = [default]
+    parent_name = getattr(parent_cls, "name", "") or ""
+    for spec in matched:
+        name = spec.get("name", "")
+        if name and name in doc.chain + [parent_name]:
+            raise ValueError(f"children: cycle at {name}")
+        child_cls = _load_child(parent_cls, spec)
+        if child_cls is None:
+            continue          # недоступный ребёнок не блокирует следующих
+        child_doc = OutputDoc(
+            command=doc.command, argv=doc.argv, attrs=doc.attrs,
+            text=doc.text, raw_text=doc.raw_text, stderr_text=doc.stderr_text,
+            status=doc.status, exit_code=doc.exit_code,
+            streams=getattr(child_cls, "streams", doc.streams),
+            budget_tokens=doc.budget_tokens, settings=doc.settings,
+            provenance={"parent": doc.provenance.get("plugin")},
+            chain=doc.chain + [doc.provenance.get("plugin", "")],
+            depth=doc.depth + 1,
+        )
+        child_doc.verdict = doc.verdict
+        child_doc.answer_counts = doc.answer_counts
+        child_doc.items = doc.items
+        child_doc.where_refs = doc.where_refs
+        out = _instantiate(child_cls, cfg).transform(child_doc)
+        if not isinstance(out, OutputDoc):
+            continue
+        applied.append(f"child:{name or getattr(child_cls, 'name', '')}")
+        doc = out
+        doc.chain = child_doc.chain
+        doc.depth = child_doc.depth
+        break                     # контракт §2.10.1: первый подходящий ребёнок
+    return doc
+
+
+def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
+          applied: list[str]) -> OutputDoc | None:
+    """Стадия Python-плагина: матч, guard, transform, fail-open.
+
+    Возвращает изменённый документ или ``None`` (плагин не подошёл,
+    вход слишком большой или плагин упал — тогда текст остаётся прежним).
+    """
+    _ensure_loaded()
+    cls = match(doc.argv)
+    if cls is None:
+        return None
+
+    # streams: какой поток анализирует плагин (§2.6)
+    streams = getattr(cls, "streams", "stdout")
+    if streams == "stderr":
+        doc.text = doc.stderr_text
+        doc.raw_text = doc.stderr_text
+    elif streams == "both" and doc.stderr_text:
+        doc.text = (doc.text + "\n" if doc.text else "") + doc.stderr_text
+    doc.streams = streams
+
+    limit = int(pcfg.get("max_input_bytes", DEFAULT_MAX_INPUT_BYTES) or 0)
+    if limit and len(doc.raw_text.encode("utf-8", errors="replace")) > limit:
+        applied.append("skipped_plugin_input")
+        return None
+
+    try:
+        plugin = _instantiate(cls, cfg)
+        out = plugin.transform(doc)
+    except Exception as exc:  # fail-open: сырой вывод остаётся
+        applied.append(f"plugin_error:{type(exc).__name__}")
+        return None
+    if not isinstance(out, OutputDoc):
+        return None
+
+    # handles_failure: error-digest обязан сохранить строки, меняющие решение (6.25)
+    if getattr(cls, "handles_failure", False) and out.status in ("error", "timeout"):
+        from ..tools import scan as _scan
+        recovered = _scan.recovery_append(out.text, out.raw_text)
+        if recovered != out.text:
+            out.text = recovered
+            applied.append("failure_retention")
+
+    name = getattr(cls, "name", None) or cls.__name__
+    out.provenance["plugin"] = name
+    out.provenance["answers"] = getattr(cls, "answers", None)
+    for key in ("always_view", "preview", "hint", "hint_ok", "on_empty"):
+        value = getattr(cls, key, None)
+        if value is not None:
+            out.provenance[key] = value
+    applied.append(f"plugin:{name}")
+    return _apply_children(cls, out, cfg, applied)

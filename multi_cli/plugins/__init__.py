@@ -1,33 +1,26 @@
-"""multi_cli.plugins — система плагинов (C1).
+"""multi_cli.plugins — система Python-плагинов (план 20/21, C1–C3).
 
 Публичный API:
-  load_manifests(force, strict) — YAML-манифесты (+ валидация, P0)
-  manifest_errors()             — ошибки валидации последней загрузки
-  match_manifest(cmd)           — specificity-диспетчер
-  pre_rewrite(cmd, cfg)         — фаза pre (до subprocess)
+  Plugin                        — базовый класс плагина (метаданные + transform)
+  register_plugin(cls)          — регистрация в процессе
+  reset_plugins()               — сброс реестра (тесты)
+  load_plugins(force)           — drop-in загрузчик (env → project → user → builtin)
+  pre_rewrite(cmd, cfg)         — фаза pre (дефолтные аргументы плагина)
   process(row, cfg)             — фаза post (view, метрики, errors)
+  tokenize / normalize_tokens   — токенизация команды
 """
-from ._dispatch import match_manifest, normalize_tokens, tokenize
+from ._dispatch import normalize_tokens, tokenize
 from ._engine import pre_rewrite, process
-from ._manifest import (
-    KNOWN_MANIFEST_KEYS,
-    ManifestError,
-    find_manifest,
-    load_manifests,
-    manifest_errors,
-    reset_cache,
-)
+from ._loader import load_plugins
+from ._pyplugin import Plugin, register as register_plugin, reset as reset_plugins
 
 __all__ = [
-    "load_manifests",
-    "find_manifest",
-    "manifest_errors",
-    "reset_cache",
-    "ManifestError",
-    "KNOWN_MANIFEST_KEYS",
-    "match_manifest",
     "tokenize",
     "normalize_tokens",
     "pre_rewrite",
     "process",
+    "Plugin",
+    "register_plugin",
+    "reset_plugins",
+    "load_plugins",
 ]

@@ -1,0 +1,21 @@
+{
+  "manifest": "read/sed",
+  "argv": [
+    "sed"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "line 41: first\nline 42: second\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "смежное окно: --read FILE +A 100; контекст: sed -n 'A-10,B+10p'"
+    }
+  ]
+}

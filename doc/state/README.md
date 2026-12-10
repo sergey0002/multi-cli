@@ -23,7 +23,7 @@ Python и внешние `rg`/`grep`/`bash`.
 |-------|------|-----|
 | Продукт, границы, решения | [00-product-scope.md](00-product-scope.md) | `multi_cli/__init__.py`, `plugins/*/manifests/*.yml` |
 | Архитектура, установка, точки входа | [01-architecture.md](01-architecture.md) | `multi_cli/__init__.py`, `pyproject.toml`, `multi-exec.sh`, `multi-search.sh` |
-| CLI-парсер, конфиг, подсказки, журнал ошибок | [02-cli-config.md](02-cli-config.md) | `cli.py`, `config.py`, `hints.py`, `errlog.py`, `hints.yml` |
+| CLI-парсер, конфиг, подсказки, журнал ошибок | [02-cli-config.md](02-cli-config.md) | `cli.py`, `config.py`, `hints.py`, `errlog.py`, `hints.json` |
 | `multi-exec`: команды, чтения, режимы, expand, detail | [03-exec.md](03-exec.md) | `exec.py` |
 | `multi-search`: backend-ы, grep-совместимость, дерево, BM25 | [04-search.md](04-search.md) | `search.py`, `rerank.py` |
 | Движок плагинов: dispatch, pre, post, страховки | [05-plugin-engine.md](05-plugin-engine.md) | `plugins/_engine.py`, `_dispatch.py`, `_manifest.py`, `_pre.py`, `_generic.py`, `_lineops.py`, `_state.py`, `_critical.py`, `_git.py` |
@@ -33,7 +33,7 @@ Python и внешние `rg`/`grep`/`bash`.
 | Хуки агентов, бенчмарк | [09-hooks-bench.md](09-hooks-bench.md) | `hooks.py`, `bench.py`, `bench_ab.py`, `bench_validation.py`, `hooks/*.sh`, `scripts/` |
 | Тесты, ratchet, покрытие | [10-testing-quality.md](10-testing-quality.md) | `tests/`, `pyproject.toml` |
 | Форматы данных и контракты | [11-data-formats.md](11-data-formats.md) | row/view/_meta, схема манифеста, конфиг |
-| Политика пакетных вызовов агента | [12-agent-usage.md](12-agent-usage.md) | `hints.yml`, `start.mdc` |
+| Политика пакетных вызовов агента | [12-agent-usage.md](12-agent-usage.md) | `hints.json`, `start.mdc` |
 | Справочник команд/атрибутов (приёмочные случаи) | [13-reference-cases.md](13-reference-cases.md) | `scripts/smoke_reference.py` |
 
 ## Смежные каталоги

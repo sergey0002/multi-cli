@@ -1,0 +1,23 @@
+{
+  "manifest": "test/cargo-test",
+  "argv": [
+    "cargo",
+    "test"
+  ],
+  "cases": [
+    {
+      "name": "failure retains panic location",
+      "input": "   Compiling example v0.1.0\nfailures:\nthread test panicked at src/lib.rs:12: bad\ntest result: FAILED. 0 passed; 1 failed\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "failures:\nthread test panicked at src/lib.rs:12: bad\ntest result: FAILED. 0 passed; 1 failed\n",
+      "has_view": true,
+      "applied": [
+        "plugin:test/cargo-test",
+        "errors_section_skipped"
+      ],
+      "state": "applied",
+      "hint": "один тест: cargo test <name>; nocapture: cargo test -- --nocapture"
+    }
+  ]
+}

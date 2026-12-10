@@ -1,0 +1,21 @@
+{
+  "manifest": "search/find",
+  "argv": [
+    "find"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "src/a.py\nsrc/b.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d"
+    }
+  ]
+}

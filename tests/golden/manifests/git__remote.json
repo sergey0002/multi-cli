@@ -1,0 +1,23 @@
+{
+  "manifest": "git/remote",
+  "argv": [
+    "git",
+    "remote"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "origin  https://example.com/project.git (fetch)\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/remote",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "добавить: git remote add <name> <url>"
+    }
+  ]
+}

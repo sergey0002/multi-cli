@@ -1,0 +1,22 @@
+{
+  "manifest": "build/docker-build",
+  "argv": [
+    "docker",
+    "build"
+  ],
+  "cases": [
+    {
+      "name": "build completion",
+      "input": "#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "#1 DONE 1.2s\nSuccessfully built abcdef123456\n",
+      "has_view": true,
+      "applied": [
+        "line_ops"
+      ],
+      "state": "applied",
+      "hint": "полный вывод сборки: stdout.path / stderr.path"
+    }
+  ]
+}

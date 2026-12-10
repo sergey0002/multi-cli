@@ -1,0 +1,21 @@
+{
+  "manifest": "search/tree",
+  "argv": [
+    "tree"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "src\n├── a.py\n└── b.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "по содержимому: multi-search PATTERN --root DIR"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 Жизненный цикл строки (cmd):
   pre_rewrite (до subprocess) → subprocess → spill → process (пост):
-  generic-конвейер → манифест/фильтр → preview → safe-list → recovery/sidecar
+  generic-конвейер → плагин/фильтр → preview → safe-list → recovery/sidecar
   → итоговый ratio-gate → view → metrics.
 
 Гарантии: fail-open (исключение → errlog, raw сохранён; фильтр fail-closed),
@@ -16,8 +16,7 @@ import re
 from pathlib import Path
 
 from .. import errlog, store
-from . import (_critical, _dispatch, _generic, _lineops, _manifest,
-               _pre, _state, _treegroup)
+from . import _critical, _dispatch, _generic, _pre, _treegroup
 
 SAFE_PATTERNS = ("<system-reminder>", "<tool_use", "<antml:")
 
@@ -301,15 +300,15 @@ def _process_read(row: dict, cfg: dict) -> dict:
 def process(row: dict, cfg: dict) -> dict:
     """Пост-обработка строки + публикация подсказок плагина (все пути)."""
     result = _process_impl(row, cfg)
-    _attach_manifest_hint(result)
+    _attach_plugin_hint(result)
     return result
 
 
-def _attach_manifest_hint(row: dict) -> dict:
+def _attach_plugin_hint(row: dict) -> dict:
     """Подсказка плагина публикуется для КАЖДОГО исхода (ok тоже).
 
-    Для успешных строк предпочтительнее `hint_ok` манифеста: он говорит
-    агенту, что читать вывод не нужно. Без него остаётся общий `hint`.
+    Для успешных строк предпочтительнее ``hint_ok``: он говорит агенту, что
+    читать вывод не нужно. Без него остаётся общий ``hint``.
     """
     if row.get("_mc_hint_attached"):
         return row
@@ -317,26 +316,29 @@ def _attach_manifest_hint(row: dict) -> dict:
     cmd = row.get("cmd") or row.get("cmd_executed") or ""
     if not cmd:
         return row
+    from . import _pyplugin
     try:
-        manifest, _ = _dispatch.match_manifest(cmd, _manifest.load_manifests())
+        _pyplugin._ensure_loaded()
+        cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
+        _dispatch.tokenize(cmd))))
     except Exception:
-        return row
-    if not manifest:
+        return row  # fail-open: подсказка — необязательная надстройка
+    if cls is None:
         return row
     ok = (row.get("status") == "ok" and row.get("exit", 0) == 0
           and not row.get("timeout")
           # A piped command can exit 0 while the output still reports failures:
           # never claim "nothing to read" when the sidecar found critical lines.
           and not int((row.get("errors") or {}).get("count") or 0))
-    key = "hint_ok" if ok and manifest.get("hint_ok") else "hint"
-    text = manifest.get(key) or ""
+    text = getattr(cls, "hint_ok", None) if ok else None
+    text = text or getattr(cls, "hint", None) or ""
     if isinstance(text, str) and text.strip():
         row["hint"] = (row.get("hint", "") + " " + text.strip()).strip()
     return row
 
 
 def _process_impl(row: dict, cfg: dict) -> dict:
-    """Пост-обработка строки: generic + манифест + view + метрики."""
+    """Пост-обработка строки: generic + плагин + view + метрики."""
     if row.get(PROCESSED_KEY):
         return row  # идемпотентность (opencode)
     row[PROCESSED_KEY] = True
@@ -450,11 +452,13 @@ def _fail_open(row, cfg, proc, exc, source_path, based_on):
 
 def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                    source_bytes=None):
-    manifests = _manifest.load_manifests()
     cmd = row.get("cmd") or row.get("cmd_executed") or ""
     stdout_path = (row.get("stdout") or {}).get("path", "")
-    manifest, spec = _dispatch.match_manifest(cmd, manifests)
-    plugin = manifest["name"] if manifest else "generic"
+    from . import _pyplugin
+    _pyplugin._ensure_loaded()
+    cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
+        _dispatch.tokenize(cmd))))
+    plugin = cls.name if cls is not None else "generic"
     proc["plugin"] = plugin
     pcfg = _settings(cfg, plugin)
     filt = row.get("filter_expr") or cfg.get("_filter") or pcfg.get("filter") or ""
@@ -478,18 +482,19 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row
 
-    # per-plugin caps прямо из манифеста (doc/plan/01-engine-generic.md: cap-классы на плагин)
-    if manifest:
+    # per-plugin caps — атрибуты класса плагина (cap-классы на плагин).
+    if cls is not None:
         for k in ("preview_min_lines", "preview_head", "preview_tail",
                   "min_input_length", "ratio_gate", "recover_critical_lines",
                   "noise_lines", "json_compact", "ansi"):
-            if k in manifest:
-                pcfg[k] = manifest[k]
+            value = getattr(cls, k, None)
+            if value is not None:
+                pcfg[k] = value
 
     # --- атрибуты плагина (C1.12): объявлены → отражаем в applied ---
     attrs = row.get("attrs") or {}
-    if attrs and manifest:
-        decl = manifest.get("attributes") or {}
+    if attrs and cls is not None:
+        decl = getattr(cls, "attributes", None) or {}
         for k in sorted(attrs):
             if k in decl:
                 applied.append(f"attr:{k}")
@@ -512,8 +517,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     unsafe_source = not json_passthrough and any(p in orig for p in SAFE_PATTERNS)
 
     # --- protected (секреты): только generic-safe view, без lossy-шагов ---
-    redacts = bool(manifest and manifest.get("redacts_secrets"))
-    # Do not bypass a manifest's explicit redaction pipeline: existing
+    redacts = bool(cls is not None and getattr(cls, "redacts_secrets", False))
+    # Do not bypass a plugin's explicit redaction pipeline: existing
     # third-party plugins may rely on it when a strict filter is requested.
     # This declaration is not itself a guarantee of effective redaction.
     strict_source_filter = bool(filt and not redacts)
@@ -573,7 +578,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         applied.append("lockfile_summary")
 
     # --- treegroup (doc/plan/18-treegroup.md): иерархическая группировка строк источника ---
-    tg_spec, tg_reason = _treegroup.resolve(manifest, row.get("attrs") or {}, pcfg)
+    tg_spec, tg_reason = _treegroup.resolve(cls, row.get("attrs") or {}, pcfg)
     tg_nodes = None
     if tg_spec is None:
         if tg_reason != "not_requested":
@@ -618,59 +623,47 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                     applied.append("treegroup_capped")
                 row["_explicit_view"] = True
 
-    # --- манифест: state_machine → line_ops → on_empty ---
-    # Сработавшее правило state_machine ЗАМЕНЯЕТ base line_ops (семантика
-    # «этот вывод уже разобран»); без срабатывания — обычная конвейерная обработка.
-    if (manifest and not pcfg.get("lossless") and not protected and not strict_source_filter
+    # --- Python-плагин (план 20 §2.3, план 21 A3): стадия обработки ---
+    plugin_doc = None
+    if (not pcfg.get("lossless") and not protected and not strict_source_filter
             and not json_passthrough and not preserve_list_rows and summarized_diff is None
             and tg_nodes is None):
-        text, sm_fired = _state.run_state_machine(
-            text, manifest.get("state_machine"))
-        ops = manifest.get("line_ops")
-        if (plugin in ("search/grep", "search/rg") and ops and ops.get("group_by")
-                and not _unambiguous_search_groups(tokens, text, cmd)):
-            ops = {k: v for k, v in ops.items() if k != "group_by"}
-            applied.append("search_group_ambiguous")
-        # Line-oriented truncation would corrupt a complete one-line JSON.
-        if plugin == "read/cat" and ops and _generic.is_json(text):
-            ops = {k: v for k, v in ops.items() if k != "truncate_line_at"}
-        if ops and not sm_fired:
-            t2 = _lineops.apply_line_ops(text, ops)
-            if t2 != text:
-                applied.append("line_ops")
-            text = t2
-        elif sm_fired:
-            applied.append("state_machine")
-        on_empty = manifest.get("on_empty")
-        # Synthetic empty-state messages must never imply success for a
-        # failed, timed-out or incompletely captured command.
-        if (on_empty and not text.strip() and row.get("status") == "ok"
-                and row.get("exit") == 0 and not row.get("timeout")
-                and not row.get("output_incomplete")):
-            text = str(on_empty)
-            applied.append("on_empty")
-            row["_explicit_view"] = True  # явное решение плагина — мимо gate
+        from . import _pyplugin
+        text_before_plugin = text
+        plugin_doc = _pyplugin.apply(
+            _pyplugin.build_doc(row, text, orig, err_text, cfg, pcfg),
+            cfg, pcfg, applied)
+        if plugin_doc is not None:
+            text = plugin_doc.text
+            proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
+            applied.extend(plugin_doc.provenance.get("markers", []))
+            # on_empty (6.2): пустой stdout при успехе → сообщение плагина.
+            on_empty = plugin_doc.provenance.get("on_empty")
+            # on_empty: {policy: message} | строка-сообщение | политика
+            # (ok|warn|error|original) — тогда view остаётся пустым.
+            if isinstance(on_empty, dict):
+                on_empty = (on_empty.get("message")
+                            if on_empty.get("policy") == "message" else None)
+            elif isinstance(on_empty, str) and on_empty in (
+                    "ok", "warn", "error", "original"):
+                on_empty = None
+            if (on_empty and not text.strip() and row.get("status") == "ok"
+                    and row.get("exit") == 0 and not row.get("timeout")
+                    and not row.get("output_incomplete")):
+                text = str(on_empty)
+                applied.append("on_empty")
+            # Явное решение — только при always_view / on_empty / original:
+            # обычный digest плагина проходит через ratio-gate.
+            if (plugin_doc.provenance.get("always_view")
+                    or "on_empty" in applied
+                    or plugin_doc.original is not None):
+                row["_explicit_view"] = True
 
     # --- filter (C1.12) ---
     if filt:
         text, finfo = _filter_lines(text, filt)
         row["filter"] = finfo
         applied.append("filter")
-
-    # --- chain (max depth 2, visited-set) ---
-    if (manifest and manifest.get("chain") and not pcfg.get("lossless")
-            and not protected and not json_passthrough and not strict_source_filter
-            and tg_nodes is None):
-        visited = {plugin}
-        for nxt in list(manifest["chain"])[:2]:
-            if nxt in visited:
-                continue
-            visited.add(nxt)
-            nm = _dispatch.match_by_name(nxt, manifests)
-            if nm:
-                text = _lineops.apply_line_ops(text, nm.get("line_ops"))
-                proc["plugin"] = f"{plugin}->{nxt}"
-                applied.append(f"chain:{nxt}")
 
     # Declared redactors keep their existing chain semantics, but a chain
     # cannot introduce a line that fails the explicit strict predicate.
@@ -679,7 +672,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         row["filter"]["matched"] = final_filter["matched"]
 
     # --- preview (до ratio-gate: именно он уменьшает) ---
-    preview_ok = not (manifest and manifest.get("preview") is False)
+    preview_ok = not (cls is not None and getattr(cls, "preview", None) is False)
     if (preview_ok and summarized_diff is None and not filt and not protected and not json_passthrough and not preserve_list_rows
             and "… [" not in text and not pcfg.get("lossless") and tg_nodes is None):
         pv = _generic.preview(text, pcfg, path=stdout_path)
@@ -687,7 +680,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             text = pv
             applied.append("preview")
 
-    if manifest and manifest.get("always_view"):
+    if cls is not None and getattr(cls, "always_view", False):
         row["_explicit_view"] = True
     # Use the byte-exact spill size: decoding with replacement and newline
     # normalization can otherwise inflate or shrink the denominator.
@@ -727,7 +720,11 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             diagnostic = _generic.noise_filter(diagnostic, [
                 r"^\s+(?:Compiling|Checking|Finished|Blocking|Downloading|Downloaded|Updating) ",
             ])
-        text = text.rstrip("\n") + "\n[multi-cli] stderr:\n" + diagnostic
+        if orig.strip() or text.strip():
+            text = text.rstrip("\n") + "\n[multi-cli] stderr:\n" + diagnostic
+        else:
+            # Пустой stdout: view = stderr без маркера (не раздуваем вывод, B4).
+            text = diagnostic
         applied.append("stderr_diagnostics")
 
     # Write the complete sidecar before deciding what to display inline.
@@ -745,7 +742,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         applied.append("errors_inline_cap")
 
     # --- critical recovery (handles_failure exempt) ---
-    handles = bool(manifest and manifest.get("handles_failure"))
+    handles = bool(cls is not None and getattr(cls, "handles_failure", False))
     if not filt and not preserve_list_rows and not json_passthrough and not cap_errors and not handles and proc["state"] == "applied":
         # Do not restore agent-control markers that safe-list just removed.
         safe_orig, _ = _safe_list(orig)
@@ -761,8 +758,14 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         # A strict filter must not reintroduce unmatched source lines or
         # summary text. The complete critical sidecar remains addressable.
         if not filt and not json_passthrough and not preserve_list_rows:
-            text = text.rstrip("\n") + "\n" + section + "\n"
-            applied.append("errors_section")
+            # B4/E4: секция дублирует уже видимые critical-строки — не раздуваем
+            # view (sidecar остаётся адресуемым через row.errors).
+            if (_critical.missing_critical(text, orig)
+                    or _critical.missing_critical(text, err_text)):
+                text = text.rstrip("\n") + "\n" + section + "\n"
+                applied.append("errors_section")
+            else:
+                applied.append("errors_section_skipped")
 
     # Recovery and error summaries can introduce raw source text after the
     # first safe-list pass. Reapply it before publication; retain an empty
@@ -789,6 +792,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     ratio = len(text.encode()) / orig_bytes if orig_bytes else 1.0
     if (not redacts and not protected and not filt and not cap_errors and not hit and not unsafe_source and not pcfg.get("lossless")
             and not row.get("_explicit_view") and orig_bytes
+            and not (plugin_doc is not None
+                     and plugin_doc.provenance.get("answers"))
             and ratio >= float(pcfg.get("ratio_gate", 0.9))
             and proc["state"] == "applied"):
         proc["state"] = "skipped_not_smaller"
@@ -796,14 +801,43 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row
 
-    fmt = ((manifest or {}).get("view", {}).get("format", "lines")
-           if manifest else "lines")
+    fmt = (getattr(cls, "view_format", None) or "lines") if cls is not None else "lines"
+    # --- контракт ответа (6.17–6.26): view.format=answer ---
+    if plugin_doc is not None:
+        if plugin_doc.verdict is not None and plugin_doc.provenance.get(
+                "answer_only", True):
+            answer_cfg = pcfg.get("answer") or {}
+            text = plugin_doc.render_answer(
+                max_items=int(answer_cfg.get("max_items", 20) or 20),
+                max_lines=int(answer_cfg.get("max_lines", 40) or 40))
+            fmt = "answer"
+        elif plugin_doc.provenance.get("answers"):
+            # Плагин объявил вопрос, но не ответил — view не публикуется (6.24).
+            proc["state"] = "skipped_no_answer"
+            row["hint"] = (
+                row.get("hint", "")
+                + " answer unavailable: use --detail preview or --read <stdout.path>"
+            ).strip()
+            _finish(row, proc, applied, ratio=1.0, view=None)
+            return row
     # An explicit line filter or an invalid JSON candidate must not be
-    # advertised as a complete JSON document by a manifest.
+    # advertised as a complete JSON document by a plugin.
     if filt or (fmt == "json" and not _generic.is_json(text)):
         fmt = "lines"
     if tg_nodes is not None:
         fmt = "tree"
+    # --- байтовый gate плагина (B4/E4): digest не раздувает маленький вывод ---
+    if (plugin_doc is not None and orig_bytes
+            and not plugin_doc.provenance.get("always_view")
+            and "on_empty" not in applied
+            and "failure_retention" not in applied
+            and not plugin_doc.provenance.get("keep_raw")
+            and plugin_doc.original is None
+            and len(text.encode("utf-8")) > orig_bytes):
+        proc["state"] = "skipped_not_smaller"
+        applied.append("answer_byte_gate" if fmt == "answer" else "plugin_byte_gate")
+        _finish(row, proc, applied, ratio=1.0, view=None)
+        return row
     view_meta = _write_view(row, text, proc["plugin"], fmt,
                             based_on, list(applied))
     row["view"] = view_meta
@@ -832,16 +866,25 @@ def _finish(row, proc, applied, ratio, view) -> None:
 
 
 def pre_rewrite(cmd: str, cfg: dict) -> dict:
-    """Фаза pre: подбор манифеста + rewrite (C1.2)."""
-    from . import _pre
-    manifests = _manifest.load_manifests()
-    manifest, _ = _dispatch.match_manifest(cmd, manifests)
+    """Фаза pre: подбор плагина + rewrite дефолтных аргументов (C1.2)."""
+    from . import _pre, _pyplugin
+    _pyplugin._ensure_loaded()
+    cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
+        _dispatch.tokenize(cmd))))
+    plugin = cls.name if cls is not None else "generic"
+    # defaults — атрибут класса; синтетический словарь для чистой логики _pre.
+    pre_plugin = None
+    defaults = getattr(cls, "defaults", None) if cls is not None else None
+    env = getattr(cls, "env", None) if cls is not None else None
+    if defaults or env:
+        pre_plugin = {"name": cls.name, "defaults": defaults or {},
+                      "env": env or {}}
     dated_cmd = cmd
     date_applied = []
     dates = cfg.get("_date_epochs") or {}
     # Only rewrite a simple literal git log command. The CLI rejects other
     # commands with date filters; compounds/expansions must retain their meaning.
-    if dates and manifest and manifest.get("name") == "git/log":
+    if dates and plugin == "git/log":
         import re
         match = re.match(r"^(\s*(?:[^\s]+/)?git\s+log)(?=\s|$)", cmd)
         tokens = _dispatch.tokenize(cmd)
@@ -858,14 +901,14 @@ def pre_rewrite(cmd: str, cfg: dict) -> dict:
             date_applied = [f"attr:{key}" for key in ("since", "until") if key in dates]
         else:
             date_applied = ["skipped_attr:date_conflict_or_unsafe"]
-    out, applied = _pre.rewrite(dated_cmd, manifest)
+    out, applied = _pre.rewrite(dated_cmd, pre_plugin)
     applied = date_applied + applied
     return {
         "exec": out,
         "applied": applied,
-        "plugin": manifest["name"] if manifest else "generic",
+        "plugin": plugin,
         "defaults_used": bool(
-            manifest and (manifest.get("defaults") or {}).get("args")
+            pre_plugin and (pre_plugin.get("defaults") or {}).get("args")
             and any(a.startswith("defaults:") for a in applied)
         ),
     }

@@ -17,16 +17,18 @@ def _isolated_tmp(monkeypatch, tmp_path):
     spill_dir = tmp_path / "spill"
     monkeypatch.setenv("MULTI_CLI_RESULTS", str(spill_dir))
     monkeypatch.setenv("MULTI_CLI_CONFIG", str(tmp_path / "no-config.json"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.delenv("MULTI_CLI_PLUGINS", raising=False)
     monkeypatch.chdir(tmp_path)
     from multi_cli import config, hints
     from multi_cli import plugins
     config.reset_cache()
     hints.reset_cache()
-    plugins.reset_cache()
+    plugins.reset_plugins()
     yield
     config.reset_cache()
     hints.reset_cache()
-    plugins.reset_cache()
+    plugins.reset_plugins()
 
 
 @pytest.fixture

@@ -1,0 +1,23 @@
+{
+  "manifest": "git/branch",
+  "argv": [
+    "git",
+    "branch"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "* main\n  feature/order\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/branch",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "создать: git switch -c <name>; удалить: git branch -d <name>"
+    }
+  ]
+}

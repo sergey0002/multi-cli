@@ -4,7 +4,23 @@ from pathlib import Path
 import pytest
 
 from multi_cli import store
-from multi_cli.plugins import _manifest, process
+from multi_cli.plugins import process
+
+def plugin_prefix(name):
+    """argv_prefix плагина по имени (замена find_manifest)."""
+    from multi_cli.plugins import _pyplugin
+    _pyplugin._ensure_loaded()
+    for cls in _pyplugin.PLUGINS.values():
+        if getattr(cls, "name", "") == name:
+            return list(getattr(cls, "argv_prefix", ()))
+    raise KeyError(name)
+
+
+def builtin_plugin_names():
+    from multi_cli.plugins import _pyplugin
+    _pyplugin._ensure_loaded()
+    return {getattr(cls, "name", "") for cls in _pyplugin.PLUGINS.values()}
+
 
 ERROR_PLUGINS = {
     'build/cargo', 'build/cargo-build', 'build/curl', 'build/docker-build',
@@ -17,8 +33,8 @@ ERROR_PLUGINS = {
 
 
 def test_sidecar_matrix_covers_all_builtin_error_plugins():
-    actual = {m['name'] for m in _manifest.load_manifests()
-              if m['name'].startswith(('test/', 'lint/', 'build/', 'pkg/'))}
+    actual = {name for name in builtin_plugin_names()
+              if name.startswith(('test/', 'lint/', 'build/', 'pkg/'))}
     assert actual == ERROR_PLUGINS
 
 
@@ -26,8 +42,7 @@ def test_sidecar_matrix_covers_all_builtin_error_plugins():
 @pytest.mark.parametrize('scenario', ['success', 'failure', 'timeout', 'filter',
                                        'min_length', 'lossless', 'nul', 'json', 'protected', 'stderr'])
 def test_error_plugin_sidecar_for_processing_modes(name, scenario):
-    manifest = _manifest.find_manifest(name)
-    prefix = ['python' if value == '*' else value for value in manifest['match']['argv_prefix']]
+    prefix = ['python' if value == '*' else value for value in plugin_prefix(name)]
     cmd = ' '.join(prefix)
     ident = 'sidecar-matrix'
     status = 'ok' if scenario in ('success', 'nul', 'json', 'protected') else 'error'
@@ -57,10 +72,15 @@ def test_every_error_plugin_duplicate_gets_its_own_empty_sidecar(capsys, monkeyp
     import json
     import os
     from multi_cli import exec as executor
-    manifests = {m['name']:m for m in _manifest.load_manifests() if m['name'] in ERROR_PLUGINS}
+    from multi_cli.plugins import _pyplugin
+    _pyplugin._ensure_loaded()
+    manifests = {getattr(cls, 'name', ''): {'name': getattr(cls, 'name', ''),
+                                           'argv_prefix': list(getattr(cls, 'argv_prefix', ()) or ())}
+                 for cls in _pyplugin.PLUGINS.values()
+                 if getattr(cls, 'name', '') in ERROR_PLUGINS}
     bin_dir = tmp_path / 'bin'
     bin_dir.mkdir()
-    for executable in {('python' if m['match']['argv_prefix'][0] == '*' else m['match']['argv_prefix'][0])
+    for executable in {('python' if m['argv_prefix'][0] == '*' else m['argv_prefix'][0])
                        for m in manifests.values()}:
         script = bin_dir / executable
         script.write_text('#!/bin/sh\nprintf "ordinary result\\n"\n')
@@ -69,7 +89,7 @@ def test_every_error_plugin_duplicate_gets_its_own_empty_sidecar(capsys, monkeyp
     args = []
     for index, name in enumerate(sorted(ERROR_PLUGINS)):
         m = manifests[name]
-        cmd = ' '.join('python' if x == '*' else x for x in m['match']['argv_prefix'])
+        cmd = ' '.join('python' if x == '*' else x for x in m['argv_prefix'])
         for suffix in ('a', 'b'):
             args += ['--cmd', f'id=matrix-{index}-{suffix} :: {cmd}']
     assert executor.main(["--row", "full", *args]) == 0

@@ -1,0 +1,20 @@
+{
+  "manifest": "docker/logs",
+  "argv": [
+    "docker",
+    "logs"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "server started\nrequest /health 200\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "server started\nrequest /health 200\n",
+      "has_view": true,
+      "applied": [],
+      "state": "applied",
+      "hint": "следить: -f; строки: --since 10m"
+    }
+  ]
+}

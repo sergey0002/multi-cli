@@ -1,0 +1,22 @@
+{
+  "manifest": "pkg/npm-ls",
+  "argv": [
+    "npm",
+    "ls"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "project@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "project@1.0.0 /project\nexpress@4.0.0\nlodash@4.17.21\n",
+      "has_view": true,
+      "applied": [
+        "line_ops"
+      ],
+      "state": "applied",
+      "hint": "один пакет: npm ls <name>; глубина: npm ls --depth=0"
+    }
+  ]
+}

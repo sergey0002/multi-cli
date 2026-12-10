@@ -1,0 +1,22 @@
+{
+  "manifest": "lint/mypy",
+  "argv": [
+    "mypy"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "src/order.py:4: error: incompatible return value [return-value]\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "src/order.py (1)\nsrc/order.py:4: error: incompatible return value [return-value]",
+      "has_view": true,
+      "applied": [
+        "plugin:lint/mypy",
+        "errors_section_skipped"
+      ],
+      "state": "applied",
+      "hint": "strict: mypy --strict; автофикс типов: mypy --follow-imports"
+    }
+  ]
+}

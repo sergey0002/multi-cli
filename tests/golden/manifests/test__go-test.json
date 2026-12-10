@@ -1,0 +1,23 @@
+{
+  "manifest": "test/go-test",
+  "argv": [
+    "go",
+    "test"
+  ],
+  "cases": [
+    {
+      "name": "failure retains test and location",
+      "input": "? pkg [no test files]\n--- FAIL: TestOrder (0.00s)\n    order_test.go:12: got 41\nFAIL\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "--- FAIL: TestOrder (0.00s)\n    order_test.go:12: got 41\nFAIL\n",
+      "has_view": true,
+      "applied": [
+        "plugin:test/go-test",
+        "errors_section_skipped"
+      ],
+      "state": "applied",
+      "hint": "пакет: go test ./pkg/...; verbose: go test -v"
+    }
+  ]
+}

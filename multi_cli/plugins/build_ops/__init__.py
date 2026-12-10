@@ -1,1 +1,1 @@
-"""Built-in build command manifests."""
+"""Built-in build command plugins."""

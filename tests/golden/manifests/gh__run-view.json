@@ -1,0 +1,23 @@
+{
+  "manifest": "gh/run-view",
+  "argv": [
+    "gh",
+    "run",
+    "view"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "Workflow successful\nJob test completed\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "логи упавших задач: gh run view <id> --log-failed; полный вывод: stdout.path"
+    }
+  ]
+}

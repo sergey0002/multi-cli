@@ -1,0 +1,23 @@
+{
+  "manifest": "git/stash",
+  "argv": [
+    "git",
+    "stash"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "stash@{0}: WIP on main: abc123 fix order\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/stash",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "применить: git stash pop; список: git stash list"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+"""cargo build — ошибки компиляции целиком, без progress-шума."""
+from multi_cli.plugins import Plugin
+
+
+class CargoBuild(Plugin):
+    name = "build/cargo-build"
+    argv_prefix = ("cargo", "build")
+    always_view = True
+    hint = "release: cargo build --release; зависимости: cargo tree"
+
+    def transform(self, doc):
+        if doc.has(r"^error(\[|:|s)"):
+            return doc.cut_from_marker(r"^error")
+        return doc.remove_lines(r"^\s+Compiling ", r"^\s+Finished ",
+                                r"^\s+Blocking ", r"^\s*$").truncate_lines(300)

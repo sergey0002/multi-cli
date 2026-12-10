@@ -7,8 +7,12 @@ name = "multi-cli"
 version = "3.0.0"
 description = "CLI обёртка для пакетного запуска команд и поиска с spill-выводом"
 requires-python = ">=3.10"
-dependencies = ["PyYAML>=6.0"]
+dependencies = []
 authors = [{name = "CopyTrust"}]
+
+[project.optional-dependencies]
+# Точный подсчёт токенов (cl100k_base). Дефолт — эвристика bytes//4 (конституция 2.8).
+tokens = ["tiktoken>=0.7"]
 
 [project.scripts]
 multi-exec = "multi_cli.exec:main_entry"
@@ -20,16 +24,7 @@ multi-metrics = "multi_cli.metrics:main_entry"
 include = ["multi_cli*"]
 
 [tool.setuptools.package-data]
-"multi_cli" = ["hints.yml", "builtin_data.json"]
-"multi_cli.plugins.git" = ["manifests/*.yml"]
-"multi_cli.plugins.search" = ["manifests/*.yml"]
-"multi_cli.plugins.read" = ["manifests/*.yml"]
-"multi_cli.plugins.test" = ["manifests/*.yml"]
-"multi_cli.plugins.lint" = ["manifests/*.yml"]
-"multi_cli.plugins.build_ops" = ["manifests/*.yml"]
-"multi_cli.plugins.pkg" = ["manifests/*.yml"]
-"multi_cli.plugins.gh" = ["manifests/*.yml"]
-"multi_cli.plugins.docker" = ["manifests/*.yml"]
+"multi_cli" = ["hints.json", "tokens/*.tiktoken"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

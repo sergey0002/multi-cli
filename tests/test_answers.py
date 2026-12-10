@@ -1,0 +1,108 @@
+"""C4 — контракт ответа: render_answer (6.19) и view.format=answer (6.24)."""
+from __future__ import annotations
+
+import pytest
+
+from multi_cli.plugins import Plugin, process
+from multi_cli.plugins import _pyplugin
+from multi_cli.plugins._doc import OutputDoc
+
+
+class Answerer(Plugin):
+    name = "test/answer"
+    argv_prefix = ("ans",)
+    answers = "verdict_failures"
+
+    def transform(self, doc):
+        return doc.answer("failed", counts={"failed": 1, "passed": 2},
+                          items=["test_x boom"], where=doc.where("view"))
+
+
+class Silent(Plugin):
+    name = "test/silent"
+    argv_prefix = ("sil",)
+    answers = "verdict_failures"
+
+    def transform(self, doc):
+        return doc  # объявил вопрос, но не ответил
+
+
+@pytest.fixture(autouse=True)
+def _clean():
+    _pyplugin.reset()
+    yield
+    _pyplugin.reset()
+
+
+def test_render_answer_canonical():
+    doc = OutputDoc(text="x", raw_text="x")
+    doc.answer("ok", counts={"passed": 3}, items=["a", "b"],
+               where={"view": "/v", "full": "/f"})
+    text = doc.render_answer()
+    lines = text.splitlines()
+    assert lines[0] == "verdict: ok"
+    assert lines[1] == "counts: passed=3"
+    assert lines[2] == "items: 2"
+    assert lines[3] == "item: a" and lines[4] == "item: b"
+    assert lines[5] == "where: full=/f view=/v"
+
+
+def test_render_answer_none_and_omitted():
+    doc = OutputDoc(text="x", raw_text="x")
+    doc.answer("empty")
+    lines = doc.render_answer().splitlines()
+    assert lines == ["verdict: empty", "counts: none", "items: none",
+                     "where: none"]
+
+    doc2 = OutputDoc(text="x", raw_text="x")
+    doc2.answer("failed", items=[f"item{i}" for i in range(25)])
+    text = doc2.render_answer(max_items=3)
+    assert "items: 3" in text
+    assert "omitted: 22" in text
+
+
+def test_render_answer_line_limit():
+    doc = OutputDoc(text="x", raw_text="x")
+    doc.answer("failed", items=[f"item{i}" for i in range(50)])
+    lines = doc.render_answer(max_items=20, max_lines=10).splitlines()
+    assert len(lines) == 10
+    assert lines[-1].startswith("omitted:")
+
+
+def test_engine_answer_view(tmp_path):
+    spill = tmp_path / "out.txt"
+    spill.write_text("1 failed\n" * 40, encoding="utf-8")
+    row = {"id": "a1", "cmd": "ans run", "status": "ok", "exit": 0,
+           "stdout": {"path": str(spill)}, "attrs": {}}
+    _pyplugin.register(Answerer)
+    result = process(row, {})
+    assert result["view"]["format"] == "answer"
+    text = open(result["view"]["path"], encoding="utf-8").read()
+    assert text.startswith("verdict: failed")
+    assert "counts: failed=1 passed=2" in text
+    assert "item: test_x boom" in text
+
+
+def test_engine_skipped_no_answer(tmp_path):
+    spill = tmp_path / "out.txt"
+    spill.write_text("1 failed\n", encoding="utf-8")
+    row = {"id": "a2", "cmd": "sil run", "status": "ok", "exit": 0,
+           "stdout": {"path": str(spill)}, "attrs": {}}
+    _pyplugin.register(Silent)
+    result = process(row, {})
+    assert result["processing"]["state"] == "skipped_no_answer"
+    assert "view" not in result
+    assert "answer unavailable" in result.get("hint", "")
+
+
+def test_answer_byte_gate_prefers_raw(tmp_path):
+    """Ответ больше исходника — view не публикуется (6.24, байтовый gate)."""
+    spill = tmp_path / "out.txt"
+    spill.write_text("1 failed\n", encoding="utf-8")
+    row = {"id": "a3", "cmd": "ans run", "status": "ok", "exit": 0,
+           "stdout": {"path": str(spill)}, "attrs": {}}
+    _pyplugin.register(Answerer)
+    result = process(row, {})
+    assert result["processing"]["state"] == "skipped_not_smaller"
+    assert "answer_byte_gate" in result["processing"]["applied"]
+    assert "view" not in result

@@ -1,0 +1,22 @@
+{
+  "manifest": "gh/api",
+  "argv": [
+    "gh",
+    "api"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "{\n  \"name\": \"project\"\n}\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "{\"name\":\"project\"}",
+      "has_view": true,
+      "applied": [
+        "json_compact"
+      ],
+      "state": "applied",
+      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate"
+    }
+  ]
+}

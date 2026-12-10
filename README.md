@@ -31,7 +31,7 @@
 
 - `bash` (Linux, macOS, WSL, Git Bash) — для `--cmd`
 - `python3` ≥ 3.10
-- `PyYAML` ≥ 6.0 — единственная внешняя зависимость (манифесты и подсказки). Без неё работает встроенный SHA-проверяемый снапшот (`multi_cli/builtin_data.json`); внешние YAML-плагины и подсказки тогда недоступны. После правки встроенных YAML пересоберите снапшот: `python scripts/generate_builtin_snapshot.py`.
+- Внешних зависимостей нет: плагины — Python-классы (`multi_cli/plugins/<domain>/<name>/plugin.py`), тексты подсказок — `multi_cli/hints.json`; YAML не используется.
 - `rg` (ripgrep) — для `multi-search`; при его отсутствии используется fallback на GNU `grep`
 
 ## Установка
@@ -85,7 +85,7 @@ multi-cli/
 │   ├── __init__.py                   # версия, коды возврата, маркер обрезки
 │   ├── cli.py                        # парсер argv, JSON-Lines writer, fail, tail/truncate
 │   ├── config.py                     # DEFAULT_CONFIG, приоритет источников, deep-merge
-│   ├── hints.py / hints.yml          # agent-facing подсказки
+│   ├── hints.py / hints.json         # agent-facing подсказки
 │   ├── errlog.py                     # журнал ошибок обёртки
 │   ├── store.py                      # spill, локи, снапшоты, приватные журналы, cleanup
 │   ├── exec.py                       # multi-exec
@@ -94,8 +94,7 @@ multi-cli/
 │   ├── symbols.py                    # regex-оглавление символов
 │   ├── hooks.py                      # Pre/PostToolUse
 │   ├── bench.py / bench_ab.py / bench_validation.py
-│   ├── builtin_snapshot.py / builtin_data.json
-│   └── plugins/                      # движок + manifests/*.yml по доменам
+│   └── plugins/                      # движок + <domain>/<name>/plugin.py
 └── tests/                            # pytest, 100% покрытие ветвей, ratchet-сэмплы
 ```
 
@@ -356,9 +355,9 @@ generic → манифест/фильтр → preview → safe-list → recovery
 - **Секреты**: `protected` — отказ от lossy-сжатия, а не маскирование. Секрет может попасть в `cmd`, `stdout`, `view` и spill-файлы; фильтр не является redaction. Не запускайте команды с секретами и ограничьте доступ к каталогу spill.
 - **Маркеры агентов** (`<system-reminder>`, `<tool_use`, `<antml:`) заменяются на `[unsafe marker removed]` в view (в том числе при `--lossless`); raw, `--detail full`, `--expand` и имена файлов могут содержать исходные маркеры.
 
-## Каталог плагинов (51 манифест)
+## Каталог плагинов (51 плагин)
 
-Манифесты: `multi_cli/plugins/<domain>/manifests/*.yml`; домен включается через `MULTI_CLI_PLUGINS` (каталоги через `:`), по умолчанию — все встроенные.
+Плагины — Python-классы: `multi_cli/plugins/<domain>/<name>/plugin.py` (метаданные — атрибуты класса, обработка — `transform(doc)`); drop-in-каталоги задаются через `MULTI_CLI_PLUGINS` (через `:`), по умолчанию — все встроенные.
 
 | Домен | Кол-во | Плагины |
 |-------|--------|---------|
@@ -434,8 +433,8 @@ generic → манифест/фильтр → preview → safe-list → recovery
 
 ## Подсказки и журнал ошибок
 
-- Каждый вывод содержит `_meta.hint` — сжатую agent-facing подсказку: на успехе — «не читать `stdout/stderr/view`, если подсказка строки не просит», при ошибке — `stderr.tail`/`stderr.path`, повтор только упавших id и как смотреть файлы, при таймауте — удвоить `--timeout`, при пустом поиске — что попробовать. Ошибки аргументов возвращают `{error, hint}` с перечнем допустимых флагов. Тексты — `multi_cli/hints.yml` (override: `MULTI_CLI_HINTS` → `./hints.yml`).
-- Подсказки трёхуровневые: обёртка (`multi_cli/hints.yml`), плагин (`hint`/`hint_ok` в `multi_cli/plugins/*/manifests/*.yml`, публикуются на всех путях обработки) и контекстные строки в коде (дубль, следующее окно чтения, `not run`, stderr-диагностика). На успешных строках подсказки публикуются по умолчанию (`row.row_hint_only_on_failure=false`, `row.success_hint=true`).
+- Каждый вывод содержит `_meta.hint` — сжатую agent-facing подсказку: на успехе — «не читать `stdout/stderr/view`, если подсказка строки не просит», при ошибке — `stderr.tail`/`stderr.path`, повтор только упавших id и как смотреть файлы, при таймауте — удвоить `--timeout`, при пустом поиске — что попробовать. Ошибки аргументов возвращают `{error, hint}` с перечнем допустимых флагов. Тексты — `multi_cli/hints.json` (override: `MULTI_CLI_HINTS` → `./hints.json`).
+- Подсказки трёхуровневые: обёртка (`multi_cli/hints.json`), плагин (`hint`/`hint_ok` — атрибуты класса плагина, публикуются на всех путях обработки) и контекстные строки в коде (дубль, следующее окно чтения, `not run`, stderr-диагностика). На успешных строках подсказки публикуются по умолчанию (`row.row_hint_only_on_failure=false`, `row.success_hint=true`).
 - Ошибки уровня обёртки пишутся в `cli-results/YYYY-MM-DD/errors.log` (JSON-Lines, удаляется вместе с каталогом дня по `keep_days`; `MULTI_CLI_ERROR_LOG` задаёт явный путь без ротации): `usage_error`, `timeout`, `read_error`, `no_matches`, `pre_deny`, `fail_open`. Журнал может содержать команды и секреты — записи не редактируются.
 
 ---

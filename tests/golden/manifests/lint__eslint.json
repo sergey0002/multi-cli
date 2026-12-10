@@ -1,0 +1,22 @@
+{
+  "manifest": "lint/eslint",
+  "argv": [
+    "eslint"
+  ],
+  "cases": [
+    {
+      "name": "retains important output",
+      "input": "src/order.js:4:2: error Unexpected var [no-var]\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "src/order.js (1)\nsrc/order.js:4:2: error Unexpected var [no-var]",
+      "has_view": true,
+      "applied": [
+        "plugin:lint/eslint",
+        "errors_section_skipped"
+      ],
+      "state": "applied",
+      "hint": "фикс: eslint --fix; правило: eslint --rule"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+"""gh api — JSON остаётся компактным (json_compact), хинт на поля."""
+from multi_cli.plugins import Plugin
+
+
+class GhApi(Plugin):
+    name = "gh/api"
+    argv_prefix = ("gh", "api")
+    hint = "поля: gh api repos/x --jq .name; листинг: gh api --paginate"
+
+    def transform(self, doc):
+        return doc
