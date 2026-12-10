@@ -2,17 +2,17 @@
   "tasks": 15,
   "runs": 3,
   "trials": 45,
-  "passed": 45,
+  "passed": 44,
   "raw_passed": 45,
   "tool_calls": 90,
   "reruns": 0,
-  "tokens_raw": 73629,
-  "tokens_with": 7434,
-  "tokens_source": "tiktoken",
+  "tokens_raw": 101093,
+  "tokens_with": 9740,
+  "tokens_source": "heuristic",
   "raw_success_rate": 1.0,
-  "success_rate": 1.0,
-  "raw_cost_per_success": 1636.2,
-  "cost_per_success": 165.2,
+  "success_rate": 0.9778,
+  "raw_cost_per_success": 2246.5,
+  "cost_per_success": 221.4,
   "large_tokens_threshold": 1000,
   "results": [
     {
@@ -33,8 +33,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 4,
-      "tokens_with": 4
+      "tokens_raw": 3,
+      "tokens_with": 3
     },
     {
       "id": "git-log",
@@ -54,8 +54,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 4,
-      "tokens_with": 4
+      "tokens_raw": 6,
+      "tokens_with": 6
     },
     {
       "id": "git-diff-stat",
@@ -75,8 +75,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 16,
-      "tokens_with": 16
+      "tokens_raw": 12,
+      "tokens_with": 12
     },
     {
       "id": "git-diff-path",
@@ -96,8 +96,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 66,
-      "tokens_with": 49
+      "tokens_raw": 40,
+      "tokens_with": 32
     },
     {
       "id": "git-branch",
@@ -117,8 +117,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 2,
-      "tokens_with": 2
+      "tokens_raw": 1,
+      "tokens_with": 1
     },
     {
       "id": "search",
@@ -138,8 +138,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 8,
-      "tokens_with": 8
+      "tokens_raw": 5,
+      "tokens_with": 5
     },
     {
       "id": "read",
@@ -159,8 +159,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 14,
-      "tokens_with": 14
+      "tokens_raw": 11,
+      "tokens_with": 11
     },
     {
       "id": "read-window",
@@ -180,8 +180,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 8,
-      "tokens_with": 8
+      "tokens_raw": 6,
+      "tokens_with": 6
     },
     {
       "id": "large-read",
@@ -201,8 +201,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 24008,
-      "tokens_with": 1963
+      "tokens_raw": 33005,
+      "tokens_with": 2639
     },
     {
       "id": "test-pass",
@@ -222,8 +222,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 15,
-      "tokens_with": 27
+      "tokens_raw": 24,
+      "tokens_with": 20
     },
     {
       "id": "test-fail",
@@ -243,8 +243,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 95,
-      "tokens_with": 86
+      "tokens_raw": 141,
+      "tokens_with": 88
     },
     {
       "id": "build-error",
@@ -264,8 +264,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 44,
-      "tokens_with": 44
+      "tokens_raw": 66,
+      "tokens_with": 66
     },
     {
       "id": "test-fail-large",
@@ -285,8 +285,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 221,
-      "tokens_with": 215
+      "tokens_raw": 337,
+      "tokens_with": 317
     },
     {
       "id": "shell-error",
@@ -306,8 +306,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 19,
-      "tokens_with": 19
+      "tokens_raw": 14,
+      "tokens_with": 14
     },
     {
       "id": "edit-and-test",
@@ -327,8 +327,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 15,
-      "tokens_with": 15
+      "tokens_raw": 24,
+      "tokens_with": 24
     },
     {
       "id": "git-status",
@@ -348,8 +348,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 10,
-      "tokens_with": 10
+      "tokens_raw": 7,
+      "tokens_with": 7
     },
     {
       "id": "git-log",
@@ -369,8 +369,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 4,
-      "tokens_with": 4
+      "tokens_raw": 6,
+      "tokens_with": 6
     },
     {
       "id": "git-diff-stat",
@@ -390,8 +390,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 16,
-      "tokens_with": 16
+      "tokens_raw": 12,
+      "tokens_with": 12
     },
     {
       "id": "git-diff-path",
@@ -411,8 +411,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 66,
-      "tokens_with": 49
+      "tokens_raw": 40,
+      "tokens_with": 32
     },
     {
       "id": "git-branch",
@@ -432,8 +432,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 2,
-      "tokens_with": 2
+      "tokens_raw": 1,
+      "tokens_with": 1
     },
     {
       "id": "search",
@@ -453,8 +453,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 8,
-      "tokens_with": 8
+      "tokens_raw": 5,
+      "tokens_with": 5
     },
     {
       "id": "read",
@@ -474,8 +474,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 14,
-      "tokens_with": 14
+      "tokens_raw": 11,
+      "tokens_with": 11
     },
     {
       "id": "read-window",
@@ -495,8 +495,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 8,
-      "tokens_with": 8
+      "tokens_raw": 6,
+      "tokens_with": 6
     },
     {
       "id": "large-read",
@@ -516,13 +516,13 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 24008,
-      "tokens_with": 1963
+      "tokens_raw": 33005,
+      "tokens_with": 2639
     },
     {
       "id": "test-pass",
       "run": 2,
-      "ok": true,
+      "ok": false,
       "raw_ok": true,
       "missing_raw": [],
       "missing_view": [],
@@ -531,14 +531,21 @@
         "raw_integrity": true,
         "view_integrity": true,
         "exit_parity": true,
-        "stdout_parity": true,
+        "stdout_parity": false,
         "stderr_parity": true,
         "stderr_visible": true,
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 15,
-      "tokens_with": 27
+      "tokens_raw": 24,
+      "tokens_with": 20,
+      "parity_details": {
+        "stdout": {
+          "raw_bytes": 98,
+          "processed_bytes": 98,
+          "first_difference": 95
+        }
+      }
     },
     {
       "id": "test-fail",
@@ -558,8 +565,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 95,
-      "tokens_with": 86
+      "tokens_raw": 141,
+      "tokens_with": 88
     },
     {
       "id": "build-error",
@@ -579,8 +586,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 44,
-      "tokens_with": 44
+      "tokens_raw": 66,
+      "tokens_with": 66
     },
     {
       "id": "test-fail-large",
@@ -600,8 +607,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 221,
-      "tokens_with": 215
+      "tokens_raw": 337,
+      "tokens_with": 317
     },
     {
       "id": "shell-error",
@@ -621,8 +628,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 19,
-      "tokens_with": 19
+      "tokens_raw": 14,
+      "tokens_with": 14
     },
     {
       "id": "edit-and-test",
@@ -642,8 +649,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 15,
-      "tokens_with": 15
+      "tokens_raw": 24,
+      "tokens_with": 24
     },
     {
       "id": "git-status",
@@ -663,8 +670,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 10,
-      "tokens_with": 10
+      "tokens_raw": 7,
+      "tokens_with": 7
     },
     {
       "id": "git-log",
@@ -684,8 +691,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 4,
-      "tokens_with": 4
+      "tokens_raw": 6,
+      "tokens_with": 6
     },
     {
       "id": "git-diff-stat",
@@ -705,8 +712,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 16,
-      "tokens_with": 16
+      "tokens_raw": 12,
+      "tokens_with": 12
     },
     {
       "id": "git-diff-path",
@@ -726,8 +733,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 66,
-      "tokens_with": 49
+      "tokens_raw": 40,
+      "tokens_with": 32
     },
     {
       "id": "git-branch",
@@ -747,8 +754,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 2,
-      "tokens_with": 2
+      "tokens_raw": 1,
+      "tokens_with": 1
     },
     {
       "id": "search",
@@ -768,8 +775,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 8,
-      "tokens_with": 8
+      "tokens_raw": 5,
+      "tokens_with": 5
     },
     {
       "id": "read",
@@ -789,8 +796,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 14,
-      "tokens_with": 14
+      "tokens_raw": 11,
+      "tokens_with": 11
     },
     {
       "id": "read-window",
@@ -810,8 +817,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 8,
-      "tokens_with": 8
+      "tokens_raw": 6,
+      "tokens_with": 6
     },
     {
       "id": "large-read",
@@ -831,8 +838,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 24008,
-      "tokens_with": 1963
+      "tokens_raw": 33005,
+      "tokens_with": 2639
     },
     {
       "id": "test-pass",
@@ -852,8 +859,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 15,
-      "tokens_with": 27
+      "tokens_raw": 24,
+      "tokens_with": 20
     },
     {
       "id": "test-fail",
@@ -873,8 +880,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 95,
-      "tokens_with": 86
+      "tokens_raw": 141,
+      "tokens_with": 88
     },
     {
       "id": "build-error",
@@ -894,8 +901,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 44,
-      "tokens_with": 44
+      "tokens_raw": 66,
+      "tokens_with": 66
     },
     {
       "id": "test-fail-large",
@@ -915,8 +922,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 221,
-      "tokens_with": 215
+      "tokens_raw": 337,
+      "tokens_with": 317
     },
     {
       "id": "shell-error",
@@ -936,8 +943,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 19,
-      "tokens_with": 19
+      "tokens_raw": 14,
+      "tokens_with": 14
     },
     {
       "id": "edit-and-test",
@@ -957,8 +964,8 @@
         "truncation_marker": true,
         "large_savings": true
       },
-      "tokens_raw": 15,
-      "tokens_with": 15
+      "tokens_raw": 24,
+      "tokens_with": 24
     }
   ],
   "note": "Paired independent executions, not a sandbox; nondeterminism or side effects can invalidate parity.",
@@ -966,17 +973,17 @@
     "git": {
       "trials": 15,
       "passed": 15,
-      "tokens_raw": 288,
-      "tokens_with": 237,
-      "savings": 51,
+      "tokens_raw": 194,
+      "tokens_with": 170,
+      "savings": 24,
       "negative": [],
-      "savings_pct": 17.7
+      "savings_pct": 12.4
     },
     "search": {
       "trials": 3,
       "passed": 3,
-      "tokens_raw": 24,
-      "tokens_with": 24,
+      "tokens_raw": 15,
+      "tokens_with": 15,
       "savings": 0,
       "negative": [],
       "savings_pct": 0.0
@@ -984,42 +991,26 @@
     "read": {
       "trials": 9,
       "passed": 9,
-      "tokens_raw": 72090,
-      "tokens_with": 5955,
-      "savings": 66135,
+      "tokens_raw": 99066,
+      "tokens_with": 7968,
+      "savings": 91098,
       "negative": [],
-      "savings_pct": 91.7
+      "savings_pct": 92.0
     },
     "test": {
       "trials": 9,
-      "passed": 9,
-      "tokens_raw": 993,
-      "tokens_with": 984,
-      "savings": 9,
-      "negative": [
-        {
-          "id": "test-pass",
-          "run": 1,
-          "saving": -12
-        },
-        {
-          "id": "test-pass",
-          "run": 2,
-          "saving": -12
-        },
-        {
-          "id": "test-pass",
-          "run": 3,
-          "saving": -12
-        }
-      ],
-      "savings_pct": 0.9
+      "passed": 8,
+      "tokens_raw": 1506,
+      "tokens_with": 1275,
+      "savings": 231,
+      "negative": [],
+      "savings_pct": 15.3
     },
     "build": {
       "trials": 3,
       "passed": 3,
-      "tokens_raw": 132,
-      "tokens_with": 132,
+      "tokens_raw": 198,
+      "tokens_with": 198,
       "savings": 0,
       "negative": [],
       "savings_pct": 0.0
@@ -1027,8 +1018,8 @@
     "other": {
       "trials": 3,
       "passed": 3,
-      "tokens_raw": 57,
-      "tokens_with": 57,
+      "tokens_raw": 42,
+      "tokens_with": 42,
       "savings": 0,
       "negative": [],
       "savings_pct": 0.0
@@ -1036,8 +1027,8 @@
     "edit": {
       "trials": 3,
       "passed": 3,
-      "tokens_raw": 45,
-      "tokens_with": 45,
+      "tokens_raw": 72,
+      "tokens_with": 72,
       "savings": 0,
       "negative": [],
       "savings_pct": 0.0
@@ -1058,18 +1049,20 @@
   },
   "error_cases": {
     "test-fail": {
-      "saving": 27
+      "saving": 159
     },
     "build-error": {
       "saving": 0
     },
     "test-fail-large": {
-      "saving": 18
+      "saving": 60
     },
     "shell-error": {
       "saving": 0
     }
   },
   "negative_compression_fixed": true,
-  "parity_flaky": []
+  "parity_flaky": [
+    "test-pass"
+  ]
 }

@@ -28,8 +28,8 @@
 | [20-plugin-tools](20-plugin-tools.md) | Python-плагины, `OutputDoc`, `Table`/`tools/`, `children`, `original`, drop-in, аудит/оценка | 16 |
 | [21-plugin-implementation](21-plugin-implementation.md) | реализация плана 20 без базы Kilo: задачи A–F, вехи M1–M6, checkpoint | 28 |
 | [22-plugin-hardening](22-plugin-hardening.md) | v2: аудит плана, spec 50 плагинов, `answers`/`expect_answer`, pass-through 4.20, 6.37, golden-матрица, safety/effectiveness | 18 |
-| [23-next-steps](23-next-steps.md) | статус после 20–22, приоритеты (E5, план 19, ассортимент v0), прогноз реальной экономии новой версии | 4 |
-| [24-kilo-checkpoint](24-kilo-checkpoint.md) | E5: задание агенту на сбор данных Kilo (документы, команды, приёмка) | 5 |
+| [23-next-steps](23-next-steps.md) | статус после 20–22, приоритеты (E5, план 19, ассортимент v1), факт экономии 34,7% | 4 |
+| [24-kilo-checkpoint](24-kilo-checkpoint.md) | E5 выполнен: артефакты Kilo, замер `realized` 137 646, приёмка | 5 |
 | [formats](formats.md) | dual-cap, JSON-поля, cap-классы, `bypassed`, `wants_exit_code`, `metadata.truncated`, attributes | 7 |
 
 Пересечения: cap-классы (`01 §3` и `17 T5`), scoring/traceback (`04 §1`,
