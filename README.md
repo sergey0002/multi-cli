@@ -94,7 +94,6 @@ multi-cli/
 │   ├── symbols.py                    # regex-оглавление символов
 │   ├── hooks.py                      # Pre/PostToolUse
 │   ├── bench.py / bench_ab.py / bench_validation.py
-│   ├── builtin_data.json             # данные встроенных плагинов
 │   └── plugins/                      # движок + <domain>/<name>/plugin.py
 └── tests/                            # pytest, 100% покрытие ветвей, ratchet-сэмплы
 ```

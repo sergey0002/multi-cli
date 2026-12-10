@@ -70,8 +70,9 @@ def _attr_levels(attrs: dict) -> tuple[list[str], dict]:
     return [pattern for _, pattern in levels], options
 
 
-def resolve(manifest: dict | None, attrs: dict, pcfg: dict) -> tuple[dict | None, str]:
-    """Собрать спецификацию из манифеста и ad-hoc атрибутов.
+def resolve(plugin: dict | type | None, attrs: dict,
+            pcfg: dict) -> tuple[dict | None, str]:
+    """Собрать спецификацию из плагина и ad-hoc атрибутов.
 
     Возвращает `(spec, reason)`: `spec=None` и причина отказа, либо
     `reason="ok"`. `not_requested` означает, что уровни не заданы вовсе.
@@ -81,11 +82,14 @@ def resolve(manifest: dict | None, attrs: dict, pcfg: dict) -> tuple[dict | None
     except TreegroupError:
         return None, "bad_config"
 
-    declared = (manifest or {}).get("treegroup")
+    if isinstance(plugin, dict):
+        declared = plugin.get("treegroup")
+    else:
+        declared = getattr(plugin, "treegroup", None)
     if declared is None:
         declared = {}
     if not isinstance(declared, dict):
-        return None, "bad_manifest"
+        return None, "bad_plugin"
     try:
         attr_levels, attr_options = _attr_levels(attrs)
     except TreegroupError:

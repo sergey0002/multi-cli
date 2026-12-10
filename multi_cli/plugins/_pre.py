@@ -76,17 +76,21 @@ def _has_flag(cmd: str, flag: str) -> bool:
     return any(t.startswith(flag + "=") for t in toks)
 
 
-def rewrite(cmd: str, manifest: dict | None) -> tuple[str, list[str]]:
-    """Вернуть (cmd_executed, applied[]). Ничего не менять при отказе."""
+def rewrite(cmd: str, plugin: dict | None) -> tuple[str, list[str]]:
+    """Вернуть (cmd_executed, applied[]). Ничего не менять при отказе.
+
+    ``plugin`` — словарь с ключами name/inject/defaults/env (движок собирает
+    его из атрибутов класса плагина).
+    """
     applied: list[str] = []
     reason = deny_reason(cmd)
     if reason:
         return cmd, [f"skipped_rewrite:{reason}"]
 
     out = cmd
-    if manifest:
-        inject = manifest.get("inject") or {}
-        defaults_cfg = manifest.get("defaults") or {}
+    if plugin:
+        inject = plugin.get("inject") or {}
+        defaults_cfg = plugin.get("defaults") or {}
         # Appending any arguments after a literal -- can turn options into
         # operands or arguments to a child command. A conservative token
         # check also covers a quoted or escaped separator.
@@ -110,18 +114,18 @@ def rewrite(cmd: str, manifest: dict | None) -> tuple[str, list[str]]:
         skipped_by_user = end_of_options or any(_has_flag(out, tok) for tok in dskip)
         # git status -s/-b/-z explicitly selects a format or branch flag.
         # Adding defaults can change it, including in clustered short options.
-        if manifest.get("name") == "git/status":
+        if plugin.get("name") == "git/status":
             tokens = tokenize(out)
             skipped_by_user = skipped_by_user or any(
                 re.fullmatch(r"-[a-zA-Z]*[bsz][a-zA-Z]*", tok) for tok in tokens)
         # Git accepts both -N and attached -nN as max-count spellings.
-        if manifest.get("name") == "git/log":
+        if plugin.get("name") == "git/log":
             skipped_by_user = skipped_by_user or any(
                 re.fullmatch(r"-(?:n)?[0-9]+", tok) for tok in tokenize(out))
         if (defaults and not skipped_by_user
                 and not _has_flag(out, str(defaults[0]).split("=")[0])):
             args_text = " ".join(str(a) for a in defaults)
-            if manifest.get("name") == "git/log":
+            if plugin.get("name") == "git/log":
                 # Git rejects options after an implicit pathspec. Insert before
                 # all operands; if we cannot identify a literal prefix safely,
                 # leave the command untouched rather than append blindly.
@@ -133,8 +137,8 @@ def rewrite(cmd: str, manifest: dict | None) -> tuple[str, list[str]]:
                 out = out + " " + args_text
                 applied.append("defaults:" + args_text)
 
-        # env-префиксы манифеста (C2.1): GIT_PAGER=cat git log …
-        env = manifest.get("env") or {}
+        # env-префиксы плагина (C2.1): GIT_PAGER=cat git log …
+        env = plugin.get("env") or {}
         if isinstance(env, dict) and env:
             pairs = [f"{k}={v}" for k, v in sorted(env.items())]
             out = " ".join(pairs) + " " + out

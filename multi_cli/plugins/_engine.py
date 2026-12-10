@@ -578,7 +578,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         applied.append("lockfile_summary")
 
     # --- treegroup (doc/plan/18-treegroup.md): иерархическая группировка строк источника ---
-    tg_spec, tg_reason = _treegroup.resolve(None, row.get("attrs") or {}, pcfg)
+    tg_spec, tg_reason = _treegroup.resolve(cls, row.get("attrs") or {}, pcfg)
     tg_nodes = None
     if tg_spec is None:
         if tg_reason != "not_requested":

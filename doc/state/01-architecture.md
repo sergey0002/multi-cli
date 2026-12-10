@@ -44,7 +44,6 @@ multi_cli/
 ├── hints.json           # тексты подсказок
 ├── errlog.py            # журнал ошибок обёртки
 ├── store.py             # spill-хранилище, локи, снапшоты, cleanup
-├── builtin_data.json    # данные встроенных плагинов
 ├── hooks.py             # opt-in хуки Pre/PostToolUse
 ├── session.py           # идентификация агента и сессии по окружению
 ├── metrics.py           # multi-metrics: отчёт по метрикам
@@ -67,7 +66,7 @@ multi_cli/
 Логика плагинов — Python-классы в `<domain>/<name>/plugin.py`: метаданные
 задаются атрибутами класса, обработка — методом `transform(doc)`. Пакетные
 данные описаны в `pyproject.toml` `[tool.setuptools.package-data]`:
-`hints.json`, `builtin_data.json`, `tokens/*.tiktoken`; YAML-файлов в пакете нет.
+`hints.json`, `tokens/*.tiktoken`; YAML-файлов в пакете нет.
 
 ## 5. Поток выполнения `multi-exec` (укрупнённо)
 
@@ -163,5 +162,5 @@ bash ./multi-metrics.sh --help ; echo "rc=$?"
   реестр и матч — `_pyplugin.py`; документ и строковые операции — `_doc.py`;
   pre-rewrite — `_pre.py`; generic — `_generic.py`; critical — `_critical.py`;
   lockfile — `_git.py`; dedup — `_dedup.py`; metrics — `_metrics.py`.
-- Пакетные данные (`hints.json`, `builtin_data.json`) включены в `package-data`
+- Пакетные данные (`hints.json`) включены в `package-data`
   (`pyproject.toml`); YAML-файлов нет.

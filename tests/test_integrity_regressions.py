@@ -887,7 +887,7 @@ def test_builtin_data_is_json_only_and_loads():
     assert not list(root.rglob('*.yml')) and not list(root.rglob('*.yaml'))
     data = _json.loads((root / 'hints.json').read_text(encoding='utf-8'))
     assert isinstance(data, dict) and {'exec', 'search'} <= set(data)
-    assert _json.loads((root / 'builtin_data.json').read_text(encoding='utf-8'))
+    assert not (root / 'builtin_data.json').exists()   # YAML-снапшот удалён (C3)
     hints.reset_cache()
     assert hints.load_hints()
 

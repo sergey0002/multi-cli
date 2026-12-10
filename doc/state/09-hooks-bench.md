@@ -106,7 +106,6 @@ multi-bench tasks.json --ab [--runs N]
 
 | Скрипт | Назначение |
 |--------|-----------|
-| `generate_builtin_snapshot.py` | пересобирает `multi_cli/builtin_data.json` (SHA-снапшот YAML; требует PyYAML) |
 | `bench_representative.py` | opt-in offline paired-бенч в одноразовом git-репозитории; пишет `benchmark/15-benchmark-report.json` или (с `--diagnose-pytest-parity`) `benchmark/15-benchmark-diagnostic-pytest.json` |
 | `benchmark_diagnostics.py` | классификатор различий stdout pytest (`pytest_duration_only`/`other_difference`/`unverifiable`), не меняет строгий parity |
 | `audit_commands.py` | расширенный offline-аудит CLI (без сети, изменения в tmp) |

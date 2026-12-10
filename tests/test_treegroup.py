@@ -86,7 +86,7 @@ class TestResolve:
             None, attrs(), {"treegroup": {"max_levels": True}})[1] == "bad_config"
 
     def test_bad_declared_spec(self):
-        assert _treegroup.resolve({"treegroup": []}, {}, {})[1] == "bad_manifest"
+        assert _treegroup.resolve({"treegroup": []}, {}, {})[1] == "bad_plugin"
 
     def test_bad_levels_type(self):
         assert _treegroup.resolve(

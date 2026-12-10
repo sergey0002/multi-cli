@@ -24,7 +24,7 @@ multi-metrics = "multi_cli.metrics:main_entry"
 include = ["multi_cli*"]
 
 [tool.setuptools.package-data]
-"multi_cli" = ["hints.json", "builtin_data.json", "tokens/*.tiktoken"]
+"multi_cli" = ["hints.json", "tokens/*.tiktoken"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

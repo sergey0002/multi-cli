@@ -31,7 +31,7 @@ generic → манифест/фильтр → preview → safe-list → recovery
 - Источники (`_candidate_dirs`): `MULTI_CLI_PLUGINS` (каталоги через `:`) →
   встроенные `plugins/*/manifests/*.yml` (отсортированы).
 - `_load_file`: PyYAML `safe_load`; без PyYAML — `builtin_snapshot.load` (SHA-256
-  сверка со `builtin_data.json`). Обязательные поля: `name` (str),
+  ). Обязательные поля: `name` (str),
   `match` (dict), `match.argv_prefix` (list). Добавляется `_source`.
 - `_resolve_extends`: `extends: <name>` — deep-merge ребёнка поверх родителя
   (унаследованы `defaults/line_ops/inject/env/...`). Неизвестный родитель —
