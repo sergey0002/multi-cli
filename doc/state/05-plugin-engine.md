@@ -8,6 +8,20 @@ pre_rewrite (до subprocess) → subprocess → spill → process (post):
 generic → плагин/фильтр → preview → safe-list → recovery/sidecar → ratio-gate → view → metrics
 ```
 
+## Ответ плагина и pass-through (6.17–6.26, 4.20)
+
+- Плагин объявляет `answers = <slug>`; после `transform` движок вызывает
+  `_answers.build(slug, doc, name)`, который строит `verdict`/`counts`/`items`/
+  `where` по исходному тексту (не по digest). Неизвестный slug или
+  неоднозначный формат — отказ: `state = skipped_no_answer` + `hint` (6.24).
+- Ответ публикуется как `view.format: answer`, если он не больше источника и
+  не проигрывает digest'у по содержанию (иначе digest полнее: группировка,
+  длинные пути/URL). `answer_kept_digest` — служебный маркер.
+- Одиночная короткая команда без digest публикуется inline (4.20):
+  `passthrough.*` в конфиге, `processing.state = passthrough_inline`, spill
+  сохраняется; `_meta.hint` упоминает путь, только если осталась строка без
+  текста/view (6.37).
+
 ## 1. Публичный API (`plugins/__init__.py`)
 
 - `Plugin` — базовый класс плагина (метаданные-атрибуты + `transform(doc)`)
