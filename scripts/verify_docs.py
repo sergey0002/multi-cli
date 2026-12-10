@@ -38,6 +38,14 @@ def config_key_problems() -> list[str]:
         problems.append(f"02-cli-config.md: ключ {key!r} не описан")
     for key in sorted(documented - actual):
         problems.append(f"02-cli-config.md: ключ {key!r} отсутствует в DEFAULT_CONFIG")
+    # план 19: устаревшие ключи обязаны быть помечены в документации.
+    for old_key, new_key in config.DEPRECATED_TOKEN_KEYS.items():
+        row = next((line for line in text.splitlines()
+                    if line.startswith(f"| `{old_key}` |")), "")
+        if "deprecated" not in row and "устарел" not in row.lower():
+            problems.append(f"02-cli-config.md: {old_key!r} не помечен как устаревший")
+        if new_key not in actual:
+            problems.append(f"DEFAULT_CONFIG: нет токеновой замены {new_key!r}")
     return problems
 
 

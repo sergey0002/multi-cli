@@ -201,9 +201,10 @@ class TestBuild:
         assert text.splitlines()[1].startswith("  10.0.0.1 - -")
 
     def test_truncate_labels(self):
-        raw = b"abcdefghij\n"
-        text, _, _, _ = _treegroup.build(raw, spec(["^(.{4})"]), "x.groups", truncate=3)
-        assert text.splitlines()[0] == "abc …[cut] (1)"
+        # план 19: обрезка меток — в токенах.
+        raw = b"abcdefghijklmnopqrstuvwxyz\n"
+        text, _, _, _ = _treegroup.build(raw, spec(["^(.{4})"]), "x.groups", truncate=4)
+        assert " …[cut]" in text.splitlines()[0]
 
     def test_clean_callable(self):
         raw = b"\x1b[31mA\x1b[0m\n"

@@ -13,7 +13,8 @@ class TestLoadConfig:
         assert cfg["tail_lines_error"] == 5
         assert cfg["tail_lines_ok"] == 0
         assert cfg["keep_days"] == 1
-        assert cfg["truncate_line"] == 300
+        assert cfg["truncate_line"] is None          # deprecated (план 19)
+        assert cfg["truncate_line_tokens"] is None   # → 75 в token_limit
         assert cfg["timeout"] == 60
         assert cfg["max_output"] == 500000
 

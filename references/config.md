@@ -14,7 +14,8 @@
 | `tail_lines_ok` | 0 | строк stdout/stderr в `tail` при успехе (0 скрывает хвост) |
 | `tail_lines_threshold` | 3 | для хвоста на успехе канал должен содержать больше строк, чем порог |
 | `keep_days` | 1 | сколько дней хранить spill |
-| `truncate_line` | 300 | обрезка строки в хвосте (маркер `...[cut]`) |
+| `truncate_line_tokens` | null (→75) | обрезка строки в хвосте, токены (план 19) |
+| `truncate_line` | null | устарел (план 19): символы, пересчёт `//4` |
 | `timeout` | 60 | таймаут на команду, сек |
 | `max_output` | 500000 | бюджет inline JSON, байты |
 | `max_files_per_dir` | 10 | файлов на каталог в дереве поиска |
@@ -25,7 +26,8 @@
 | `preview_tail` | 50 | строк tail в preview |
 | `stderr_floor` | 0.2 | ≥ 20% cap превью под stderr |
 | `recover_critical_lines` | 20 | cap recovery критических строк |
-| `min_input_length` | 0 | 0 — выключено |
+| `min_input_tokens` | null (→0) | минимум входных токенов (план 19) |
+| `min_input_length` | null | устарел (план 19): символы, пересчёт `//4` |
 | `lossless` | false | отключить lossy-стадии |
 | `ansi` | true | удалять ANSI-коды |
 | `json_compact` | true | компактизация JSON |
@@ -36,11 +38,12 @@
 | `economics` | `{"tiers": {}}` | ставки для `--gain` |
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
 | `dedup` | `{"enabled": true, "range_refs": true, "ttl_hours": 0.5}` | дедуп |
-| `row.inline_max_bytes` | 200 | предел подстановки малого текста в канале `compact/meta` |
+| `row.inline_max_tokens` | 50 | предел подстановки малого текста в канале `compact/meta`, токены (план 19) |
+| `row.inline_max_bytes` | 200 | устарел (план 19): байты, пересчёт `//4` |
 | `row.success_hint` / `row.row_hint_only_on_failure` | `true` / `false` | управляют успешными подсказками батча и позиции в compact. Подсказка для `dup_of` выделена отдельно |
 | `max_output_tokens` | 0 | 0 — выключено; иначе cap = токены × 4 байт (минимум 8) |
 
-Плагины могут задавать собственные `preview_*`, `ratio_gate`, `min_input_length` и др., поэтому наблюдаемое поведение может отличаться от дефолтов.
+Плагины могут задавать собственные `preview_*`, `ratio_gate`, `min_input_tokens` (или устаревший `min_input_length`) и др., поэтому наблюдаемое поведение может отличаться от дефолтов.
 
 ## Переменные окружения
 

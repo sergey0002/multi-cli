@@ -25,11 +25,19 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix='multi-ratchet-') as directory:
         os.environ['MULTI_CLI_RESULTS'] = str(Path(directory)/'results')
         os.environ['MULTI_CLI_CONFIG'] = str(Path(directory)/'missing.json')
-        _pyplugin.reset_plugins()
+        _pyplugin.reset()
         _pyplugin._ensure_loaded()
         stats = {getattr(cls, 'name', ''): {'golden': 0, 'samples': []}
                  for cls in _pyplugin.PLUGINS.values()}
         stats['generic'] = {'golden':0, 'samples':[]}
+        # Golden-фикстры лежат в tests/golden/manifests/<plugin>.json (D6).
+        for path in sorted((ROOT/'tests/golden/manifests').glob('*.json')):
+            try:
+                manifest = json.loads(path.read_text()).get('manifest')
+            except (OSError, json.JSONDecodeError):
+                continue
+            if isinstance(manifest, str) and manifest in stats:
+                stats[manifest]['golden'] += 1
         for sample in sorted((ROOT/'tests/samples').iterdir()):
             if not sample.is_dir():
                 continue

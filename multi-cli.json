@@ -2,7 +2,7 @@
   "tail_lines_error": 5,
   "tail_lines_ok": 0,
   "keep_days": 1,
-  "truncate_line": 300,
+  "truncate_line_tokens": 75,
   "timeout": 60,
   "max_output": 500000,
   "max_files_per_dir": 10,

@@ -23,10 +23,47 @@ from pathlib import Path
 
 from .. import session as _session
 from .. import store
+from .. import tokens as _tokens
 
 
 def tokens_est(n_bytes: int) -> int:
+    """Эвристика ``bytes // 4`` — для совместимости с историческими отчётами."""
     return max(0, int(n_bytes) // 4)
+
+
+def tokens_count(text: str, sha256: str | None = None) -> int:
+    """Точный счёт токенов (план 19); без tiktoken — та же эвристика."""
+    return _tokens.count(text, sha256)
+
+
+def tokens_source() -> str:
+    return _tokens.source()
+
+
+def _channel_text(meta) -> tuple[str, str] | None:
+    """Текст канала и sha256 spill'а (ключ кэша), если файл читается."""
+    if not isinstance(meta, dict) or not meta.get("path"):
+        return None
+    size = int(meta.get("bytes", 0) or 0)
+    if size <= 0 or size > 8_000_000:
+        return None
+    try:
+        raw = Path(meta["path"]).read_bytes()
+    except OSError:
+        return None
+    return raw.decode("utf-8", errors="replace"), str(meta.get("sha256") or "")
+
+
+def _count_channel(meta) -> int:
+    """Токены канала: точно по файлу, иначе ``bytes // 4``."""
+    try:
+        size = int((meta or {}).get("bytes", 0) or 0)
+    except (TypeError, ValueError):
+        return 0
+    pair = _channel_text(meta)
+    if pair is None:
+        return tokens_est(size)
+    return tokens_count(pair[0], pair[1] or None)
 
 
 def _now() -> str:
@@ -110,6 +147,9 @@ def record_row(row: dict, cfg: dict | None = None, source: str = "cmd") -> None:
         "tokens_est": tokens_est(raw_primary),
         "tokens_saved": (max(0, tokens_est(raw_primary) - tokens_est(view_bytes))
                          if view else 0),
+        # план 19: точный счёт и источник (tiktoken | heuristic)
+        "tokens_count": _count_channel(row.get("stdout") or row.get("read") or {}),
+        "tokens_source": tokens_source(),
     })
 
 
@@ -143,6 +183,7 @@ def aggregate(rows: list[dict]) -> dict:
         raw = r.get("stdout") or r.get("read") or {}
         view = r.get("view") or {}
         slot["tokens_est"] += tokens_est(int(raw.get("bytes", 0)))
+        slot["tokens_count"] = slot.get("tokens_count", 0) + _count_channel(raw)
         if view:
             saved = int(raw.get("bytes", 0)) - int(view.get("bytes", 0))
             slot["tokens_saved"] += tokens_est(max(0, saved))
@@ -154,11 +195,11 @@ def gain(rows: list[dict], cfg: dict) -> dict:
     raw_tokens = 0
     view_tokens = 0
     for r in rows:
-        raw = tokens_est(int((r.get("stdout") or r.get("read") or {}).get("bytes", 0)))
-        raw += tokens_est(int((r.get("stderr") or {}).get("bytes", 0)))
+        raw = _count_channel(r.get("stdout") or r.get("read") or {})
+        raw += _count_channel(r.get("stderr") or {})
         raw_tokens += raw
         if r.get("view"):
-            view_tokens += tokens_est(int(r["view"].get("bytes", 0)))
+            view_tokens += _count_channel(r["view"])
         else:
             view_tokens += raw  # no view: the original is the effective output
     saved = max(0, raw_tokens - view_tokens)
@@ -167,6 +208,7 @@ def gain(rows: list[dict], cfg: dict) -> dict:
         "view_tokens": view_tokens,
         "saved": saved,
         "pct": round(100.0 * saved / raw_tokens, 1) if raw_tokens else 0.0,
+        "source": tokens_source(),
     }
     tiers = ((cfg.get("economics") or {}).get("tiers")) or {}
     rate = tiers.get("default")
@@ -181,13 +223,13 @@ def baseline_tokens(row: dict) -> int:
     for channel in ("stdout", "stderr", "read", "binary"):
         meta = row.get(channel)
         if isinstance(meta, dict):
-            total += tokens_est(int(meta.get("bytes", 0)))
+            total += _count_channel(meta)
     return total
 
 
 def emitted_tokens(row: dict) -> int:
     """Токены фактически опубликованной строки (JSON row)."""
-    return tokens_est(len(json.dumps(row, ensure_ascii=False)))
+    return tokens_count(json.dumps(row, ensure_ascii=False))
 
 
 def emitted_gain(rows: list[dict], published: list[dict]) -> dict:
@@ -204,31 +246,57 @@ def emitted_gain(rows: list[dict], published: list[dict]) -> dict:
     }
 
 
+def _legacy_baseline(row: dict) -> int:
+    """Историческая цена строки: сумма байт каналов, делённая на 4."""
+    return tokens_est(sum(_channel_bytes(row, name)
+                          for name in ("stdout", "stderr", "read", "binary")))
+
+
+def _legacy_emitted(row: dict) -> int:
+    """Историческая цена публикации: байты JSON-строки, делённые на 4."""
+    return tokens_est(len(json.dumps(row, ensure_ascii=False).encode("utf-8")))
+
+
 def append_emit_metrics(rows: list[dict], published: list[dict],
                         meta_bytes: int = 0, cfg: dict | None = None,
                         emitted_bytes: int | None = None,
                         output_truncated: bool = False) -> None:
-    """Записать emit-метрики (kind=emit/batch) в файл метрик дня."""
+    """Записать emit-метрики (kind=emit/batch) в файл метрик дня.
+
+    Legacy-поля (`tokens_*`, `bytes_*`) остаются в старых единицах (bytes//4):
+    старые отчёты читаются, новые поля `tokens_count_*` добавлены, не заменены.
+    """
     if len(rows) != len(published):
         return
     if not _enabled(cfg):
         return
     ident = _identity(cfg)
-    total_baseline = 0
-    total_emitted = 0
+    total_baseline = 0      # legacy: bytes // 4
+    total_emitted = 0       # legacy: bytes // 4
+    count_baseline = 0      # точный счёт (план 19)
+    count_emitted = 0
     for full, pub in zip(rows, published):
         baseline = baseline_tokens(full)
         emitted = emitted_tokens(pub)
-        total_baseline += baseline
-        total_emitted += emitted
+        legacy_baseline = _legacy_baseline(full)
+        legacy_emitted = _legacy_emitted(pub)
+        total_baseline += legacy_baseline
+        total_emitted += legacy_emitted
+        count_baseline += baseline
+        count_emitted += emitted
         append_metric({
             "kind": "emit",
             "v": 2,
             **ident,
             "id": full.get("id"),
-            "tokens_baseline": baseline,
-            "tokens_emitted": emitted,
-            "net_saved": baseline - emitted,
+            "tokens_baseline": legacy_baseline,
+            "tokens_emitted": legacy_emitted,
+            "net_saved": legacy_baseline - legacy_emitted,
+            # план 19: точный счёт (tiktoken | heuristic)
+            "tokens_count_baseline": baseline,
+            "tokens_count_emitted": emitted,
+            "net_saved_count": baseline - emitted,
+            "tokens_source": tokens_source(),
         })
     batch_emitted = (total_emitted + tokens_est(int(meta_bytes or 0))
                      if emitted_bytes is None
@@ -244,6 +312,10 @@ def append_emit_metrics(rows: list[dict], published: list[dict],
         "bytes_emitted_rows": total_emitted * 4,
         "bytes_emitted": (batch_emitted * 4 if emitted_bytes is None
                           else int(emitted_bytes)),
+        # план 19: точный счёт по строкам (без учёта _meta)
+        "tokens_count_baseline": count_baseline,
+        "tokens_count_emitted_rows": count_emitted,
+        "tokens_source": tokens_source(),
         "meta_bytes": int(meta_bytes or 0),
         "output_truncated": bool(output_truncated),
         "tokens_baseline": total_baseline,
@@ -309,19 +381,33 @@ def record_search(stats: dict, rc: int, cfg: dict | None = None) -> None:
         "tokens_baseline": tokens_est(baseline),
         "tokens_emitted": tokens_est(emitted),
         "net_saved": tokens_est(baseline) - tokens_est(emitted),
+        "tokens_count_emitted": _exact_emitted(stats, emitted),
+        "tokens_source": tokens_source(),
     })
+
+
+def _exact_emitted(stats: dict | None, emitted_bytes: int) -> int:
+    """Точный счёт опубликованного текста, если emit его посчитал."""
+    value = (stats or {}).get("tokens_emitted")
+    return int(value) if isinstance(value, int) else tokens_est(emitted_bytes)
 
 
 def record_hook(event: str, cfg: dict | None = None, payload=None,
                 bytes_baseline: int = 0, bytes_emitted: int = 0,
                 plugin: str | None = None, state: str | None = None,
                 status: str | None = None, exit_code=None,
-                view: bool = False, deny_reason: str | None = None) -> None:
+                view: bool = False, deny_reason: str | None = None,
+                tokens_count_baseline: int | None = None,
+                tokens_count_emitted: int | None = None) -> None:
     """Записать метрику хука агента (pre: причина отказа; post: вывод)."""
     if not _enabled(cfg):
         return
     baseline = int(bytes_baseline or 0)
     emitted = int(bytes_emitted or 0)
+    exact_baseline = (tokens_count_baseline if isinstance(tokens_count_baseline, int)
+                      else tokens_est(baseline))
+    exact_emitted = (tokens_count_emitted if isinstance(tokens_count_emitted, int)
+                     else tokens_est(emitted))
     append_metric({
         "kind": "hook",
         "v": 2,
@@ -338,16 +424,23 @@ def record_hook(event: str, cfg: dict | None = None, payload=None,
         "tokens_baseline": tokens_est(baseline),
         "tokens_emitted": tokens_est(emitted),
         "net_saved": tokens_est(baseline) - tokens_est(emitted),
+        "tokens_count_baseline": exact_baseline,
+        "tokens_count_emitted": exact_emitted,
+        "net_saved_count": exact_baseline - exact_emitted,
+        "tokens_source": tokens_source(),
     })
 
 
 def record_bench(mode: str, report: dict, emitted_bytes: int,
-                 cfg: dict | None = None) -> None:
+                 cfg: dict | None = None,
+                 emitted_tokens: int | None = None) -> None:
     """Записать метрику запуска multi-bench (tasks или --ab)."""
     if not _enabled(cfg) or not isinstance(report, dict):
         return
     baseline = int(report.get("tokens_raw", 0) or 0) * 4
     emitted = int(emitted_bytes or 0)
+    exact_emitted = (int(emitted_tokens) if isinstance(emitted_tokens, int)
+                     else tokens_est(emitted))
     append_metric({
         "kind": "bench",
         "v": 2,
@@ -363,6 +456,8 @@ def record_bench(mode: str, report: dict, emitted_bytes: int,
         "bytes_baseline": baseline,
         "bytes_emitted": emitted,
         "net_saved": tokens_est(baseline) - tokens_est(emitted),
+        "tokens_count_emitted": exact_emitted,
+        "tokens_source": tokens_source(),
     })
 
 
@@ -500,7 +595,29 @@ def summarize(records: list[dict], stats: dict | None = None) -> dict:
         completeness["missing_rows"] or completeness["unparsable_lines"])
 
     net_bytes = baseline_bytes - emitted_bytes
+
+    # план 19: точный счёт есть только в записях, где текст был доступен;
+    # в старых отчётах этих полей нет — тогда counts остаются 0 (см. флаг).
+    count_baseline = 0
+    count_emitted = 0
+    exact_records = 0
+    sources: set[str] = set()
+    for rec in norm:
+        source = rec.get("tokens_source")
+        if isinstance(source, str) and source:
+            sources.add(source)
+        if isinstance(rec.get("tokens_count_baseline"), int):
+            exact_records += 1
+            count_baseline += int(rec["tokens_count_baseline"])
+        if isinstance(rec.get("tokens_count_emitted"), int):
+            count_emitted += int(rec["tokens_count_emitted"])
     return {
+        # план 19: точные токены (tiktoken) рядом с историческими bytes//4
+        "tokens_count_baseline": count_baseline,
+        "tokens_count_emitted": count_emitted,
+        "net_saved_count": count_baseline - count_emitted,
+        "tokens_exact_records": exact_records,
+        "tokens_source": _source_summary(sources),
         "sources": sorted(by_kind),
         "records": len(norm),
         "batches": len(by_kind.get("batch", [])),
@@ -525,6 +642,15 @@ def summarize(records: list[dict], stats: dict | None = None) -> dict:
         "rows_negative": rows_negative,
         "completeness": completeness,
     }
+
+
+def _source_summary(sources: set[str]) -> str:
+    """Источники счёта в наборе записей: один, «mixed» или пусто."""
+    if not sources:
+        return ""
+    if len(sources) == 1:
+        return next(iter(sources))
+    return "mixed"
 
 
 def group_by(records: list[dict], key: str) -> dict:

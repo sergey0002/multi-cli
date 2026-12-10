@@ -314,9 +314,9 @@ class TestMetrics:
         ]
         agg = _metrics.aggregate(rows)
         assert agg["git/status"] == {"count": 2, "tokens_est": 150,
-                                     "tokens_saved": 75}
+                                     "tokens_count": 150, "tokens_saved": 75}
         assert agg["generic"] == {"count": 1, "tokens_est": 10,
-                                  "tokens_saved": 0}
+                                  "tokens_count": 10, "tokens_saved": 0}
 
     def test_gain(self):
         rows = [
@@ -333,7 +333,8 @@ class TestMetrics:
 
     def test_gain_zero(self):
         g = _metrics.gain([{"stdout": {"bytes": 0}}], {})
-        assert g == {"raw_tokens": 0, "view_tokens": 0, "saved": 0, "pct": 0.0}
+        assert g == {"raw_tokens": 0, "view_tokens": 0, "saved": 0, "pct": 0.0,
+                 "source": _metrics.tokens_source()}
 
     def test_gain_tiers(self):
         rows = [{"stdout": {"bytes": 4_000_000}, "view": {"bytes": 0}}]

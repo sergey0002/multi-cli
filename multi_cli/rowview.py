@@ -15,6 +15,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from . import tokens
+
 DEFAULT_DROP = [
     "stdout.sha256", "stderr.sha256", "read.sha256", "binary.sha256",
     "view.sha256", "view.based_on", "view.plugin", "view.format",
@@ -40,7 +42,8 @@ DEFAULT_ROW = {
     "cmd_executed_when_differs": True,
     "ms_threshold_ms": 500,
     "relative_paths": True,
-    "inline_max_bytes": 200,
+    "inline_max_tokens": 50,   # ≈200 байт ASCII (план 19)
+    "inline_max_bytes": 200,   # deprecated: байты
     "inline_only_when_detail_meta": True,
     "keep_line_counts": False,
     "dup_channels_minimal": True,
@@ -89,9 +92,12 @@ def validate(cfg: dict) -> str | None:
         value = row.get(key, [])
         if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value):
             return f"row.{key} must be an array of nonempty strings"
-    limit = row.get("inline_max_bytes", DEFAULT_ROW["inline_max_bytes"])
-    if type(limit) is not int or limit < 0:
-        return "row.inline_max_bytes must be a nonnegative integer"
+    for key in ("inline_max_tokens", "inline_max_bytes"):
+        if key not in row:
+            continue
+        limit = row[key]
+        if type(limit) is not int or limit < 0:
+            return f"row.{key} must be a nonnegative integer"
     schema = row.get("schema", DEFAULT_ROW["schema"])
     if type(schema) is not int:
         return "row.schema must be an integer"
@@ -111,6 +117,16 @@ def resolve(cfg: dict) -> dict:
     elif mode == "compact":
         settings["compact"] = True
     settings["compact"] = bool(settings["compact"])
+    # план 19: приоритет у токенового ключа; устаревший байтовый пересчитывается
+    # в токены (bytes // 4) с однократным warning.
+    if "inline_max_tokens" in row:
+        settings["inline_max_tokens"] = max(0, int(row["inline_max_tokens"]))
+    elif "inline_max_bytes" in row:
+        from . import config as _config
+        _config.warn_deprecated("row.inline_max_bytes", "row.inline_max_tokens")
+        settings["inline_max_tokens"] = max(0, int(row["inline_max_bytes"]) // 4)
+    else:
+        settings["inline_max_tokens"] = DEFAULT_ROW["inline_max_tokens"]
     if cfg.get("info_messages") is True:
         # Информационные сообщения публикуются всегда, включая успешные прогоны.
         settings["success_hint"] = True
@@ -173,16 +189,22 @@ def relativize_text(text):
 
 
 def _inline_text(path: str, limit: int) -> str | None:
-    """Текст малого канала для inline-публикации либо None."""
+    """Текст малого канала для inline-публикации либо None.
+
+    ``limit`` — бюджет в **токенах** (план 19): файл читается целиком, затем
+    считается точное число токенов (без tiktoken — bytes // 4).
+    """
     try:
         raw = Path(path).read_bytes()
     except OSError:
         return None
-    if not raw or len(raw) > limit or b"\x00" in raw:
+    if not raw or b"\x00" in raw:
         return None
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
+        return None
+    if tokens.count(text) > limit:
         return None
     from .plugins import _engine
     if _engine._has_secret(text):
@@ -210,7 +232,7 @@ def _shape_row(row: dict, settings: dict) -> dict:
         out.pop("hint", None)
 
     state = (out.get("processing") or {}).get("state")
-    inline_ok = (settings["inline_max_bytes"] > 0
+    inline_ok = (settings["inline_max_tokens"] > 0
                  and (not settings["inline_only_when_detail_meta"]
                       or settings["detail"] == "meta")
                  and state != "skipped_protected"
@@ -241,9 +263,9 @@ def _shape_row(row: dict, settings: dict) -> dict:
         if not meta.get("path"):
             continue
         size = int(meta.get("bytes") or 0)
-        if size <= 0 or size > settings["inline_max_bytes"]:
+        if size <= 0:
             continue
-        text = _inline_text(meta["path"], settings["inline_max_bytes"])
+        text = _inline_text(meta["path"], settings["inline_max_tokens"])
         if text is None:
             continue
         item = {"text": text}
@@ -261,8 +283,8 @@ def _shape_row(row: dict, settings: dict) -> dict:
         out["stdout"] = item
     view = out.get("view")
     if inline_ok and isinstance(view, dict) and view.get("path") \
-            and 0 < int(view.get("bytes") or 0) <= settings["inline_max_bytes"]:
-        text = _inline_text(view["path"], settings["inline_max_bytes"])
+            and 0 < int(view.get("bytes") or 0):
+        text = _inline_text(view["path"], settings["inline_max_tokens"])
         if text is not None:
             if text in inlined:
                 out.pop("view", None)

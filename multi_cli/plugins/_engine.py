@@ -518,8 +518,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     # per-plugin caps — атрибуты класса плагина (cap-классы на плагин).
     if cls is not None:
         for k in ("preview_min_lines", "preview_head", "preview_tail",
-                  "min_input_length", "ratio_gate", "recover_critical_lines",
-                  "noise_lines", "json_compact", "ansi"):
+                  "min_input_length", "min_input_tokens", "ratio_gate",
+                  "recover_critical_lines", "noise_lines", "json_compact", "ansi"):
             value = getattr(cls, k, None)
             if value is not None:
                 pcfg[k] = value
@@ -594,9 +594,11 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     excess_errors = (cap_candidate and
                      len(_critical.find_critical(orig) + _critical.find_critical(err_text)) > inline_cap)
 
-    # --- min_input_length: короткий вывод не трогаем ---
-    min_len = int(pcfg.get("min_input_length", 0) or 0)
-    if (min_len and len(text) < min_len
+    # --- min_input_tokens (deprecated: min_input_length): короткий вывод не трогаем ---
+    from .. import config as _config, tokens as _tokens
+    min_tokens = _config.token_limit(pcfg, "min_input_tokens",
+                                     "min_input_length", 0)
+    if (min_tokens and _tokens.count(text) < min_tokens
             and not filt and not unsafe_source and not excess_errors):
         applied.append("min_input_length")
         _errors_sidecar(row, orig, err_text,
@@ -643,7 +645,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                 tree_text, tg_nodes, tg_used, tg_capped = _treegroup.build(
                     source_bytes, tg_spec,
                     pointer=f"{store.storage_id(row['id'])}.groups",
-                    truncate=int(pcfg.get("truncate_line", 300) or 0),
+                    truncate=_config.token_limit(
+                        pcfg, "truncate_line_tokens", "truncate_line", 75),
                     clean=_generic.ansi_strip if pcfg.get("ansi", True) else None)
             except Exception:
                 tg_nodes = None

@@ -4,6 +4,7 @@ import sys
 from typing import Any
 
 from . import CUT_MARKER, EXIT_OK, EXIT_FAIL, EXIT_ARGS
+from . import tokens
 
 
 def parse_argv(argv: list[str], spec: dict[str, dict]) -> tuple[dict, list[str]]:
@@ -109,6 +110,7 @@ def emit_jsonl(rows: list[dict], meta: dict, max_output: int,
     sys.stdout.flush()
     if stats is not None:
         stats["bytes_emitted"] = len(payload)
+        stats["tokens_emitted"] = tokens.count(payload)
         stats["rows_published"] = len(shown)
         stats["truncated"] = bool(meta.get("truncated"))
 
@@ -151,27 +153,39 @@ def truncate(text: str, limit: int) -> str:
 
 
 def tail_lines(text: str, n: int, line_trunc: int) -> str:
-    """Последние n строк text, каждая обрезана до line_trunc."""
+    """Последние n строк text, каждая обрезана до line_trunc **токенов**.
+
+    План 19: физический лимит задаётся в токенах, а не в символах; 0 — не
+    резать (символьная обрезка осталась в ``truncate`` для search-матчей).
+    """
     if n <= 0:
         return ""
     lines = text.splitlines()
     if not lines:
         return ""
     tail = lines[-n:]
-    out = [truncate(ln, line_trunc) for ln in tail]
+    out = [tokens.truncate(ln, line_trunc, CUT_MARKER) for ln in tail]
     return "\n".join(out) + ("\n" if text.endswith("\n") else "")
 
 
 def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
                       keep_defaults: bool = True,
-                      stats: dict | None = None) -> int:
+                      stats: dict | None = None,
+                      max_tokens: int = 0) -> int:
     """Emit valid ASCII JSONL within a hard byte cap; whole rows remain atomic.
 
     On truncation retain complete head/tail rows when possible and always emit
     an explicit marker. Raw channels are already stored separately by exec.
+
+    ``max_tokens`` (план 19 T5) — бюджет в токенах, посчитанный точно
+    (tiktoken), а не через ``bytes // 4``; ``0`` — выключен. Байтовый cap
+    остаётся внешним физическим ограничением.
     """
     def encode(obj):
         return json.dumps(obj, ensure_ascii=True, separators=(",", ":")) + "\n"
+
+    def tokens_of(text: str) -> int:
+        return tokens.count(text) if max_tokens else 0
 
     full_meta = dict(meta)
     if keep_defaults:
@@ -185,22 +199,41 @@ def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
     lines = [encode(row) for row in rows]
     footer = encode({"_meta": full_meta})
     published = len(rows)
-    if sum(map(len, lines)) + len(footer) <= max_bytes:
+    fits_bytes = sum(map(len, lines)) + len(footer) <= max_bytes
+    fits_tokens = (not max_tokens
+                   or sum(tokens_of(line) for line in lines)
+                   + tokens_of(footer) <= max_tokens)
+    if fits_bytes and fits_tokens:
         output = "".join(lines) + footer
     else:
         # Reserve enough space for the chosen truncation footer first.
         summary = {"truncated": True, "total": len(rows), "omitted": len(rows)}
-        if len(encode({"_meta": summary})) > max_bytes:
+        reserve_text = encode({"_meta": summary})
+        if len(reserve_text) > max_bytes or tokens_of(reserve_text) > max_tokens:
             summary = {"truncated": True}
-        reserve = len(encode({"_meta": summary}))
+            reserve_text = encode({"_meta": summary})
+        reserve = len(reserve_text)
+        reserve_tokens = tokens_of(reserve_text)
         left, right = 0, len(lines) - 1
         selected = []
         space = max_bytes - reserve
+        token_space = (max_tokens - reserve_tokens) if max_tokens else 0
+
+        def fits(text: str) -> bool:
+            return len(text) <= space and (not max_tokens
+                                           or tokens_of(text) <= token_space)
+
+        def spend(text: str) -> None:
+            nonlocal space, token_space
+            space -= len(text)
+            if max_tokens:
+                token_space -= tokens_of(text)
+
         while left <= right:
             for idx in ((left,) if left == right else (left, right)):
-                if len(lines[idx]) <= space:
+                if fits(lines[idx]):
                     selected.append(idx)
-                    space -= len(lines[idx])
+                    spend(lines[idx])
             left += 1
             right -= 1
         compact = ""
@@ -209,8 +242,9 @@ def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
             # UTF-8-safe head/tail preview instead of dropping a huge detail.
             row = rows[0]
             small = {key: row[key] for key in ("id", "status", "exit") if key in row}
-            if len(encode(small)) <= space:
-                compact = encode(small)
+            small_text = encode(small)
+            if fits(small_text):
+                compact = small_text
                 for key in ("stdout_text", "stderr_text", "read_text"):
                     value = row.get(key)
                     if not isinstance(value, str) or not value:
@@ -225,7 +259,7 @@ def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
                         omitted = max(0, len(value.encode("utf-8")) - len((prefix + suffix).encode("utf-8")))
                         marker = f"… [omitted ~{(omitted + 3) // 4} tokens]"
                         candidate = encode({**small, key: prefix + marker + suffix})
-                        if len(candidate) <= space:
+                        if fits(candidate):
                             compact = candidate
                             lo = keep + 1
                         else:
@@ -239,6 +273,7 @@ def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
     sys.stdout.flush()
     if stats is not None:
         stats["bytes_emitted"] = len(output)
+        stats["tokens_emitted"] = tokens.count(output)
         stats["rows_published"] = published
         stats["truncated"] = published < len(rows)
     return EXIT_FAIL if meta.get("failed", 0) else EXIT_OK
