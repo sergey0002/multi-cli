@@ -2,7 +2,7 @@
 
 Жизненный цикл строки (cmd):
   pre_rewrite (до subprocess) → subprocess → spill → process (пост):
-  generic-конвейер → манифест/фильтр → preview → safe-list → recovery/sidecar
+  generic-конвейер → плагин/фильтр → preview → safe-list → recovery/sidecar
   → итоговый ratio-gate → view → metrics.
 
 Гарантии: fail-open (исключение → errlog, raw сохранён; фильтр fail-closed),
@@ -300,11 +300,11 @@ def _process_read(row: dict, cfg: dict) -> dict:
 def process(row: dict, cfg: dict) -> dict:
     """Пост-обработка строки + публикация подсказок плагина (все пути)."""
     result = _process_impl(row, cfg)
-    _attach_manifest_hint(result)
+    _attach_plugin_hint(result)
     return result
 
 
-def _attach_manifest_hint(row: dict) -> dict:
+def _attach_plugin_hint(row: dict) -> dict:
     """Подсказка плагина публикуется для КАЖДОГО исхода (ok тоже).
 
     Для успешных строк предпочтительнее ``hint_ok``: он говорит агенту, что
@@ -338,7 +338,7 @@ def _attach_manifest_hint(row: dict) -> dict:
 
 
 def _process_impl(row: dict, cfg: dict) -> dict:
-    """Пост-обработка строки: generic + манифест + view + метрики."""
+    """Пост-обработка строки: generic + плагин + view + метрики."""
     if row.get(PROCESSED_KEY):
         return row  # идемпотентность (opencode)
     row[PROCESSED_KEY] = True
@@ -518,7 +518,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
 
     # --- protected (секреты): только generic-safe view, без lossy-шагов ---
     redacts = bool(cls is not None and getattr(cls, "redacts_secrets", False))
-    # Do not bypass a manifest's explicit redaction pipeline: existing
+    # Do not bypass a plugin's explicit redaction pipeline: existing
     # third-party plugins may rely on it when a strict filter is requested.
     # This declaration is not itself a guarantee of effective redaction.
     strict_source_filter = bool(filt and not redacts)
@@ -623,7 +623,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                     applied.append("treegroup_capped")
                 row["_explicit_view"] = True
 
-    # --- Python-плагин (план 20 §2.3, план 21 A3): стадия до YAML-операций ---
+    # --- Python-плагин (план 20 §2.3, план 21 A3): стадия обработки ---
     plugin_doc = None
     if (not pcfg.get("lossless") and not protected and not strict_source_filter
             and not json_passthrough and not preserve_list_rows and summarized_diff is None
@@ -653,7 +653,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                 text = str(on_empty)
                 applied.append("on_empty")
             # Явное решение — только при always_view / on_empty / original:
-            # обычный digest плагина проходит через ratio-gate, как YAML.
+            # обычный digest плагина проходит через ratio-gate.
             if (plugin_doc.provenance.get("always_view")
                     or "on_empty" in applied
                     or plugin_doc.original is not None):
@@ -821,7 +821,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             _finish(row, proc, applied, ratio=1.0, view=None)
             return row
     # An explicit line filter or an invalid JSON candidate must not be
-    # advertised as a complete JSON document by a manifest.
+    # advertised as a complete JSON document by a plugin.
     if filt or (fmt == "json" and not _generic.is_json(text)):
         fmt = "lines"
     if tg_nodes is not None:
@@ -873,12 +873,12 @@ def pre_rewrite(cmd: str, cfg: dict) -> dict:
         _dispatch.tokenize(cmd))))
     plugin = cls.name if cls is not None else "generic"
     # defaults — атрибут класса; синтетический словарь для чистой логики _pre.
-    manifest = None
+    pre_plugin = None
     defaults = getattr(cls, "defaults", None) if cls is not None else None
     env = getattr(cls, "env", None) if cls is not None else None
     if defaults or env:
-        manifest = {"name": cls.name, "defaults": defaults or {},
-                    "env": env or {}}
+        pre_plugin = {"name": cls.name, "defaults": defaults or {},
+                      "env": env or {}}
     dated_cmd = cmd
     date_applied = []
     dates = cfg.get("_date_epochs") or {}
@@ -901,14 +901,14 @@ def pre_rewrite(cmd: str, cfg: dict) -> dict:
             date_applied = [f"attr:{key}" for key in ("since", "until") if key in dates]
         else:
             date_applied = ["skipped_attr:date_conflict_or_unsafe"]
-    out, applied = _pre.rewrite(dated_cmd, manifest)
+    out, applied = _pre.rewrite(dated_cmd, pre_plugin)
     applied = date_applied + applied
     return {
         "exec": out,
         "applied": applied,
         "plugin": plugin,
         "defaults_used": bool(
-            manifest and (manifest.get("defaults") or {}).get("args")
+            pre_plugin and (pre_plugin.get("defaults") or {}).get("args")
             and any(a.startswith("defaults:") for a in applied)
         ),
     }
