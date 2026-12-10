@@ -179,7 +179,7 @@ fallback), строит дерево «каталог → файлы» со сч
 - Ошибки аргументов/backend → `cli.fail(..., tool="search")` (rc 2).
 - Нет совпадений → `errlog.log("search","no_matches",...)` и `_meta` с
   `hint_empty`, rc 1.
-- Подсказки — секция `search` в `hints.yml`.
+- Подсказки — секция `search` в `hints.json`.
 
 ## 11. Коды возврата
 

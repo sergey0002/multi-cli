@@ -72,10 +72,15 @@ def test_every_error_plugin_duplicate_gets_its_own_empty_sidecar(capsys, monkeyp
     import json
     import os
     from multi_cli import exec as executor
-    manifests = {m['name']:m for m in _manifest.load_manifests() if m['name'] in ERROR_PLUGINS}
+    from multi_cli.plugins import _pyplugin
+    _pyplugin._ensure_loaded()
+    manifests = {getattr(cls, 'name', ''): {'name': getattr(cls, 'name', ''),
+                                           'argv_prefix': list(getattr(cls, 'argv_prefix', ()) or ())}
+                 for cls in _pyplugin.PLUGINS.values()
+                 if getattr(cls, 'name', '') in ERROR_PLUGINS}
     bin_dir = tmp_path / 'bin'
     bin_dir.mkdir()
-    for executable in {('python' if m['match']['argv_prefix'][0] == '*' else m['match']['argv_prefix'][0])
+    for executable in {('python' if m['argv_prefix'][0] == '*' else m['argv_prefix'][0])
                        for m in manifests.values()}:
         script = bin_dir / executable
         script.write_text('#!/bin/sh\nprintf "ordinary result\\n"\n')
@@ -84,7 +89,7 @@ def test_every_error_plugin_duplicate_gets_its_own_empty_sidecar(capsys, monkeyp
     args = []
     for index, name in enumerate(sorted(ERROR_PLUGINS)):
         m = manifests[name]
-        cmd = ' '.join('python' if x == '*' else x for x in m['match']['argv_prefix'])
+        cmd = ' '.join('python' if x == '*' else x for x in m['argv_prefix'])
         for suffix in ('a', 'b'):
             args += ['--cmd', f'id=matrix-{index}-{suffix} :: {cmd}']
     assert executor.main(["--row", "full", *args]) == 0

@@ -463,7 +463,10 @@ class OutputDoc:
 
     def group_by_lines(self, key_pattern: str) -> "OutputDoc":
         """Секции ``<key> (N)`` + строки группы; терминатор не возвращается."""
-        rx = self._rx(key_pattern)
+        try:
+            rx = self._rx(key_pattern)
+        except re.error:      # битый шаблон — fail-open, текст не меняется
+            return self
 
         def group(lines: list[str]) -> list[str]:
             groups: dict[tuple[bool, str], list[str]] = {}

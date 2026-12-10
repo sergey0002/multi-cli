@@ -4,9 +4,7 @@
 
 - Имя пакета: `multi-cli`, версия `3.0.0` (`pyproject.toml`, `multi_cli/__init__.py:5`).
 - Python: `requires-python = ">=3.10"`.
-- Единственная внешняя зависимость: `PyYAML>=6.0` (используется для манифестов и
-  подсказок; при отсутствии PyYAML работает SHA-проверяемый fallback —
-  `multi_cli/builtin_snapshot.py`).
+- Внешних зависимостей нет: плагины — Python-классы, подсказки — `hints.json`.
 - Автор: `CopyTrust` (`pyproject.toml`).
 
 ## 2. Консольные точки входа (`pyproject.toml [project.scripts]`)
@@ -43,11 +41,10 @@ multi_cli/
 ├── rerank.py            # BM25-реранкер
 ├── symbols.py           # оглавление символов (regex)
 ├── hints.py             # загрузка подсказок
-├── hints.yml            # тексты подсказок
+├── hints.json           # тексты подсказок
 ├── errlog.py            # журнал ошибок обёртки
 ├── store.py             # spill-хранилище, локи, снапшоты, cleanup
-├── builtin_snapshot.py  # fallback встроенных YAML без PyYAML
-├── builtin_data.json    # SHA-снапшот YAML (генерируется скриптом)
+├── builtin_data.json    # данные встроенных плагинов
 ├── hooks.py             # opt-in хуки Pre/PostToolUse
 ├── session.py           # идентификация агента и сессии по окружению
 ├── metrics.py           # multi-metrics: отчёт по метрикам
@@ -55,25 +52,22 @@ multi_cli/
 └── plugins/
     ├── __init__.py      # публичный API
     ├── _engine.py       # process() и pre_rewrite()
-    ├── _dispatch.py     # токенизация и specificity-диспетчер
-    ├── _manifest.py     # загрузка YAML, extends, кеш
+    ├── _dispatch.py     # токенизация и нормализация аргументов
+    ├── _pyplugin.py     # Plugin, реестр, матч, apply, children (§2.10.1)
+    ├── _doc.py          # OutputDoc — строковые операции и ответ плагина
     ├── _pre.py          # rewrite до subprocess (inject/defaults/env/deny)
     ├── _generic.py      # ansi_strip, noise_filter, json_compact, preview, stderr_floor
-    ├── _lineops.py      # DSL обработки строк
-    ├── _state.py        # state_machine
     ├── _critical.py     # критические строки, recovery, fact-recall
     ├── _git.py          # сводка lockfile-блоков git diff
     ├── _dedup.py        # дедуп и range-refs
     ├── _metrics.py      # запись, чтение и сводка метрик
-    └── <domain>/manifests/*.yml   # git, search, read, test, lint, build_ops, pkg, gh, docker
+    └── <domain>/<name>/plugin.py  # git, search, read, test, lint, build_ops, pkg, gh, docker
 ```
 
-`multi_cli/plugins/<domain>/__init__.py` для `git`, `search`, `read`, `test`,
-`lint`, `pkg`, `gh`, `docker` — пустые (0 строк); `build_ops/__init__.py` содержит
-только docstring. Логика этих плагинов задаётся исключительно YAML-манифестами в
-подкаталоге `manifests/`. Пакетные данные описаны в `pyproject.toml`
-`[tool.setuptools.package-data]`: `hints.yml`, `builtin_data.json` и
-`manifests/*.yml` для всех девяти доменов.
+Логика плагинов — Python-классы в `<domain>/<name>/plugin.py`: метаданные
+задаются атрибутами класса, обработка — методом `transform(doc)`. Пакетные
+данные описаны в `pyproject.toml` `[tool.setuptools.package-data]`:
+`hints.json`, `builtin_data.json`, `tokens/*.tiktoken`; YAML-файлов в пакете нет.
 
 ## 5. Поток выполнения `multi-exec` (укрупнённо)
 
@@ -163,12 +157,11 @@ bash ./multi-metrics.sh --help ; echo "rc=$?"
 
 ## 8. Реализация и отклонения от исходного WBS
 
-- Плагины реализованы **YAML-манифестами** (`plugins/<domain>/manifests/*.yml`)
-  поверх общего движка, а не отдельными Python-файлами на команду; доменные
-  `__init__.py` пустые. Это сознательное отклонение от раннего WBS.
-- Движок: `plugins/_engine.py`; dispatch — `_dispatch.py`; загрузка/extends —
-  `_manifest.py`; pre-rewrite — `_pre.py`; generic — `_generic.py`; line-ops —
-  `_lineops.py`; state machine — `_state.py`; critical — `_critical.py`;
+- Плагины — **Python-классы** (`plugins/<domain>/<name>/plugin.py`) поверх
+  общего движка (ред. 2.5: YAML-манифесты удалены).
+- Движок: `plugins/_engine.py`; токенизация — `_dispatch.py`; базовый класс,
+  реестр и матч — `_pyplugin.py`; документ и строковые операции — `_doc.py`;
+  pre-rewrite — `_pre.py`; generic — `_generic.py`; critical — `_critical.py`;
   lockfile — `_git.py`; dedup — `_dedup.py`; metrics — `_metrics.py`.
-- Пакетные данные (`hints.yml`, `builtin_data.json`, `manifests/*.yml`) включены
-  в `package-data` (`pyproject.toml`).
+- Пакетные данные (`hints.json`, `builtin_data.json`) включены в `package-data`
+  (`pyproject.toml`); YAML-файлов нет.

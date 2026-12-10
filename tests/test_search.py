@@ -474,10 +474,10 @@ class TestMain:
         assert search_mod._flag_error_hint("random error") == ""
 
     def test_tree_no_info_tip(self, capsys, sample_tree, tmp_path, monkeypatch):
-        import yaml
+        import json as _json
         from multi_cli import hints
-        h = tmp_path / "hints.yml"
-        h.write_text(yaml.safe_dump({
+        h = tmp_path / "hints.json"
+        h.write_text(_json.dumps({
             "search": {
                 "hint_tree": "T {total}",
                 "args": {},

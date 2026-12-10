@@ -459,10 +459,10 @@ class TestMain:
         assert rows[0]["status"] == "error"
 
     def test_success_no_info_tip(self, capsys, tmp_path, monkeypatch):
-        import yaml
+        import json as _json
         from multi_cli import hints
-        h = tmp_path / "hints.yml"
-        h.write_text(yaml.safe_dump({
+        h = tmp_path / "hints.json"
+        h.write_text(_json.dumps({
             "exec": {"hint_success": "OK {ok}/{total}", "args": {}},
         }), encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(h))
@@ -472,10 +472,10 @@ class TestMain:
         assert meta["hint"] == "OK 1/1"
 
     def test_failure_without_info_tip(self, capsys, tmp_path, monkeypatch):
-        import yaml
+        import json as _json
         from multi_cli import hints
-        h = tmp_path / "hints.yml"
-        h.write_text(yaml.safe_dump({
+        h = tmp_path / "hints.json"
+        h.write_text(_json.dumps({
             "exec": {"hint_all_failed": "ALL {failed}/{total} FAILED", "args": {}},
         }), encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(h))

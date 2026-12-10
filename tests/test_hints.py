@@ -16,9 +16,8 @@ class TestLoadHints:
         assert "search" in data
 
     def test_env_override(self, tmp_path, monkeypatch):
-        p = tmp_path / "h.yml"
-        import yaml
-        p.write_text(yaml.safe_dump({"exec": {"hint_success": "custom"}}),
+        p = tmp_path / "h.json"
+        p.write_text(json.dumps({"exec": {"hint_success": "custom"}}),
                      encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
@@ -37,17 +36,17 @@ class TestLoadHints:
         h2 = hints.load_hints(force=True)
         assert h1 is not h2
 
-    def test_bad_yaml_falls_to_builtin(self, tmp_path, monkeypatch):
-        p = tmp_path / "bad.yml"
-        p.write_text(":::\nnot: [valid", encoding="utf-8")
+    def test_bad_json_falls_to_builtin(self, tmp_path, monkeypatch):
+        p = tmp_path / "bad.json"
+        p.write_text("{not valid", encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
         data = hints.load_hints()
         assert "exec" in data
 
-    def test_non_dict_yaml_ignored(self, tmp_path, monkeypatch):
-        p = tmp_path / "nd.yml"
-        p.write_text("- 1\n- 2\n", encoding="utf-8")
+    def test_non_dict_json_ignored(self, tmp_path, monkeypatch):
+        p = tmp_path / "nd.json"
+        p.write_text("[1, 2]\n", encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
         data = hints.load_hints()
@@ -117,9 +116,8 @@ class TestHint:
         assert "--cmd" in s
 
     def test_bad_placeholder_returns_template(self, tmp_path, monkeypatch):
-        p = tmp_path / "h.yml"
-        import yaml
-        p.write_text(yaml.safe_dump(
+        p = tmp_path / "h.json"
+        p.write_text(json.dumps(
             {"exec": {"bad": "uses {undefined_var}"}}), encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
@@ -144,9 +142,8 @@ class TestErrorHint:
         assert hints.error_hint("exec", "nonexistent") == ""
 
     def test_bad_placeholder(self, tmp_path, monkeypatch):
-        p = tmp_path / "h.yml"
-        import yaml
-        p.write_text(yaml.safe_dump(
+        p = tmp_path / "h.json"
+        p.write_text(json.dumps(
             {"exec": {"errors": {"e": "x {nope}"}}}), encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
@@ -154,17 +151,15 @@ class TestErrorHint:
         assert "{nope}" in s
 
     def test_error_section_not_dict(self, tmp_path, monkeypatch):
-        p = tmp_path / "h.yml"
-        import yaml
-        p.write_text(yaml.safe_dump({"exec": "not-a-dict"}), encoding="utf-8")
+        p = tmp_path / "h.json"
+        p.write_text(json.dumps({"exec": "not-a-dict"}), encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
         assert hints.error_hint("exec", "x") == ""
 
     def test_error_group_missing(self, tmp_path, monkeypatch):
-        p = tmp_path / "h.yml"
-        import yaml
-        p.write_text(yaml.safe_dump({"exec": {"hint_success": "x"}}),
+        p = tmp_path / "h.json"
+        p.write_text(json.dumps({"exec": {"hint_success": "x"}}),
                      encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
@@ -182,26 +177,23 @@ class TestInfoHint:
         assert hints.info_hint("nonexistent") == ""
 
     def test_no_info_section(self, tmp_path, monkeypatch):
-        p = tmp_path / "h.yml"
-        import yaml
-        p.write_text(yaml.safe_dump({"exec": {}}), encoding="utf-8")
+        p = tmp_path / "h.json"
+        p.write_text(json.dumps({"exec": {}}), encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
         assert hints.info_hint("view_file") == ""
 
     def test_non_string_value(self, tmp_path, monkeypatch):
-        p = tmp_path / "h.yml"
-        import yaml
-        p.write_text(yaml.safe_dump({"info": {"view_file": 123}}),
+        p = tmp_path / "h.json"
+        p.write_text(json.dumps({"info": {"view_file": 123}}),
                      encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()
         assert hints.info_hint("view_file") == ""
 
     def test_bad_placeholder(self, tmp_path, monkeypatch):
-        p = tmp_path / "h.yml"
-        import yaml
-        p.write_text(yaml.safe_dump({"info": {"x": "y {nope}"}}),
+        p = tmp_path / "h.json"
+        p.write_text(json.dumps({"info": {"x": "y {nope}"}}),
                      encoding="utf-8")
         monkeypatch.setenv("MULTI_CLI_HINTS", str(p))
         hints.reset_cache()

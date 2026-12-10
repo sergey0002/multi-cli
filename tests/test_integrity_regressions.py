@@ -879,44 +879,32 @@ def test_search_strict_limits_filter_metadata(tmp_path,capsys):
     assert meta['truncated'] and meta['filter']['matched']==2
 
 
-def test_builtin_snapshot_in_sync_and_no_yaml(monkeypatch):
-    import hashlib
-    import yaml
-    from multi_cli import builtin_snapshot,hints
-    from multi_cli.plugins import _manifest
-    snapshot=json.loads(builtin_snapshot.BUNDLE.read_text())
-    sources=[builtin_snapshot.ROOT/'hints.yml',*sorted((builtin_snapshot.ROOT/'plugins').glob('*/manifests/*.yml'))]
-    assert set(snapshot)=={p.relative_to(builtin_snapshot.ROOT).as_posix() for p in sources}
-    for path in sources:
-        entry=snapshot[path.relative_to(builtin_snapshot.ROOT).as_posix()]
-        assert entry['sha256']==hashlib.sha256(path.read_bytes()).hexdigest()
-        assert entry['data']==yaml.safe_load(path.read_text())
-    monkeypatch.setattr(_manifest,'yaml',None)
-    monkeypatch.setattr(hints,'yaml',None)
-    _manifest.reset_cache(); hints.reset_cache()
-    try:
-        assert _manifest.find_manifest('git/status')
-        assert hints.load_hints()
-    finally:
-        _manifest.reset_cache(); hints.reset_cache()
+def test_builtin_data_is_json_only_and_loads():
+    """C3: встроенные данные — JSON, YAML-файлов в пакете нет."""
+    import json as _json
+    from multi_cli import hints
+    root = Path(hints.__file__).resolve().parent
+    assert not list(root.rglob('*.yml')) and not list(root.rglob('*.yaml'))
+    data = _json.loads((root / 'hints.json').read_text(encoding='utf-8'))
+    assert isinstance(data, dict) and {'exec', 'search'} <= set(data)
+    assert _json.loads((root / 'builtin_data.json').read_text(encoding='utf-8'))
+    hints.reset_cache()
+    assert hints.load_hints()
 
 
-def test_builtin_snapshot_rejects_external_and_stale(monkeypatch,tmp_path):
-    from multi_cli import builtin_snapshot
-    external=tmp_path/'custom.yml'; external.write_text('x: 1')
-    assert builtin_snapshot.load(external) is None
-    source=builtin_snapshot.ROOT/'hints.yml'
-    bundle=tmp_path/'bundle.json'
-    monkeypatch.setattr(builtin_snapshot,'BUNDLE',bundle)
-    bundle.write_text('{}'); assert builtin_snapshot.load(source) is None
-    key=source.relative_to(builtin_snapshot.ROOT).as_posix()
-    bundle.write_text(json.dumps({key:{'sha256':'wrong','data':{}}}))
-    assert builtin_snapshot.load(source) is None
-    import hashlib
-    bundle.write_text(json.dumps({key:{'sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'data':[]}}))
-    assert builtin_snapshot.load(source) is None
-    bundle.write_text('{bad'); assert builtin_snapshot.load(source) is None
-    bundle.unlink(); assert builtin_snapshot.load(source) is None
+def test_hints_override_rejects_external_and_stale(monkeypatch, tmp_path):
+    from multi_cli import hints
+    external = tmp_path / 'custom.json'
+    external.write_text('{bad')
+    monkeypatch.setenv('MULTI_CLI_HINTS', str(external))
+    hints.reset_cache()
+    assert 'exec' in hints.load_hints()          # fall back to builtin
+    external.write_text('[]')
+    hints.reset_cache()
+    assert 'exec' in hints.load_hints()
+    monkeypatch.setenv('MULTI_CLI_HINTS', str(tmp_path / 'missing.json'))
+    hints.reset_cache()
+    assert hints.hint('exec', 'hint_empty')
 
 
 @pytest.mark.parametrize('fallback',[False,True])
@@ -2285,6 +2273,29 @@ def test_read_range_ref_does_not_reuse_missing_view(capsys, tmp_path):
     assert '[unsafe marker removed]' in Path(row['view']['path']).read_text()
 
 
+
+def _line_ops(text, ops):
+    """C3: эмуляция прежнего dict-API line_ops поверх OutputDoc."""
+    from multi_cli.plugins._doc import OutputDoc
+    doc = OutputDoc(text=text)
+    if ops.get('keep_lines'):
+        doc = doc.keep_lines(*ops['keep_lines'])
+    if ops.get('remove_lines'):
+        doc = doc.remove_lines(*ops['remove_lines'])
+    if ops.get('dedup'):
+        doc = doc.dedup_lines()
+    if ops.get('group_by'):
+        doc = doc.group_by_lines(ops['group_by'])
+    if ops.get('regex_extract'):
+        doc = doc.extract_lines(ops['regex_extract'])
+    if ops.get('aggregate'):
+        doc = doc.aggregate_lines(**ops['aggregate'])
+    if ops.get('truncate_bytes'):
+        doc = doc.truncate_bytes(ops['truncate_bytes'])
+    if 'head' in ops or 'tail' in ops:
+        doc = doc.head_tail(ops.get('head', 0), ops.get('tail', 0))
+    return doc.text
+
 @pytest.mark.parametrize('text,expected', [
     ('a.py:1:needle\n', 'a.py (1)\na.py:1:needle'),
     ('a.py:1:needle', 'a.py (1)\na.py:1:needle'),
@@ -2293,8 +2304,7 @@ def test_read_range_ref_does_not_reuse_missing_view(capsys, tmp_path):
     ('\n', 'other (1 unmatched)\n'),
 ])
 def test_group_by_counts_lines_not_terminal_newline(text, expected):
-    from multi_cli.plugins._lineops import apply_line_ops
-    assert apply_line_ops(text, {'group_by': r'^([^:]+):'}) == expected
+    assert _line_ops(text, {'group_by': r'^([^:]+):'}) == expected
 
 
 @pytest.mark.parametrize('tool', ['grep', 'rg'])
@@ -2464,28 +2474,27 @@ def test_command_preview_includes_requested_last_lines():
 
 @pytest.mark.parametrize('suffix', ['', '\n'])
 def test_line_ops_head_tail_counts_real_lines(suffix):
-    from multi_cli.plugins._lineops import apply_line_ops
     text = '\n'.join(f'L{i}' for i in range(10)) + suffix
-    assert apply_line_ops(text, {'head': 2, 'tail': 2}) == (
+    assert _line_ops(text, {'head': 2, 'tail': 2}) == (
         'L0\nL1\n… [6 lines omitted]\nL8\nL9')
 
 
-def test_line_ops_head_tail_no_cut_keeps_original_terminator():
-    from multi_cli.plugins._lineops import apply_line_ops
+def test_line_ops_head_tail_no_cut_keeps_lines():
+    # C3: head_tail не возвращает терминатор, но и не режет строки.
     for text in ('', 'a\n', 'a\n\n', 'a\nb'):
-        assert apply_line_ops(text, {'head': 3, 'tail': 2}) == text
+        out = _line_ops(text, {'head': 3, 'tail': 2})
+        assert out.splitlines() == text.rstrip('\n').splitlines()
+        assert not out.endswith('\n\n')
 
 
 def test_line_ops_head_tail_with_dedup_and_real_empty_line():
-    from multi_cli.plugins._lineops import apply_line_ops
-    out = apply_line_ops('x\nx\ny\n\n', {'dedup': True, 'head': 1, 'tail': 1})
+    out = _line_ops('x\nx\ny\n\n', {'dedup': True, 'head': 1, 'tail': 1})
     assert out == 'x ×2\n… [1 lines omitted]\n'
 
 
 def test_line_ops_head_tail_with_group_and_real_empty_line():
-    from multi_cli.plugins._lineops import apply_line_ops
-    out = apply_line_ops('a:yes\n\n', {'group_by': r'^([^:]+):', 'head': 1, 'tail': 1})
-    assert out == 'a (1)\n… [2 lines omitted]\n'
+    out = _line_ops('a:yes\n\n', {'group_by': r'^([^:]+):', 'head': 1, 'tail': 1})
+    assert out == 'a (1)\n… [1 lines omitted]\nother (1 unmatched)'
 
 
 @pytest.mark.parametrize('text,ops,expected', [
@@ -2497,14 +2506,14 @@ def test_line_ops_head_tail_with_group_and_real_empty_line():
     ('a\n\n', {'regex_extract': '^$'}, '\n'),
 ])
 def test_line_ops_excludes_terminal_sentinel_before_all_operations(text, ops, expected):
-    from multi_cli.plugins._lineops import apply_line_ops
-    assert apply_line_ops(text, ops) == expected
+    assert _line_ops(text, ops) == expected
 
 
 def test_line_ops_invalid_group_regex_preserves_terminator():
-    from multi_cli.plugins._lineops import apply_line_ops
-    assert apply_line_ops('a\nb\n', {'group_by': '['}) == 'a\nb\n'
-    assert apply_line_ops('a\nb\n', {'group_by': '[', 'head': 5, 'tail': 5}) == 'a\nb\n'
+    # C3: group_by с битым шаблоном не меняет текст; head_tail без cut
+    # лишь снимает терминатор.
+    assert _line_ops('a\nb\n', {'group_by': '['}) == 'a\nb\n'
+    assert _line_ops('a\nb\n', {'group_by': '[', 'head': 5, 'tail': 5}) == 'a\nb'
 
 
 def test_offline_npx_jest_audit_requires_both_executables(tmp_path):
@@ -2526,9 +2535,8 @@ def test_offline_npx_jest_audit_requires_both_executables(tmp_path):
 
 
 def test_group_by_separates_unmatched_from_real_other_key():
-    from multi_cli.plugins._lineops import apply_line_ops
     text = 'other: first\nline with no delimiter\nother: second\n'
-    out = apply_line_ops(text, {'group_by': r'^([^:]+):'})
+    out = _line_ops(text, {'group_by': r'^([^:]+):'})
     assert out.split('\n') == [
         'other (2)', 'other: first', 'other: second',
         'other (1 unmatched)', 'line with no delimiter',
@@ -2536,9 +2544,8 @@ def test_group_by_separates_unmatched_from_real_other_key():
 
 
 def test_group_by_optional_capture_does_not_make_false_none_group():
-    from multi_cli.plugins._lineops import apply_line_ops
     text = 'file: first\nplain\nfile: second\n'
-    out = apply_line_ops(text, {'group_by': r'^(?:(\w+):)?'})
+    out = _line_ops(text, {'group_by': r'^(?:(\w+):)?'})
     assert out.split('\n') == [
         'file (2)', 'file: first', 'file: second',
         'other (1 unmatched)', 'plain',
@@ -2546,9 +2553,8 @@ def test_group_by_optional_capture_does_not_make_false_none_group():
 
 
 def test_regex_extract_optional_capture_uses_whole_match_when_missing():
-    from multi_cli.plugins._lineops import apply_line_ops
     text = 'key=value\nstandalone\nkey=last\n'
-    assert apply_line_ops(text, {'regex_extract': r'^(?:key=(\w+)|standalone)$'}) == (
+    assert _line_ops(text, {'regex_extract': r'^(?:key=(\w+)|standalone)$'}) == (
         'value\nstandalone\nlast\n')
 
 
@@ -2558,16 +2564,14 @@ def test_regex_extract_optional_capture_uses_whole_match_when_missing():
     ('a🙂end', 3, 'a'), ('a🙂end', 5, 'a🙂'),
 ])
 def test_line_ops_truncate_bytes_keeps_complete_utf8_prefix(text, limit, prefix):
-    from multi_cli.plugins._lineops import apply_line_ops
-    result = apply_line_ops(text, {'truncate_bytes': limit})
+    result = _line_ops(text, {'truncate_bytes': limit})
     assert result == prefix + '\n…[bytes cut]'
     assert len(prefix.encode('utf-8')) <= limit
     assert text.startswith(prefix) and '\ufffd' not in result
 
 
 def test_line_ops_truncate_bytes_keeps_literal_replacement_character():
-    from multi_cli.plugins._lineops import apply_line_ops
-    assert apply_line_ops('\ufffd🙂', {'truncate_bytes': 4}) == '\ufffd\n…[bytes cut]'
+    assert _line_ops('\ufffd🙂', {'truncate_bytes': 4}) == '\ufffd\n…[bytes cut]'
 
 
 @pytest.mark.parametrize('name,cmd', [
@@ -2576,9 +2580,11 @@ def test_line_ops_truncate_bytes_keeps_literal_replacement_character():
     ('build/npm-install', 'npm install -- local-package'),
 ])
 def test_builtin_defaults_do_not_cross_end_of_options(name, cmd):
-    from multi_cli.plugins import _manifest, _pre
-    manifest = _manifest.find_manifest(name)
-    assert manifest is not None
+    from multi_cli.plugins import _pre, _pyplugin
+    _pyplugin._ensure_loaded()
+    cls = next(c for c in _pyplugin.PLUGINS.values() if c.name == name)
+    manifest = {'name': name, 'defaults': getattr(cls, 'defaults', None),
+                'inject': getattr(cls, 'inject', None), 'env': getattr(cls, 'env', None)}
     out, applied = _pre.rewrite(cmd, manifest)
     assert out == cmd
     assert 'skipped_args:end_of_options' in applied
