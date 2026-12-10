@@ -637,7 +637,6 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             text = plugin_doc.text
             proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
             applied.extend(plugin_doc.provenance.get("markers", []))
-            applied.extend(plugin_doc.provenance.get("markers", []))
             # on_empty (6.2): пустой stdout при успехе → сообщение плагина.
             on_empty = plugin_doc.provenance.get("on_empty")
             # on_empty: {policy: message} | строка-сообщение | политика

@@ -305,24 +305,21 @@ def _apply_children(parent_cls: type, doc: OutputDoc, cfg: dict,
     if doc.depth >= 8:
         raise ValueError("children: depth > 8")
     mode = "first"
-    matched = []
-    for spec in children:
-        when = (spec or {}).get("when") or {}
-        if _when_ok(when, doc):
-            matched.append(spec)
-            if mode == "first":
-                break
+    matched = [spec for spec in children
+               if _when_ok((spec or {}).get("when") or {}, doc)]
     if not matched:
         default = next((c for c in children if (c or {}).get("default")), None)
         if default is not None:
             matched = [default]
+    parent_name = getattr(parent_cls, "name", "") or ""
+    applied_any = False
     for spec in matched:
         name = spec.get("name", "")
-        if name and name in doc.chain:
+        if name and name in doc.chain + [parent_name]:
             raise ValueError(f"children: cycle at {name}")
         child_cls = _load_child(parent_cls, spec)
         if child_cls is None:
-            continue
+            continue          # недоступный ребёнок не блокирует следующих
         child_doc = OutputDoc(
             command=doc.command, argv=doc.argv, attrs=doc.attrs,
             text=doc.text, raw_text=doc.raw_text, stderr_text=doc.stderr_text,
@@ -344,6 +341,9 @@ def _apply_children(parent_cls: type, doc: OutputDoc, cfg: dict,
         doc = out
         doc.chain = child_doc.chain
         doc.depth = child_doc.depth
+        applied_any = True
+        if mode == "first":
+            break
     return doc
 
 
