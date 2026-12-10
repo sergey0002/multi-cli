@@ -12,9 +12,14 @@
       "exit": 0,
       "view": "Collecting x\nSuccessfully installed x-1.0\n",
       "has_view": true,
-      "applied": [],
+      "applied": [
+        "plugin:pkg/pip-install",
+        "answer_kept_digest"
+      ],
       "state": "applied",
-      "hint": "версия: pip show <pkg>; lock: pip freeze"
+      "hint": "версия: pip show <pkg>; lock: pip freeze",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

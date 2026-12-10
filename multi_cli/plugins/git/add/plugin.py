@@ -4,6 +4,8 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitAdd(GitPlugin):
     name = "git/add"
+    answers = "change_set"
+    caption = "git add result"
     argv_prefix = ("git", "add")
     truncate = 300
     on_empty = {"policy": "message",

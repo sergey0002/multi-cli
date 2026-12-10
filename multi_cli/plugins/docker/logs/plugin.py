@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class DockerLogs(Plugin):
     name = "docker/logs"
+    answers = "inventory"
+    caption = "docker logs tail"
     argv_prefix = ("docker", "logs")
     always_view = True
     hint = "следить: -f; строки: --since 10m"

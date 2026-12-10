@@ -13,10 +13,13 @@
       "view": "#1 DONE 1.2s\nSuccessfully built abcdef123456\n",
       "has_view": true,
       "applied": [
-        "line_ops"
+        "plugin:build/docker-build",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный вывод сборки: stdout.path / stderr.path"
+      "hint": "image built — do NOT read stdout/stderr; nothing to inspect.",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

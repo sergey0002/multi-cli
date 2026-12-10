@@ -12,10 +12,13 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:read/sed",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "смежное окно: --read FILE +A 100; контекст: sed -n 'A-10,B+10p'"
+      "hint": "смежное окно: --read FILE +A 100; контекст: sed -n 'A-10,B+10p'",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

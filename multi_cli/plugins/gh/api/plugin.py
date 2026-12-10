@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class GhApi(Plugin):
     name = "gh/api"
+    caption = "gh api JSON digest"
     argv_prefix = ("gh", "api")
     hint = "поля: gh api repos/x --jq .name; листинг: gh api --paginate"
 

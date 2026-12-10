@@ -13,10 +13,13 @@
       "view": "   main -> main\n",
       "has_view": true,
       "applied": [
-        "plugin:git/push"
+        "plugin:git/push",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "force-with-lease: git push --force-with-lease; remote: git remote -v"
+      "hint": "force-with-lease: git push --force-with-lease; remote: git remote -v",
+      "answers": "push_result",
+      "expect_answer": null
     }
   ]
 }

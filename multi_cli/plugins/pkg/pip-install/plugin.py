@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class PipInstall(Plugin):
     name = "pkg/pip-install"
+    answers = "verdict_failures"
+    caption = "pip install digest"
     argv_prefix = ("pip", "install")
     always_view = True
     hint = "версия: pip show <pkg>; lock: pip freeze"

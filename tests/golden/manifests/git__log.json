@@ -13,10 +13,13 @@
       "view": "commit abc123\nAuthor: Alice\n    msg\n",
       "has_view": true,
       "applied": [
-        "plugin:git/log"
+        "plugin:git/log",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50"
+      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "answers": "history",
+      "expect_answer": null
     }
   ]
 }

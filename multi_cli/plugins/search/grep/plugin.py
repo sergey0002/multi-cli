@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class SearchGrep(Plugin):
     name = "search/grep"
+    caption = "grep matches grouped by file"
     argv_prefix = ("grep",)
     always_view = True
     preview_min_lines = 120

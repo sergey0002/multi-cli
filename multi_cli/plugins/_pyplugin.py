@@ -385,6 +385,14 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
             out.text = recovered
             applied.append("failure_retention")
 
+    # Контракт ответа (6.17–6.26): плагин объявил answers — движок строит
+    # канонический ответ по raw_text/stderr (не по digest). Если ответ
+    # невозможен, verdict остаётся None → skipped_no_answer (6.24).
+    answers = getattr(cls, "answers", None)
+    if answers and out.verdict is None:
+        from . import _answers
+        _answers.build(str(answers), out, str(getattr(cls, "name", "")))
+
     # original-политика класса (6.28): never|always|on_error|only,
     # {policy, min_raw_tokens} — оригинал публикуется отдельным полем.
     if out.original is None:

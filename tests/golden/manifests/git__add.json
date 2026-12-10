@@ -17,7 +17,9 @@
         "on_empty"
       ],
       "state": "applied",
-      "hint": "проверка: git status; откат: git restore --staged <path>"
+      "hint": "проверка: git status; откат: git restore --staged <path>",
+      "answers": "change_set",
+      "expect_answer": null
     }
   ]
 }

@@ -70,7 +70,7 @@ def test_cli_report_and_strict():
     assert "Аудит плагинов" in report.stdout
     strict = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit_plugins.py"),
                              "--strict"], capture_output=True, text=True)
-    assert strict.returncode == 1          # до P2 ошибки есть
+    assert strict.returncode == 0          # P2: ошибки аудита закрыты
     payload = subprocess.run([sys.executable, str(ROOT / "scripts" / "audit_plugins.py"),
                               "--json"], capture_output=True, text=True)
     data = json.loads(payload.stdout)

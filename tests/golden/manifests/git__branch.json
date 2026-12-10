@@ -10,14 +10,16 @@
       "input": "* main\n  feature/order\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "* main\nfeature/order\n",
+      "has_view": true,
       "applied": [
         "plugin:git/branch",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "создать: git switch -c <name>; удалить: git branch -d <name>"
+      "state": "applied",
+      "hint": "создать: git switch -c <name>; удалить: git branch -d <name>",
+      "answers": "ref_list",
+      "expect_answer": null
     }
   ]
 }

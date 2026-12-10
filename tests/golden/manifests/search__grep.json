@@ -12,10 +12,13 @@
       "view": "a.py:1:x\na.py:2:y\nb.py:1:z\n",
       "has_view": true,
       "applied": [
+        "plugin:search/grep",
         "search_group_ambiguous"
       ],
       "state": "applied",
-      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N"
+      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

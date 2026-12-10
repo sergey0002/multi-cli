@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class SearchTree(Plugin):
     name = "search/tree"
+    caption = "tree preview"
     argv_prefix = ("tree",)
     preview_min_lines = 150
     preview_head = 120

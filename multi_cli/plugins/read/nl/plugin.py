@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class ReadNl(Plugin):
     name = "read/nl"
+    caption = "numbered lines window"
     argv_prefix = ("nl",)
     preview_min_lines = 150
     preview_head = 120

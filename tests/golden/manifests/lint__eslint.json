@@ -13,10 +13,13 @@
       "has_view": true,
       "applied": [
         "plugin:lint/eslint",
-        "errors_section_skipped"
+        "errors_section_skipped",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "фикс: eslint --fix; правило: eslint --rule"
+      "hint": "фикс: eslint --fix; правило: eslint --rule",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

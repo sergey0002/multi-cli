@@ -12,10 +12,13 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:read/tail",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "начало файла: head -n 100 FILE"
+      "hint": "начало файла: head -n 100 FILE",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

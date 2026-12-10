@@ -12,10 +12,13 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:read/cat",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100"
+      "hint": "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

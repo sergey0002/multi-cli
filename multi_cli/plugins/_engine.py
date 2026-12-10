@@ -847,14 +847,36 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     fmt = (getattr(cls, "view_format", None) or "lines") if cls is not None else "lines"
     # --- контракт ответа (6.17–6.26): view.format=answer ---
     if plugin_doc is not None:
-        if plugin_doc.verdict is not None and plugin_doc.provenance.get(
-                "answer_only", True):
+        if (plugin_doc.verdict is not None
+                and plugin_doc.provenance.get("answer_only", True)
+                # on_empty message уже дал самодостаточный текст (6.34)
+                and not any(a == "on_empty" for a in applied)):
             answer_cfg = pcfg.get("answer") or {}
-            text = plugin_doc.render_answer(
-                max_items=int(answer_cfg.get("max_items", 20) or 20),
-                max_lines=int(answer_cfg.get("max_lines", 40) or 40))
-            fmt = "answer"
-        elif plugin_doc.provenance.get("answers"):
+            # Списочные slug: items — и есть ответ, поэтому лимит выше
+            # (усечение помечается omitted + where, 6.19–6.23).
+            slug = plugin_doc.provenance.get("answers")
+            list_like = slug in {"change_set", "history", "ref_list",
+                                 "push_result", "commit_result", "locations",
+                                 "inventory"}
+            digest_text = text
+            answer_text = plugin_doc.render_answer(
+                max_items=int(answer_cfg.get("max_items", 200 if list_like else 20) or 20),
+                max_lines=int(answer_cfg.get("max_lines", 250 if list_like else 40) or 40))
+            # 6.20/6.23: ответ не должен проигрывать digest'у по содержанию.
+            # Если digest компактнее (группировка, полные пути), публикуем его:
+            # больший ответ заменил бы более полный текст усечённым.
+            # 6.19 ограничивает строку 200 символами: длинный факт (путь,
+            # URL) был бы усечён — тогда digest полнее ответа.
+            loses_facts = any(len(str(item)) > 200
+                              for item in (plugin_doc.items or []))
+            if (not loses_facts
+                    and len(answer_text.encode("utf-8", errors="replace")) <= len(
+                        digest_text.encode("utf-8", errors="replace"))):
+                text = answer_text
+                fmt = "answer"
+            else:
+                applied.append("answer_kept_digest")
+        elif plugin_doc.verdict is None and plugin_doc.provenance.get("answers"):
             # Плагин объявил вопрос, но не ответил — view не публикуется (6.24).
             proc["state"] = "skipped_no_answer"
             row["hint"] = (

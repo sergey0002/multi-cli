@@ -15,7 +15,9 @@
       "has_view": true,
       "applied": [],
       "state": "applied",
-      "hint": "логи: gh run view <id> --log; ретрай: gh run rerun <id>"
+      "hint": "логи: gh run view <id> --log; ретрай: gh run rerun <id>",
+      "answers": "inventory",
+      "expect_answer": null
     }
   ]
 }

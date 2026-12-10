@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class GhRun(Plugin):
     name = "gh/run"
+    answers = "inventory"
+    caption = "gh run list digest"
     argv_prefix = ("gh", "run", "list")
     always_view = True
     preview = False

@@ -13,10 +13,13 @@
       "view": "## (1)\n## main\n M (2)\n M a.py\n M b.py\n?? (1)\n?? c.py",
       "has_view": true,
       "applied": [
-        "plugin:git/status"
+        "plugin:git/status",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>"
+      "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>",
+      "answers": "change_set",
+      "expect_answer": null
     }
   ]
 }

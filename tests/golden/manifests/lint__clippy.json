@@ -10,13 +10,15 @@
       "input": "a.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\n",
       "stderr": "",
       "exit": 0,
-      "view": "a.py (2)\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py (1)\nb.py:1:1: F401 unused",
+      "view": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: none",
       "has_view": true,
       "applied": [
         "plugin:lint/clippy"
       ],
       "state": "applied",
-      "hint": "clippy clean — do NOT read stdout/view."
+      "hint": "clippy clean — do NOT read stdout/view.",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: none"
     }
   ]
 }

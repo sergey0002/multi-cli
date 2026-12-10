@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Tsc(Plugin):
     name = "lint/tsc"
+    answers = "verdict_failures"
+    caption = "typescript findings grouped by file"
     argv_prefix = ("tsc",)
     always_view = True
     hint = "-watch: tsc --noEmit -w; один файл: tsc --noEmit file.ts"

@@ -16,7 +16,9 @@
         "json_compact"
       ],
       "state": "applied",
-      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate"
+      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

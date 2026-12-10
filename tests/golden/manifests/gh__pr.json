@@ -14,7 +14,9 @@
       "has_view": true,
       "applied": [],
       "state": "applied",
-      "hint": "создать: gh pr create; проверки: gh pr checks"
+      "hint": "создать: gh pr create; проверки: gh pr checks",
+      "answers": "inventory",
+      "expect_answer": null
     }
   ]
 }

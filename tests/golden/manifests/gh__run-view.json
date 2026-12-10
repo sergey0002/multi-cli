@@ -11,13 +11,16 @@
       "input": "Workflow successful\nJob test completed\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "Workflow successful\nJob test completed\n",
+      "has_view": true,
       "applied": [
-        "ratio_gate"
+        "plugin:gh/run-view",
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "логи упавших задач: gh run view <id> --log-failed; полный вывод: stdout.path"
+      "state": "applied",
+      "hint": "run inspected — do NOT read stdout unless a job failed.",
+      "answers": "inventory",
+      "expect_answer": null
     }
   ]
 }

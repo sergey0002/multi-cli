@@ -13,10 +13,13 @@
       "has_view": true,
       "applied": [
         "plugin:lint/mypy",
-        "errors_section_skipped"
+        "errors_section_skipped",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "strict: mypy --strict; автофикс типов: mypy --follow-imports"
+      "hint": "strict: mypy --strict; автофикс типов: mypy --follow-imports",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

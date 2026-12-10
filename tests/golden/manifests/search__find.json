@@ -12,10 +12,13 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:search/find",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d"
+      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

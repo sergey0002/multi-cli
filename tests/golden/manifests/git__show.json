@@ -10,15 +10,17 @@
       "input": "commit abc123\n\n    fix total\n\n+return 42\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "commit abc123\n    fix total\n+return 42",
+      "has_view": true,
       "applied": [
         "noise_filter",
         "plugin:git/show",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "только имена файлов: git show --stat; конкретный файл: git show <rev>:<path>"
+      "state": "applied",
+      "hint": "только имена файлов: git show --stat; конкретный файл: git show <rev>:<path>",
+      "answers": "history",
+      "expect_answer": null
     }
   ]
 }

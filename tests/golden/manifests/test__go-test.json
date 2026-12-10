@@ -14,10 +14,13 @@
       "has_view": true,
       "applied": [
         "plugin:test/go-test",
-        "errors_section_skipped"
+        "errors_section_skipped",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "пакет: go test ./pkg/...; verbose: go test -v"
+      "hint": "пакет: go test ./pkg/...; verbose: go test -v",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

@@ -1,8 +1,9 @@
 """D1 — byte-for-byte golden: поведение плагинов не меняется при конвертации.
 
-Источник golden — ``tests/golden/manifests/*.json`` (сгенерирован
-``tests/golden/gen_manifest_golden.py`` по YAML-манифестам). После конвертации
-плагинов в Python-классы этот тест обязан остаться зелёным без правки golden.
+Источник golden — ``tests/golden/manifests/*.json``; обновляется только
+``scripts/gen_plugin_golden.py --update`` после явного решения (план 22 D6),
+``--check`` — сверка в CI. После конвертации плагинов в Python-классы этот тест
+обязан остаться зелёным без правки golden.
 """
 from __future__ import annotations
 
@@ -54,6 +55,12 @@ def test_manifest_golden(path, monkeypatch):
             f"{data['manifest']}/{case['name']}: state")
         assert out.get("hint", "") == case["hint"], (
             f"{data['manifest']}/{case['name']}: hint")
+        expected = case.get("expect_answer")
+        if expected is not None:
+            assert (out.get("view") or {}).get("format") == "answer", (
+                f"{data['manifest']}/{case['name']}: view.format=answer")
+            assert view == expected, (
+                f"{data['manifest']}/{case['name']}: expect_answer")
 
 
 def test_golden_covers_all_manifests():

@@ -13,10 +13,13 @@
       "view": "project@1.0.0 /project\nexpress@4.0.0\nlodash@4.17.21\n",
       "has_view": true,
       "applied": [
-        "line_ops"
+        "plugin:pkg/npm-ls",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "один пакет: npm ls <name>; глубина: npm ls --depth=0"
+      "hint": "один пакет: npm ls <name>; глубина: npm ls --depth=0",
+      "answers": "inventory",
+      "expect_answer": null
     }
   ]
 }

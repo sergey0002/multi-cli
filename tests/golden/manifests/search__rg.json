@@ -12,10 +12,13 @@
       "view": "src/main.py:10:run()\nsrc/util.py:3:help()\n",
       "has_view": true,
       "applied": [
+        "plugin:search/rg",
         "search_group_ambiguous"
       ],
       "state": "applied",
-      "hint": "narrow: -w, --type, -g '!*test*'; дерево с реранком: multi-search PATTERN"
+      "hint": "narrow: -w, --type, -g '!*test*'; дерево с реранком: multi-search PATTERN",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

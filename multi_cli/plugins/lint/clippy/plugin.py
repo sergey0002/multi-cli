@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Clippy(Plugin):
     name = "lint/clippy"
+    answers = "verdict_failures"
+    caption = "cargo clippy findings"
     argv_prefix = ("cargo", "clippy")
     always_view = True
     hint = "фикс: cargo clippy --fix; все цели: cargo clippy -- -D warnings"

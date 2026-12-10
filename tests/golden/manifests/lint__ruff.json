@@ -12,10 +12,13 @@
       "view": "a.py (2)\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py (1)\nb.py:1:1: F401 unused",
       "has_view": true,
       "applied": [
-        "plugin:lint/ruff"
+        "plugin:lint/ruff",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "lint clean — do NOT read stdout/view."
+      "hint": "lint clean — do NOT read stdout/view.",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

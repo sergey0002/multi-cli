@@ -10,14 +10,16 @@
       "input": "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n",
+      "has_view": true,
       "applied": [
         "plugin:git/diff",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "stat: git diff --stat; stage: git add -p; full: stdout.path"
+      "state": "applied",
+      "hint": "no changes — do NOT read stdout/view.",
+      "answers": "change_set",
+      "expect_answer": null
     }
   ]
 }

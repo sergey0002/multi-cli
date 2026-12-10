@@ -15,7 +15,9 @@
         "json_compact"
       ],
       "state": "applied",
-      "hint": "HTTP-статус: curl -w '%{http_code}'; полный вывод: stdout.path"
+      "hint": "request completed — do NOT read stdout; use -w '%{http_code}' for status.",
+      "answers": "http_result",
+      "expect_answer": null
     }
   ]
 }

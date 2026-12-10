@@ -9,13 +9,15 @@
       "input": "Installed Commands:\n    build    Compile the current package\n    test     Run the tests\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: none",
+      "has_view": true,
       "applied": [
-        "ratio_gate"
+        "plugin:build/cargo"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "подкоманды: build/test/check/run/clippy"
+      "state": "applied",
+      "hint": "подкоманды: build/test/check/run/clippy",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: none"
     }
   ]
 }

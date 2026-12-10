@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Prettier(Plugin):
     name = "lint/prettier"
+    answers = "verdict_failures"
+    caption = "prettier formatting check"
     argv_prefix = ("prettier",)
     always_view = True
     hint = "формат: prettier --write ."

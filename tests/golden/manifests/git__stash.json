@@ -10,14 +10,16 @@
       "input": "stash@{0}: WIP on main: abc123 fix order\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "stash@{0}: WIP on main: abc123 fix order\n",
+      "has_view": true,
       "applied": [
         "plugin:git/stash",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "применить: git stash pop; список: git stash list"
+      "state": "applied",
+      "hint": "применить: git stash pop; список: git stash list",
+      "answers": "change_set",
+      "expect_answer": null
     }
   ]
 }

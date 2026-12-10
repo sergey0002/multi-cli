@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class NpmLs(Plugin):
     name = "pkg/npm-ls"
+    answers = "inventory"
+    caption = "npm ls tree digest"
     argv_prefix = ("npm", "ls")
     always_view = True
     hint = "один пакет: npm ls <name>; глубина: npm ls --depth=0"

@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class JestNpx(Plugin):
     name = "test/jest-npx"
+    answers = "verdict_failures"
+    caption = "npx jest digest"
     argv_prefix = ("npx", "jest")
     always_view = True
     hint = "паттерн: jest -t <name>; watch: jest --watch"

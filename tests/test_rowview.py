@@ -441,7 +441,8 @@ def test_cli_compact_by_default(capsys):
     assert exec_mod.main(["--cmd", "id=a :: echo hi"]) == 0
     rows, meta = _parse_stdout(capsys)
     assert rows[0]["stdout"] == {"text": "hi\n"}
-    assert set(rows[0]) == {"id", "cmd", "status", "stdout"}
+    assert set(rows[0]) == {"id", "cmd", "status", "stdout", "processing"}
+    assert rows[0]["processing"] == {"state": "passthrough_inline"}
     assert set(meta) == {"total", "hint"}
 
 

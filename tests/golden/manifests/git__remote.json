@@ -10,14 +10,16 @@
       "input": "origin  https://example.com/project.git (fetch)\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "origin  https://example.com/project.git (fetch)\n",
+      "has_view": true,
       "applied": [
         "plugin:git/remote",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "добавить: git remote add <name> <url>"
+      "state": "applied",
+      "hint": "добавить: git remote add <name> <url>",
+      "answers": "ref_list",
+      "expect_answer": null
     }
   ]
 }

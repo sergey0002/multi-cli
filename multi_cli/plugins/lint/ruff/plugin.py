@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Ruff(Plugin):
     name = "lint/ruff"
+    answers = "verdict_failures"
+    caption = "ruff findings grouped by file"
     argv_prefix = ("ruff",)
     always_view = True
     hint = "автофикс: ruff check --fix; только ошибки: ruff check --select E9,F"

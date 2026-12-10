@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class ReadCat(Plugin):
     name = "read/cat"
+    caption = "file content window"
     argv_prefix = ("cat",)
     preview_min_lines = 100
     preview_head = 100

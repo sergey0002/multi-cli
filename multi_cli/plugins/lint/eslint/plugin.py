@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Eslint(Plugin):
     name = "lint/eslint"
+    answers = "verdict_failures"
+    caption = "eslint findings grouped by file"
     argv_prefix = ("eslint",)
     always_view = True
     hint = "фикс: eslint --fix; правило: eslint --rule"

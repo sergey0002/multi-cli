@@ -12,9 +12,14 @@
       "exit": 0,
       "view": "server started\nrequest /health 200\n",
       "has_view": true,
-      "applied": [],
+      "applied": [
+        "plugin:docker/logs",
+        "answer_kept_digest"
+      ],
       "state": "applied",
-      "hint": "следить: -f; строки: --since 10m"
+      "hint": "следить: -f; строки: --since 10m",
+      "answers": "inventory",
+      "expect_answer": null
     }
   ]
 }

@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class GoTest(Plugin):
     name = "test/go-test"
+    answers = "verdict_failures"
+    caption = "go test failures and summary"
     argv_prefix = ("go", "test")
     always_view = True
     hint = "пакет: go test ./pkg/...; verbose: go test -v"

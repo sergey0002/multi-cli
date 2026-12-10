@@ -12,10 +12,13 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:read/nl",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "окно: --read FILE +off lim"
+      "hint": "окно: --read FILE +off lim",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

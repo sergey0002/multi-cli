@@ -12,10 +12,13 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:search/tree",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "по содержимому: multi-search PATTERN --root DIR"
+      "hint": "по содержимому: multi-search PATTERN --root DIR",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

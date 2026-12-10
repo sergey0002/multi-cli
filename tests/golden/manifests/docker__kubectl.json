@@ -11,9 +11,14 @@
       "exit": 0,
       "view": "NAME READY STATUS\napi-abc 1/1 Running\n",
       "has_view": true,
-      "applied": [],
+      "applied": [
+        "plugin:docker/kubectl",
+        "answer_kept_digest"
+      ],
       "state": "applied",
-      "hint": "события: kubectl get events; описания: kubectl describe <res>"
+      "hint": "события: kubectl get events; описания: kubectl describe <res>",
+      "answers": "inventory",
+      "expect_answer": null
     }
   ]
 }

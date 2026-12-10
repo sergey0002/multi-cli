@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Jest(Plugin):
     name = "test/jest"
+    answers = "verdict_failures"
+    caption = "jest failures and summary"
     argv_prefix = ("jest",)
     always_view = True
     hint = "паттерн: jest -t <name>; watch: jest --watch"

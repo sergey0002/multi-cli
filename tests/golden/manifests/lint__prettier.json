@@ -12,10 +12,13 @@
       "view": "[warn] src/order.js\n",
       "has_view": true,
       "applied": [
-        "plugin:lint/prettier"
+        "plugin:lint/prettier",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "формат: prettier --write ."
+      "hint": "формат: prettier --write .",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

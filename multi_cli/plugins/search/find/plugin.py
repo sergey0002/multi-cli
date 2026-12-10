@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class SearchFind(Plugin):
     name = "search/find"
+    caption = "find results preview"
     argv_prefix = ("find",)
     preview_min_lines = 150
     preview_head = 120

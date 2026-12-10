@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class CargoBuild(Plugin):
     name = "build/cargo-build"
+    answers = "verdict_failures"
+    caption = "cargo build errors"
     argv_prefix = ("cargo", "build")
     always_view = True
     hint = "release: cargo build --release; зависимости: cargo tree"

@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class GhPr(Plugin):
     name = "gh/pr"
+    answers = "inventory"
+    caption = "gh pr list digest"
     argv_prefix = ("gh", "pr")
     always_view = True
     hint = "создать: gh pr create; проверки: gh pr checks"

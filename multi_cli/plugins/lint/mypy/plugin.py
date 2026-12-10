@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Mypy(Plugin):
     name = "lint/mypy"
+    answers = "verdict_failures"
+    caption = "mypy findings grouped by file"
     argv_prefix = ("mypy",)
     always_view = True
     hint = "strict: mypy --strict; автофикс типов: mypy --follow-imports"

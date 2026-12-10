@@ -12,9 +12,14 @@
       "exit": 0,
       "view": "CONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\n",
       "has_view": true,
-      "applied": [],
+      "applied": [
+        "plugin:docker/ps",
+        "answer_kept_digest"
+      ],
       "state": "applied",
-      "hint": "все: docker ps -a; логи: docker logs <id>"
+      "hint": "все: docker ps -a; логи: docker logs <id>",
+      "answers": "inventory",
+      "expect_answer": null
     }
   ]
 }

@@ -14,10 +14,13 @@
       "has_view": true,
       "applied": [
         "plugin:test/cargo-test",
-        "errors_section_skipped"
+        "errors_section_skipped",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "один тест: cargo test <name>; nocapture: cargo test -- --nocapture"
+      "hint": "один тест: cargo test <name>; nocapture: cargo test -- --nocapture",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

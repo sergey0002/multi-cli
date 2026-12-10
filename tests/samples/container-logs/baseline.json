@@ -3,7 +3,7 @@
   "plugin": "docker/logs",
   "exit": 0,
   "max_view_bytes": 1500,
-  "expect_view": true,
+  "expect_view": false,
   "must_contain": [
     "server started",
     "request /health 200"

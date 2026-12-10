@@ -107,9 +107,10 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `row` | `{compact: True, drop: [...], keep: []}` | проекция row/_meta на выходе (`multi_cli/rowview.py`): служебные поля скрываются; `compact: False` — полный row |
 | `raw` | `{plugins: False}` | `--raw` всегда обходит rewrite и дедуп; `raw.plugins=true` возвращает пост-обработку (view, critical/success-строки, errors-sidecar) |
 | `info_messages` | False | всегда показывать информационные сообщения (хинты обёртки при успехе + success-диагностика в sidecar) |
+| `passthrough` | `{enabled: true, max_bytes: 1500, single_position_only: true, keep_spill: true, ansi: true, safe_list: true}` | 4.20: одиночная короткая команда без digest публикуется inline (`stdout.text`), spill сохраняется; `max_bytes` — порог, `ansi`/`safe_list` — очистка текста, `keep_spill=false` отключает pass-through (иначе `--expand` потерял бы данные) |
 
 Поставляемый `multi-cli.json` содержит подмножество (8 ключей), остальные берутся
-из дефолтов. Всего `DEFAULT_CONFIG` — 30 ключей; полнота документации
+из дефолтов. Всего `DEFAULT_CONFIG` — 31 ключ; полнота документации
 проверяется скриптом `python scripts/verify_docs.py`.
 
 ### 2.2.1 `row` — проекция вывода «signal-only» (`rowview.py`)

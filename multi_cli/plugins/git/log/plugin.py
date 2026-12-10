@@ -4,6 +4,8 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitLog(GitPlugin):
     name = "git/log"
+    answers = "history"
+    caption = "git log commits without emails"
     argv_prefix = ("git", "log")
     defaults = {"args": ["-n", "10"], "skip_if_present": ["-n", "--max-count"]}
     env = {"GIT_PAGER": "cat"}
