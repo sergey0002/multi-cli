@@ -1,8 +1,0 @@
-{
-  "error": {
-    "code": "consent_required",
-    "message": "This approval was already used.",
-    "kind": "link_vault",
-    "reason": "used"
-  }
-}

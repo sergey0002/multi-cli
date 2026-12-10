@@ -1,3 +1,0 @@
-NAME    READY   STATUS    RESTARTS   AGE
-nginx   1/1     Running   0          5m
-redis   1/1     Running   1          2h

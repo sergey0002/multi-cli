@@ -1,8 +1,0 @@
-{
-  "name": "trimhook",
-  "owner": { "name": "Allan Nava", "url": "https://github.com/Allan-Nava" },
-  "metadata": { "description": "Tool output trimmed at the source, for Claude Code and Codex CLI.", "version": "0.2.0" },
-  "plugins": [
-    { "name": "trimhook", "source": "./", "description": "Tool output trimmed at the source: a PostToolUse hook that keeps the head and tail of a long shell result, spills the whole of it to a file the model can read, and reports what it saved." }
-  ]
-}

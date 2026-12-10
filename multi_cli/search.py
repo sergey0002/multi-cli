@@ -142,6 +142,8 @@ EXCLUDE_GLOBS = [
     "!**/.venv/**",
     "!**/.venv-rivals/**",
     "!**/.rivals-src/**",
+    # локальные клоны конкурентов для research (SOURCES.md), не код проекта
+    "!**/references/rivals/**",
 ]
 # spill-каталог инструмента не ищем сам у себя (кроме --results)
 EXCLUDE_OWN = ["!cli-results/**"]
@@ -149,6 +151,9 @@ EXCLUDE_OWN_DIRS = ["cli-results"]
 # Directory equivalents of the unconditional rg exclusions above.
 FALLBACK_EXCLUDE_DIRS = ["vendor", "node_modules", "bower_components", "dist",
                          "build", ".git", ".venv", ".venv-rivals", ".rivals-src"]
+# Path-level exclusions: grep's --exclude-dir works on basenames only, so a
+# nested path is filtered after traversal (rg gets the exact glob above).
+FALLBACK_EXCLUDE_PATHS = (os.path.join("references", "rivals"),)
 
 
 def _outside_spill(path: str) -> bool:
@@ -214,7 +219,11 @@ def _fallback_system_visible(path: str) -> bool:
     directory, whereas rg's **/name/** globs also match its returned path.
     Keep lexical components (including '..') to mirror rg glob matching.
     """
-    return not any(part in FALLBACK_EXCLUDE_DIRS for part in path.split(os.sep)[:-1])
+    parts = path.split(os.sep)[:-1]
+    if any(part in FALLBACK_EXCLUDE_DIRS for part in parts):
+        return False
+    joined = os.sep + os.sep.join(parts) + os.sep
+    return not any(os.sep + p + os.sep in joined for p in FALLBACK_EXCLUDE_PATHS)
 
 
 def _fallback_user_dir_visible(path: str, root: str, excludes: tuple) -> bool:

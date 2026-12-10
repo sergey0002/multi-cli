@@ -58,7 +58,7 @@ fallback), строит дерево «каталог → файлы» со сч
   include/exclude, `-C/-A/-B`, `--no-ignore-vcs`.
 - `EXCLUDE_GLOBS` (`search.py:134`) всегда исключают `vendor`, `node_modules`,
   `bower_components`, `dist`, `build`, `.git`, `.venv`, `.venv-rivals`,
-  `.rivals-src`. Собственный spill `cli-results/**` исключается, кроме `--results`.
+  `.rivals-src`, `references/rivals`. Собственный spill `cli-results/**` исключается, кроме `--results`.
 - Парсинг JSON-событий (`match`/`context`); `ctx_before/ctx_after` прикрепляются к
   совпадению (`_attach_context`).
 - Strict-режим (`strict_events=True`, используется CLI): обязателен единственный

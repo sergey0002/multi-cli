@@ -1,15 +1,13 @@
 # 02b. Исходники конкурентов: карта клонов для разбора кода
 
-**Дата установки:** 2026-12-09 · **Корень:** `references/rivals/` — **включены в ветку** (коммитятся).
-Каждый проект — в своей папке; вложенный `.git` удалён (иначе git добавил бы gitlink вместо файлов).
-Commit исходного репозитория на момент установки — в таблице ниже.
+**Дата установки:** 2026-12-09 · **Корень:** `references/rivals/` (в `.gitignore` — в ветку не попадает).
+Каждый проект — в своей папке, клон shallow (`--depth 1`), commit зафиксирован.
 
 ```bash
-# обновить один клон (пересоздать: история не хранится)
-rm -rf references/rivals/<name>
+# обновить один клон
+git -C references/rivals/<name> pull --depth 1
+# пересоздать
 git clone --depth 1 <url> references/rivals/<name>
-rm -rf references/rivals/<name>/.git
-git add references/rivals/<name>
 ```
 
 ## Установленные клоны (12)
@@ -29,7 +27,7 @@ git add references/rivals/<name>
 | `tokenslim-py` | `kamalmosadegh/tokenslim` | `58af797` | 2026-12-01 | Python | 140 | 2.0M | `core/`, `gateway/`, `mcp/`, `langgraph/` (fact-recall тесты, кэш повторов) |
 | `tamp` | `sliday/tamp` | `d49920a` | 2026-12-01 | Node | 449 | 11M | `compress.js`, `detect.js`, `providers.js`, `session-graph.js`, `lib/`, `sidecar/`, `plugin/` |
 
-Итого в ветке: 15 696 файлов, 261 МБ. Медиа (gif/png/mp4/wasm) — 41 МБ, файлов крупнее 20 МБ нет.
+Итого: 16 159 файлов, 350 МБ (включая `.git` клонов — 84 МБ).
 
 ## Уточнения к прежним карточкам
 

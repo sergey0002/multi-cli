@@ -1,3 +1,0 @@
-gh pr merge 150 --squash --delete-branch
-✓ Merged pull request #150 (abc1234 -> def5678)
-✓ Deleted branch feature-auth

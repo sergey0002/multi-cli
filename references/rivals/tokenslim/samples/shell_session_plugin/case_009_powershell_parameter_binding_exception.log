@@ -1,7 +1,0 @@
-PS C:\Users\user> Get-Process -Id "abc"
-Get-Process : Cannot process argument transformation on parameter 'Id'. Cannot convert value "abc" to type "System.Int32". Error: "Input string was not in a correct format."
-At line:1 char:19
-+ Get-Process -Id "abc"
-+                   ~~~~~
-    + CategoryInfo          : InvalidArgument: (System.String) [Get-Process], ParameterBindingException
-    + FullyQualifiedErrorId : NotASystemInt32,Microsoft.PowerShell.Commands.GetProcessCommand
