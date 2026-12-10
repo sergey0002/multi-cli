@@ -6,8 +6,8 @@ import pytest
 
 from multi_cli import exec as exec_mod
 from multi_cli import store
-from multi_cli.plugins import _engine, _manifest, _treegroup
-from multi_cli.plugins import process, reset_cache
+from multi_cli.plugins import _engine, _treegroup
+from multi_cli.plugins import process
 
 ACCESS = (
     '10.0.0.1 - - [09/Dec/2026:10:00:01 +0000] "GET /a HTTP/1.1" 200 12\n'
@@ -51,13 +51,13 @@ class TestResolve:
     def test_not_requested(self):
         assert _treegroup.resolve(None, {}, {}) == (None, "not_requested")
 
-    def test_manifest_levels(self):
+    def test_declared_levels(self):
         resolved, reason = _treegroup.resolve(
             {"treegroup": {"levels": LEVELS}}, {}, {})
         assert reason == "ok" and len(resolved["levels"]) == 3
         assert resolved["mode"] == "counts"
 
-    def test_attrs_override_manifest_levels(self):
+    def test_attrs_override_declared_levels(self):
         resolved, reason = _treegroup.resolve(
             {"treegroup": {"levels": ["^nope"]}}, attrs(), {})
         assert reason == "ok"
@@ -85,7 +85,7 @@ class TestResolve:
         assert _treegroup.resolve(
             None, attrs(), {"treegroup": {"max_levels": True}})[1] == "bad_config"
 
-    def test_bad_manifest(self):
+    def test_bad_declared_spec(self):
         assert _treegroup.resolve({"treegroup": []}, {}, {})[1] == "bad_manifest"
 
     def test_bad_levels_type(self):
@@ -248,9 +248,6 @@ class TestSerialize:
 # ------------------------------------------------------------ engine stage
 
 class TestEngineStage:
-    def teardown_method(self):
-        reset_cache()
-
     def test_tree_view_and_groups(self):
         row = make_row("tg-basic", ACCESS)
         row["attrs"] = attrs()
@@ -260,14 +257,6 @@ class TestEngineStage:
         assert "treegroup:level3" in result["processing"]["applied"]
         assert result["groups"]["path"].endswith("tg-basic.groups")
         assert Path(result["view"]["path"]).read_text().startswith("10.0.0.1 (3)")
-
-    def test_manifest_treegroup(self, monkeypatch):
-        manifest = {"name": "demo/tg", "match": {"argv_prefix": ["demo-tg"]},
-                    "treegroup": {"levels": LEVELS}}
-        monkeypatch.setattr(_manifest, "load_manifests", lambda: [manifest])
-        row = make_row("tg-manifest", ACCESS, cmd="demo-tg")
-        result = process(row, {})
-        assert result["view"]["format"] == "tree"
 
     def test_capped_marker(self):
         raw = "".join(f"P{i}\n" for i in range(4))
@@ -364,13 +353,11 @@ class TestEngineStage:
         assert "treegroup_disabled:error" in result["processing"]["applied"]
         assert "groups" not in result
 
-    def test_bad_manifest_treegroup(self, monkeypatch):
-        manifest = {"name": "demo/bad", "match": {"argv_prefix": ["demo-bad"]},
-                    "treegroup": ["nope"]}
-        monkeypatch.setattr(_manifest, "load_manifests", lambda: [manifest])
-        row = make_row("tg-bad-manifest", ACCESS, cmd="demo-bad")
+    def test_bad_attrs_treegroup(self):
+        row = make_row("tg-bad-attrs", ACCESS)
+        row["attrs"] = {"treegroup.01": "["}
         result = process(row, {})
-        assert "treegroup_disabled:bad_manifest" in result["processing"]["applied"]
+        assert "treegroup_disabled:bad_levels" in result["processing"]["applied"]
 
     def test_groups_absent_when_view_skipped(self, monkeypatch):
         monkeypatch.setattr(_engine, "_write_view",
