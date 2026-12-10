@@ -57,11 +57,10 @@
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "error (1)\nerror: simulated failure\n[multi-cli] stderr:\nerror: simulated failure\n",
+      "view": "error (1)\nerror: simulated failure",
       "has_view": true,
       "applied": [
         "plugin:lint/clippy",
-        "stderr_diagnostics",
         "errors_section_skipped",
         "answer_kept_digest"
       ],

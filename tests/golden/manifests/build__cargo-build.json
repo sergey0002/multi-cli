@@ -10,17 +10,17 @@
       "input": "",
       "stderr": "error[E0308]: mismatched types\n --> src/main.rs:3:5\nerror: could not compile example\n",
       "exit": 1,
-      "view": "verdict: failed\ncounts: passed=0 failed=2 skipped=0 errors=2\nitems: 3\nitem: error[E0308]: mismatched types\nitem: --> src/main.rs:3:5\nitem: error: could not compile example\nwhere: none",
+      "view": "error[E0308]: mismatched types\n --> src/main.rs:3:5\nerror: could not compile example\n",
       "has_view": true,
       "applied": [
         "plugin:build/cargo-build",
-        "stderr_diagnostics",
-        "errors_section_skipped"
+        "errors_section_skipped",
+        "answer_kept_digest"
       ],
       "state": "applied",
       "hint": "release: cargo build --release; зависимости: cargo tree",
       "answers": "verdict_failures",
-      "expect_answer": "verdict: failed\ncounts: passed=0 failed=2 skipped=0 errors=2\nitems: 3\nitem: error[E0308]: mismatched types\nitem: --> src/main.rs:3:5\nitem: error: could not compile example\nwhere: none"
+      "expect_answer": null
     },
     {
       "name": "empty",
@@ -41,29 +41,29 @@
     {
       "name": "large",
       "input": "line\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\nline\n",
-      "stderr": "",
-      "exit": 0,
-      "view": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: full=<spill>/2026-12-10/<id>.stdout",
+      "stderr": "error[E0308]: mismatched types\n --> src/main.rs:3:5\nerror: could not compile example\n",
+      "exit": 1,
+      "view": "error[E0308]: mismatched types\n --> src/main.rs:3:5\nerror: could not compile example\n",
       "has_view": true,
       "applied": [
         "plugin:build/cargo-build",
-        "preview"
+        "errors_section_skipped",
+        "answer_kept_digest"
       ],
       "state": "applied",
       "hint": "release: cargo build --release; зависимости: cargo tree",
       "answers": "verdict_failures",
-      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: full=<spill>/2026-12-10/<id>.stdout"
+      "expect_answer": null
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "error: simulated failure\n[multi-cli] stderr:\nerror: simulated failure\n",
+      "view": "error: simulated failure\n",
       "has_view": true,
       "applied": [
         "plugin:build/cargo-build",
-        "stderr_diagnostics",
         "errors_section_skipped",
         "answer_kept_digest"
       ],

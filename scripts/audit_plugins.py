@@ -153,6 +153,27 @@ def audit(entries=None) -> list[dict]:
             problems.append({"plugin": name, "rule": "6.25 expect_answer",
                              "severity": "error",
                              "message": "golden не содержит answers/expect_answer"})
+        # 6.20: ответ достаточен — провал объяснён, пустота явная (6.21).
+        # Ответ или digest: для content-плагинов digest компактнее ответа,
+        # а verdict всё равно попадает в processing.verdict.
+        for case in cases:
+            exit_ = int(case.get("exit", 0) or 0)
+            view = (case.get("view") or "").strip()
+            answer = case.get("expect_answer") or ""
+            # Короткий stderr инлайнится в compact-проекцию (`stderr.text`,
+            # row.inline_max_bytes) — причина провала видна без view.
+            src = (case.get("input") or "") + (case.get("stderr") or "")
+            inline_ok = len(src.encode("utf-8", errors="replace")) <= 200
+            if (exit_ != 0 and not view and not inline_ok
+                    and "verdict: failed" not in answer):
+                problems.append({"plugin": name, "rule": "6.20 sufficiency",
+                                 "severity": "error",
+                                 "message": f"провал без причины: {case['name']}"})
+            if (exit_ == 0 and not view
+                    and not (case.get("hint") or "").strip()):
+                problems.append({"plugin": name, "rule": "6.20 sufficiency",
+                                 "severity": "error",
+                                 "message": f"пустой вывод без hint: {case['name']}"})
 
         if not getattr(cls, "tests", None):
             problems.append({"plugin": name, "rule": "6.25 tests-attr",

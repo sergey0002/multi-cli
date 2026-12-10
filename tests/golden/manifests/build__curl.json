@@ -40,7 +40,7 @@
       "input": "{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: ok\ncounts: http_code=0 bytes=2261\nitems: none\nwhere: full=<spill>/2026-12-10/<id>.stdout",
+      "view": "verdict: ok\ncounts: http_code=0 bytes=2261\nitems: 4\nitem: {\nitem:   \"ok\": true\nitem: }\nitem: ... 369 lines omitted ...\nwhere: full=<spill>/2026-12-10/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:build/curl",
@@ -49,14 +49,14 @@
       "state": "applied",
       "hint": "request completed — do NOT read stdout; use -w '%{http_code}' for status.",
       "answers": "http_result",
-      "expect_answer": "verdict: ok\ncounts: http_code=0 bytes=2261\nitems: none\nwhere: full=<spill>/2026-12-10/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: http_code=0 bytes=2261\nitems: 4\nitem: {\nitem:   \"ok\": true\nitem: }\nitem: ... 369 lines omitted ...\nwhere: full=<spill>/2026-12-10/<id>.stdout"
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "verdict: failed\ncounts: http_code=0 bytes=25\nitems: none\nwhere: none",
+      "view": "verdict: failed\ncounts: http_code=0 bytes=25\nitems: 1\nitem: error: simulated failure\nwhere: none",
       "has_view": true,
       "applied": [
         "plugin:build/curl",
@@ -65,7 +65,7 @@
       "state": "applied",
       "hint": "HTTP-статус: curl -w '%{http_code}'; полный вывод: stdout.path",
       "answers": "http_result",
-      "expect_answer": "verdict: failed\ncounts: http_code=0 bytes=25\nitems: none\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: http_code=0 bytes=25\nitems: 1\nitem: error: simulated failure\nwhere: none"
     }
   ]
 }

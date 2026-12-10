@@ -272,6 +272,23 @@ def _shape_row(row: dict, settings: dict) -> dict:
                     item["bytes"] = int(view["bytes"])
                 out["view"] = item
 
+    # 6.20/6.37: compact-проекция не дублирует данные. Если view содержит
+    # все строки инлайн-канала, остаётся более компактная из двух форм.
+    view_item = out.get("view")
+    if isinstance(view_item, dict) and isinstance(view_item.get("text"), str):
+        vtext = view_item["text"]
+        for channel in ("stdout", "stderr"):   # read — окно, view не дублирует
+            item = out.get(channel)
+            if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+                continue
+            lines = [ln for ln in item["text"].splitlines() if ln.strip()]
+            if not lines or not all(ln in vtext for ln in lines):
+                continue
+            if len(item["text"]) <= len(vtext):
+                out.pop("view", None)
+                break
+            out.pop(channel, None)
+
     errors = out.get("errors")
     if isinstance(errors, dict):
         if settings["errors_only_when_found"] and not errors.get("count"):

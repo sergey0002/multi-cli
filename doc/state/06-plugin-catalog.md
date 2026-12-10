@@ -16,6 +16,16 @@ content delivery). Ответ строит движок (`multi_cli/plugins/_ans
 `on_empty` задан явно у всех плагинов (6.34); `handles_failure`/`streams` — по
 матрице плана 22 §4.
 
+Достаточность (6.20) проверяется скриптом `scripts/audit_sufficiency.py`
+(отчёт [audit/2026-12-10-answer-sufficiency.md](../audit/2026-12-10-answer-sufficiency.md)):
+по репрезентативному выводу каждого плагина решающие факты (verdict, счётчики,
+пути, ошибки, ключевые строки) извлекаются из `row` + `view`, без чтения
+`stdout.path` и без повтора команды. Ответ обязан объяснять провал (строки
+ошибок в `items`), а при pipeline без exit-кода — брать вердикт из строк
+`FAIL`/`FAILED`; `verdict` всегда попадает в `processing.verdict`, даже если
+компактнее оказался digest. Ссылка `where` не публикуется, когда ответ уже
+содержит весь источник (6.37).
+
 Колонки: **prefix** — `argv_prefix`; **поведение** — ключевые атрибуты класса
 (`always_view`, `preview`, `defaults`, `env`, `on_empty`, `truncate`,
 `handles_failure`) и методы `OutputDoc` внутри `transform` (`keep_lines`,

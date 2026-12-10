@@ -75,3 +75,44 @@ def test_cli_report_and_strict():
                               "--json"], capture_output=True, text=True)
     data = json.loads(payload.stdout)
     assert data and {"plugin", "rule", "severity", "message"} <= set(data[0])
+
+
+def test_audit_flags_failure_without_reason(monkeypatch):
+    """6.20: провал с длинным stderr и без view — агент не узнает причину."""
+    class _Failing(_Fake):
+        name = "fake/failing"
+        caption = "fake digest"
+        answers = "script_result"
+
+        def transform(self, doc):
+            return doc.answer("ok", {"lines": 1}, ["x"], {"full": "none"})
+
+    long_err = "error: " + "x" * 500
+    monkeypatch.setattr(
+        ap, "_golden_cases",
+        lambda name: [{"name": "failure", "exit": 1, "view": "",
+                       "input": "", "stderr": long_err, "hint": ""}]
+        if name == "fake/failing" else [])
+    problems = [p for p in ap.audit([_Failing])
+                if p["rule"] == "6.20 sufficiency"]
+    assert problems and "провал без причины" in problems[0]["message"]
+
+
+def test_audit_accepts_short_stderr_failure(monkeypatch):
+    """Короткий stderr инлайнится в проекцию — причины провала видны."""
+    class _Failing(_Fake):
+        name = "fake/failing-short"
+        caption = "fake digest"
+        answers = "script_result"
+
+        def transform(self, doc):
+            return doc.answer("ok", {"lines": 1}, ["x"], {"full": "none"})
+
+    monkeypatch.setattr(
+        ap, "_golden_cases",
+        lambda name: [{"name": "failure", "exit": 1, "view": "",
+                       "input": "", "stderr": "error: boom\n", "hint": ""}]
+        if name == "fake/failing-short" else [])
+    problems = [p for p in ap.audit([_Failing])
+                if p["rule"] == "6.20 sufficiency"]
+    assert not problems
