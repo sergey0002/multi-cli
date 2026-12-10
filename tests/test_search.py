@@ -530,3 +530,18 @@ def test_build_tree_score_uses_best_line_then_count_as_tiebreaker():
     assert list(tree['dirs']['.']['files']) == ['/r/a', '/r/b']
     assert tree['dirs']['.']['files']['/r/a']['best_score'] == 0.8
     assert [m['file'] for m in overflow] == ['/r/c']
+
+
+def test_rivals_clones_excluded_from_search(tmp_path):
+    """references/rivals — локальные клоны конкурентов, поиск их не индексирует."""
+    (tmp_path / "references" / "rivals" / "rtk").mkdir(parents=True)
+    (tmp_path / "references" / "rivals" / "rtk" / "x.py").write_text("needle\n")
+    (tmp_path / "references" / "rivals.md").write_text("needle\n")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "rivals.py").write_text("needle\n")
+    matches = search_mod._grep_run(str(tmp_path), ["needle"], ["*.py", "*.md"])
+    files = {m["file"].replace("\\", "/") for m in matches}
+    assert not any("/references/rivals/" in f for f in files)
+    assert any(f.endswith("references/rivals.md") for f in files)
+    assert any(f.endswith("src/rivals.py") for f in files)
+    assert "!**/references/rivals/**" in search_mod.EXCLUDE_GLOBS

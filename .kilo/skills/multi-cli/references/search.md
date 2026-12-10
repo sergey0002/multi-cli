@@ -54,7 +54,7 @@ Grep-совместимость: `-e PATTERN`, `-i`, `-w`, `-F`, `-x`, `-n`/`-H`
 
 - `rg -n --json --no-heading -S` + `-i/-w/-F/-x/-v`, `-g` для include/exclude, `-C/-A/-B`. JSON-события разбираются в strict-режиме: требуется единственный финальный `summary`, согласованный по `matched_lines`; повреждённые события, невалидный UTF-8/JSON → структурированная ошибка rc 2 (частичный результат не публикуется).
 - Fallback: `grep -rn -I -H -Z -E|-F`, разбор через NUL; smart-case — лексическая аппроксимация.
-- Всегда исключаются `vendor`, `node_modules`, `bower_components`, `dist`, `build`, `.git`, `.venv`, `.venv-rivals`, `.rivals-src`; собственный spill `cli-results/**` исключается, кроме `--results`.
+- Всегда исключаются `vendor`, `node_modules`, `bower_components`, `dist`, `build`, `.git`, `.venv`, `.venv-rivals`, `.rivals-src`, `references/rivals`; собственный spill `cli-results/**` исключается, кроме `--results`.
 - Без `--include` скрытые элементы ниже явно заданного root не ищутся (сам скрытый root доступен).
 - Выбор: `rg`, если есть в `PATH`; иначе `grep` с предупреждением в stderr; если нет ни одного — ошибка `neither_engine` (rc 2).
 - Для некорректного UTF-8 в именах search может вернуть ошибку; невалидный текст может быть преобразован или пропущен backend.
