@@ -1,7 +1,7 @@
 """hooks.py — хуки для агентов (C7, doc/plan/06-integration-metrics.md).
 
 Опционально: MULTI_CLI_HOOKS=1 → включено; иначе НОЛЬ изменений (exit 0,
-без вывода). Безопасность: allowlist = «есть манифест плагина», запрет
+без вывода). Безопасность: allowlist = «есть Python-плагин», запрет
 рекурсии (свой же multi-exec), post не выполняет команды, всегда exit 0.
 """
 import json
@@ -16,12 +16,17 @@ def enabled() -> bool:
 
 
 def allowed(cmd: str) -> bool:
-    """Allowlist = команды с манифестом плагина (детерминированный матч)."""
-    from .plugins import load_manifests, match_manifest
+    """Allowlist = команды с Python-плагином (детерминированный матч)."""
+    from .plugins import _dispatch, _pyplugin
     if "multi-exec" in cmd or "multi-search" in cmd:
         return False  # рекурсия
-    m, _ = match_manifest(cmd, load_manifests())
-    return m is not None
+    try:
+        _pyplugin._ensure_loaded()
+        cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
+            _dispatch.tokenize(cmd))))
+    except Exception:  # хук не должен ломать агента
+        return False
+    return cls is not None
 
 
 def _extract_cmd(data: dict) -> str:

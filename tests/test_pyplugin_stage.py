@@ -128,6 +128,6 @@ def test_engine_stage_skipped_by_guard(tmp_path):
     row = {"id": "int2", "cmd": "mytool run", "status": "ok", "exit": 0,
            "stdout": {"path": str(spill)}, "attrs": {}}
     _pyplugin.register(Upper)
-    result = process(row, {"plugins": {"generic": {"max_input_bytes": 5}}})
+    result = process(row, {"plugins": {"test/upper": {"max_input_bytes": 5}}})
     assert "skipped_plugin_input" in result["processing"]["applied"]
     assert "plugin:test/upper" not in result["processing"]["applied"]
