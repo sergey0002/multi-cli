@@ -2,16 +2,16 @@
   "tasks": 15,
   "runs": 3,
   "trials": 45,
-  "passed": 44,
+  "passed": 45,
   "raw_passed": 45,
   "tool_calls": 90,
   "reruns": 0,
   "tokens_raw": 101015,
-  "tokens_with": 9773,
+  "tokens_with": 9662,
   "raw_success_rate": 1.0,
-  "success_rate": 0.9778,
+  "success_rate": 1.0,
   "raw_cost_per_success": 2244.8,
-  "cost_per_success": 222.1,
+  "cost_per_success": 214.7,
   "large_tokens_threshold": 1000,
   "results": [
     {
@@ -222,7 +222,7 @@
         "large_savings": true
       },
       "tokens_raw": 24,
-      "tokens_with": 24
+      "tokens_with": 20
     },
     {
       "id": "test-fail",
@@ -243,7 +243,7 @@
         "large_savings": true
       },
       "tokens_raw": 141,
-      "tokens_with": 121
+      "tokens_with": 88
     },
     {
       "id": "build-error",
@@ -269,7 +269,7 @@
     {
       "id": "test-fail-large",
       "run": 1,
-      "ok": false,
+      "ok": true,
       "raw_ok": true,
       "missing_raw": [],
       "missing_view": [],
@@ -278,21 +278,14 @@
         "raw_integrity": true,
         "view_integrity": true,
         "exit_parity": true,
-        "stdout_parity": false,
+        "stdout_parity": true,
         "stderr_parity": true,
         "stderr_visible": true,
         "truncation_marker": true,
         "large_savings": true
       },
       "tokens_raw": 337,
-      "tokens_with": 317,
-      "parity_details": {
-        "stdout": {
-          "raw_bytes": 1350,
-          "processed_bytes": 1350,
-          "first_difference": 1347
-        }
-      }
+      "tokens_with": 317
     },
     {
       "id": "shell-error",
@@ -544,7 +537,7 @@
         "large_savings": true
       },
       "tokens_raw": 24,
-      "tokens_with": 24
+      "tokens_with": 20
     },
     {
       "id": "test-fail",
@@ -565,7 +558,7 @@
         "large_savings": true
       },
       "tokens_raw": 141,
-      "tokens_with": 121
+      "tokens_with": 88
     },
     {
       "id": "build-error",
@@ -859,7 +852,7 @@
         "large_savings": true
       },
       "tokens_raw": 24,
-      "tokens_with": 24
+      "tokens_with": 20
     },
     {
       "id": "test-fail",
@@ -880,7 +873,7 @@
         "large_savings": true
       },
       "tokens_raw": 141,
-      "tokens_with": 121
+      "tokens_with": 88
     },
     {
       "id": "build-error",
@@ -998,12 +991,12 @@
     },
     "test": {
       "trials": 9,
-      "passed": 8,
+      "passed": 9,
       "tokens_raw": 1506,
-      "tokens_with": 1386,
-      "savings": 120,
+      "tokens_with": 1275,
+      "savings": 231,
       "negative": [],
-      "savings_pct": 8.0
+      "savings_pct": 15.3
     },
     "build": {
       "trials": 3,
@@ -1048,7 +1041,7 @@
   },
   "error_cases": {
     "test-fail": {
-      "saving": 60
+      "saving": 159
     },
     "build-error": {
       "saving": 0
@@ -1061,7 +1054,5 @@
     }
   },
   "negative_compression_fixed": true,
-  "parity_flaky": [
-    "test-fail-large"
-  ]
+  "parity_flaky": []
 }

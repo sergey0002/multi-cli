@@ -40,8 +40,14 @@ def _fact_channels(row: dict, shown: bytes, stdout: bytes, stderr: bytes) -> lis
     return [item.decode('utf-8', errors='replace') for item in data]
 
 
-def _missing_facts(facts: list[str], channels: list[str]) -> list[str]:
-    return [fact for fact in facts if not any(fact in channel for channel in channels)]
+def _missing_facts(facts: list, channels: list[str]) -> list:
+    """Факт — строка или кортеж альтернативных написаний (любое достаточно)."""
+    missing = []
+    for fact in facts:
+        variants = tuple(fact) if isinstance(fact, (list, tuple)) else (fact,)
+        if not any(variant in channel for variant in variants for channel in channels):
+            missing.append(fact)
+    return missing
 
 
 def _parity_details(left: bytes, right: bytes) -> dict:
