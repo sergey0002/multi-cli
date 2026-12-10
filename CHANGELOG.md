@@ -3,7 +3,7 @@
 ## Не выпущено — аудит плагинов и план 22 (6.37)
 - Проведён строгий аудит 50 встроенных плагинов (`scripts/audit_plugins.py`, отчёт `doc/audit/2026-12-10-plugins.md`): `answers`/`expect_answer` отсутствуют у всех, `caption` — у всех, golden — 1 форма на плагин, 12 плагинов рекламируют `stdout.path` в подсказках, pass-through 4.20 не реализован.
 - Конституция: добавлено **6.37** «Ссылка на вывод — только по необходимости»: compact-проекция и подсказки не рекламируют `stdout.path`/`view.path`, если ответ самодостаточен; внутренний row хранит канал целиком (4.5).
-- План исправлений — `doc/plan/22-plugin-hardening.md` (P0–P5: pass-through 4.20, условный `_meta.hint`, `caption`, контракт ответа 6.17–6.26, матрица golden, `on_empty`/`handles_failure`/`streams`).
+- План исправлений — `doc/plan/22-plugin-hardening.md` v2 (аудит плана, spec 50 плагинов, P0–P5: pass-through 4.20, условный `_meta.hint`, `caption`, контракт ответа 6.17–6.26, матрица golden, safety S1–S12/effectiveness E1–E8, `on_empty`/`handles_failure`/`streams`).
 
 ## Не выпущено — план 21: ассортимент v0 и Kilo-checkpoint (E1–E4, F1–F4)
 - Реестр кандидатов `research/plugin-assortment.json`: 50 встроенных классов + 10 Tier A + 16 Tier B (семья, `argv_prefix`, attrs, caption, evidence).
