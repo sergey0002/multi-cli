@@ -875,8 +875,11 @@ def pre_rewrite(cmd: str, cfg: dict) -> dict:
     plugin = cls.name if cls is not None else "generic"
     # defaults — атрибут класса; синтетический словарь для чистой логики _pre.
     manifest = None
-    if cls is not None and getattr(cls, "defaults", None):
-        manifest = {"name": cls.name, "defaults": cls.defaults}
+    defaults = getattr(cls, "defaults", None) if cls is not None else None
+    env = getattr(cls, "env", None) if cls is not None else None
+    if defaults or env:
+        manifest = {"name": cls.name, "defaults": defaults or {},
+                    "env": env or {}}
     dated_cmd = cmd
     date_applied = []
     dates = cfg.get("_date_epochs") or {}

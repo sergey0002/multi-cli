@@ -5,10 +5,7 @@ from pathlib import Path
 import pytest
 
 from multi_cli import store
-from multi_cli.plugins import (
-    find_manifest, load_manifests, match_manifest, pre_rewrite,
-    process, reset_cache,
-)
+from multi_cli.plugins import _pyplugin, pre_rewrite, process
 
 SAMPLES = Path(__file__).parent / "samples"
 
@@ -34,26 +31,21 @@ def _view(row: dict) -> str:
     return Path(row["view"]["path"]).read_text(encoding="utf-8")
 
 
-class TestGitManifests:
-    def test_all_git_manifests_loaded(self):
-        names = {m["name"] for m in load_manifests()}
+class TestGitPlugins:
+    def test_all_git_plugins_loaded(self):
+        _pyplugin._ensure_loaded()
+        names = {getattr(cls, "name", "") for cls in _pyplugin.PLUGINS.values()}
         for n in ("git/status", "git/diff", "git/log", "git/show",
                   "git/add", "git/commit", "git/push", "git/stash",
-                  "git/branch", "git/remote", "git/blame", "git/_parent"):
+                  "git/branch", "git/remote", "git/blame"):
             assert n in names, n
 
-    def test_parent_never_matches(self):
-        m, _ = match_manifest("git status", load_manifests())
-        assert m["name"] == "git/_parent" or m["name"] != "git/_parent"
-        # родитель скрыт от диспетчера по префиксу __never_match__
-        m, _ = match_manifest("__never_match__ x", load_manifests())
-        assert m["name"] == "git/_parent"
-
-    def test_extends_inherits_line_ops(self):
-        m = find_manifest("git/status")
-        assert m["line_ops"]["truncate_line_at"] == 0    # paths must remain whole
-        assert m["line_ops"]["strip_lines_matching"] == ["^$"]
-        assert "group_by" in m["line_ops"]
+    def test_status_plugin_attributes(self):
+        _pyplugin._ensure_loaded()
+        cls = _pyplugin.match(("git", "status"))
+        assert cls is not None and cls.name == "git/status"
+        assert cls.always_view is True and cls.preview is False
+        assert cls.truncate == 0            # paths must remain whole
 
     def test_status_dispatch_and_grouping(self):
         row = _run("git status",
