@@ -79,6 +79,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 |------|----------|-----------|
 | `tail_lines_error` | 5 | строк stderr в `tail` при ошибке |
 | `tail_lines_ok` | 0 | строк stdout в `tail` при успехе (0 — не показывать) |
+| `tail_lines_threshold` | 3 | хвост при успехе — только если строк больше порога |
 | `keep_days` | 1 | сколько дней хранить spill |
 | `truncate_line` | 300 | обрезка строки в tail |
 | `timeout` | 60 | таймаут на команду, сек |
@@ -102,11 +103,14 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `dedup` | `{"enabled": True, "range_refs": True, "ttl_hours": 0.5}` | дедуп |
 | `metrics` | `{"enabled": True, "keep_days": 30}` | запись метрик в `<root>/_metrics/` и их удержание (не зависит от `keep_days` spill) |
 | `max_output_tokens` | 0 | 0 — выключено; иначе cap = tokens*4 байт |
-| `treegroup` | `{max_levels:4,max_nodes:20,max_lines:3,max_pattern_len:512}` | параметры механизма `treegroup` (`multi_cli/plugins/_treegroup.py`); уровни задаются манифестом (`treegroup.levels`) или `--attr treegroup.N` |
+| `treegroup` | `{max_levels:4,max_nodes:20,max_lines:3,max_pattern_len:512}` | параметры механизма `treegroup` (`multi_cli/plugins/_treegroup.py`); уровни задаются атрибутом класса плагина (`treegroup`) или `--attr treegroup.N` |
 | `row` | `{compact: True, drop: [...], keep: []}` | проекция row/_meta на выходе (`multi_cli/rowview.py`): служебные поля скрываются; `compact: False` — полный row |
+| `raw` | `{plugins: False}` | `--raw` всегда обходит rewrite и дедуп; `raw.plugins=true` возвращает пост-обработку (view, critical/success-строки, errors-sidecar) |
+| `info_messages` | False | всегда показывать информационные сообщения (хинты обёртки при успехе + success-диагностика в sidecar) |
 
 Поставляемый `multi-cli.json` содержит подмножество (8 ключей), остальные берутся
-из дефолтов. Всего `DEFAULT_CONFIG` — 27 ключей.
+из дефолтов. Всего `DEFAULT_CONFIG` — 30 ключей; полнота документации
+проверяется скриптом `python scripts/verify_docs.py`.
 
 ### 2.2.1 `row` — проекция вывода «signal-only» (`rowview.py`)
 

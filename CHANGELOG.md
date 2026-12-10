@@ -1,5 +1,15 @@
 # Changelog
 
+## Не выпущено — план 21: плагины только на Python (C3/D2/D3)
+- Демонтаж YAML-DSL (C3): удалены `_lineops.py`, `_state.py`, `_manifest.py`, `builtin_snapshot.py`, `scripts/generate_builtin_snapshot.py`, `scripts/verify_manifests.py` и все `*/manifests/*.yml`. Плагины — только Python-классы `multi_cli/plugins/<domain>/<name>/plugin.py` (конституция 6.1, ред. 2.5); общая логика — наследование (`git/_base.py`), синонимы — отдельные классы.
+- Подсказки переехали из YAML: `multi_cli/hints.yml` → `multi_cli/hints.json`; `PyYAML` больше не требуется (`dependencies = []`). Override — `MULTI_CLI_HINTS` → `./hints.json` → встроенный.
+- `on_empty` — политика 6.34: `{policy: ok|warn|error|original|message, message}` (строка-сообщение осталась легаси-формой). `error` даёт `verdict: failed` и `state=empty_error`, exit не меняется. `git/add` переведён на `{policy: message}`.
+- `original` — атрибут класса плагина (6.28): `never|always|on_error|only` или `{policy, min_raw_tokens}` (порог по умолчанию 200 токенов); оригинал публикуется отдельным полем `row["original"]` вне `view`.
+- `children` (§2.10.1): первый подходящий ребёнок по `when`, `default` при отсутствии совпадений, глубина ≤ 8, цикл — ошибка; недоступный ребёнок не блокирует следующих.
+- `hooks.allowed()` переведён с манифестов на `_pyplugin.match`; ошибка матчинга — fail-open.
+- Документация (D3): переписаны `doc/state/05-plugin-engine.md`, `06-plugin-catalog.md`, `11-data-formats.md`, `02-cli-config.md` (добавлены ключи `tail_lines_threshold`, `raw`, `info_messages` — всего 30), README. Новый скрипт `scripts/verify_docs.py` сверяет ключи `DEFAULT_CONFIG` с документацией, отсутствие YAML в пакете и ссылки на удалённые модули; тест `tests/test_verify_docs.py`.
+- Покрытие `multi_cli` — 100% (`--cov-fail-under=100`), golden byte-for-byte (52 кейса) без изменений.
+
 ## Не выпущено — подсказки при успешном прогоне
 - Исправлено: подсказки больше не теряются на успешных строках. Дефолты проекции `row.row_hint_only_on_failure` → `false` и `row.success_hint` → `true` (`multi_cli/rowview.py`, `multi_cli/config.py`); раньше при `status=ok` из вывода вырезались и `row.hint` плагина, и `_meta.hint` обёртки, поэтому агент видел только пути к spill-файлам. Флаги сохранены и работают в обе стороны (`row_hint_only_on_failure: true` снова прячет `row.hint` на успехе; `success_hint: false` прячет `_meta.hint`).
 - Подсказка плагина публикуется на всех путях обработки, а не только в конце конвейера: `_engine.process()` обёрнут в `_attach_manifest_hint()` (идемпотентно, флаг `_mc_hint_attached`; служебные `_mc_processed`/`_mc_hint_attached` добавлены в `row.drop`).

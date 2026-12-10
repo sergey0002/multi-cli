@@ -23,6 +23,47 @@ FAMILY_PREFIXES = (
 )
 
 
+def original_gate_report():
+    """E4: гейт ``original.min_raw_tokens`` (6.28) — замер на синтетике.
+
+    Малый провальный вывод не получает ``original`` (0 лишних токенов), крупный
+    получает ссылку на spill; digest остаётся маленьким в обоих случаях.
+    """
+    from multi_cli import store
+    from multi_cli.plugins import _metrics, _pyplugin, process
+
+    class _Probe(_pyplugin.Plugin):
+        name = "bench/original-probe"
+        argv_prefix = ("bench-original-probe",)
+        original = {"policy": "on_error", "min_raw_tokens": 200}
+
+        def transform(self, doc):
+            return doc.head_tail(2, 2)
+
+    _pyplugin.register(_Probe)
+    cases = {}
+    for label, body in (("small", "boom\n"), ("large", "x" * 4000 + "\nboom\n")):
+        ident = "e4-original-" + label
+        row = {"id": ident, "cmd": "bench-original-probe", "status": "error",
+               "exit": 1, "ms": 1, "stdout": store.spill(ident, "stdout", body),
+               "stderr": store.spill(ident, "stderr", ""), "timeout": False,
+               "processing": {"plugin": "generic", "applied": [],
+                              "defaults_used": False, "ratio": 1.0,
+                              "state": "applied"}}
+        out = process(row, {})
+        meta = out.get("original")
+        cases[label] = {
+            "raw_tokens": _metrics.tokens_est(len(body)),
+            "published": meta is not None,
+            "meta_chars": len(json.dumps(meta, ensure_ascii=False)) if meta else 0,
+        }
+    cases["gate_ok"] = (cases["small"]["raw_tokens"] < 200
+                       and not cases["small"]["published"]
+                       and cases["large"]["raw_tokens"] >= 200
+                       and cases["large"]["published"])
+    return cases
+
+
 def family_of(ident):
     for prefix, family in FAMILY_PREFIXES:
         if ident.startswith(prefix):
@@ -73,6 +114,11 @@ with tempfile.TemporaryDirectory(prefix='multi-bench-ab-') as directory:
     (repo/'test_module.py').write_text('from module import add\n\ndef test_add():\n    assert add(2, 3) == 5\n')
     (repo/'failing_test.py').write_text('def test_failure():\n    assert 1 == 2, "failure-fact"\n')
     (repo/'bad.py').write_text('def broken(:\n    pass\n')
+    # E4: крупный отрицательный кейс — большой traceback при провале.
+    (repo/'failing_big.py').write_text(
+        'def test_failure_big():\n'
+        '    data = "x" * 4000\n'
+        '    assert data == "y", "failure-big-fact"\n')
     (repo/'notes.txt').write_text('start\nneedle: target-fact\nend\n')
     big = root/'large.log'
     big.write_text('start-fact\n' + ''.join(f'noise line {i:05} ' + 'x'*70 + '\n' for i in range(1500)) + 'end-fact\n')
@@ -98,6 +144,10 @@ with tempfile.TemporaryDirectory(prefix='multi-bench-ab-') as directory:
          'must_preserve':['failure-fact'], 'expected_exit':1},
         {'id':'build-error','cmd':f'{python} -c "compile(open(\'bad.py\').read(), \'bad.py\', \'exec\')"',
          'must_preserve':['SyntaxError','bad.py'], 'expected_exit':1},
+        {'id':'test-fail-large','cmd':f'{python} -m pytest -q -p no:cacheprovider failing_big.py',
+         'must_preserve':['failure-big-fact'], 'expected_exit':1},
+        {'id':'shell-error','cmd':'bash -c "mc_no_such_command__e4__"',
+         'must_preserve':[], 'expected_exit':127},
         {'id':'edit-and-test','cmd':f'{python} -c "from pathlib import Path; Path(\'module.py\').write_text(\'def add(a, b):\\n    return a + b\\n\')" && {python} -m pytest -q -p no:cacheprovider test_module.py',
          'must_preserve':['1 passed']},
     ]
@@ -128,10 +178,22 @@ with tempfile.TemporaryDirectory(prefix='multi-bench-ab-') as directory:
         report = bench_ab.run_ab(tasks, args.runs)
 
 report['families'] = family_report(report['results'])
+report['original_gate'] = original_gate_report()
+ERROR_CASES = ('test-fail', 'build-error', 'test-fail-large', 'shell-error')
 report['error_cases'] = {
     ident: {'saving': sum(r['tokens_raw'] - r['tokens_with']
                          for r in report['results'] if r['id'] == ident)}
-    for ident in ('test-fail', 'build-error')}
+    for ident in ERROR_CASES}
+report['negative_compression_fixed'] = all(
+    case['saving'] >= 0 for case in report['error_cases'].values())
+# Пары независимых прогонов: отличия только в байтах stdout/stderr при
+# совпадающих фактах и exit — это недетерминизм самого инструмента (например,
+# время в сводке pytest), а не потеря данных.
+PARITY_ONLY = ('stdout_parity', 'stderr_parity')
+report['parity_flaky'] = sorted({
+    r['id'] for r in report['results'] if not r['ok'] and r['raw_ok']
+    and not r['missing_view']
+    and all(v for k, v in r['gates'].items() if k not in PARITY_ONLY)})
 out = ROOT/('benchmark/15-benchmark-diagnostic-pytest.json' if args.diagnose_pytest_parity
             else 'benchmark/15-benchmark-report.json')
 out.write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
@@ -140,4 +202,8 @@ for result in report['results']:
     print(result['id'], 'PASS' if result['ok'] else 'FAIL',
           'gates:', ','.join(k for k,v in result['gates'].items() if not v),
           'missing_view:',result['missing_view'])
-sys.exit(0 if report['passed']==report['trials'] else 1)
+# Код возврата остаётся строгим: parity-шум поясняется полем parity_flaky,
+# но не превращается в успех (6.33: проверяемость не ослабляется).
+sys.exit(0 if report['passed'] == report['trials']
+          and report['negative_compression_fixed']
+          and report['original_gate']['gate_ok'] else 1)

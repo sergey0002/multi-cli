@@ -881,3 +881,24 @@ rg -n 'ses_<id>' "$LOG"/*.log
 `messageID` / `message_id` (`msg_*`), `part.id` / `part_id` (`prt_*`),
 `callID` (`call_*`), `run` / `run_id`, `time_created` (epoch ms),
 `seq` (порядок в `event`).
+
+## 11. Скрипт статистики и приватность
+
+`scripts/kilo_history_stats.py` читает `kilo.db` **только на чтение** и считает
+все bash/shell-команды агента (не только вызовы multi-cli). Запуск:
+
+```bash
+python3 scripts/kilo_history_stats.py                       # читать ~/.local/share/kilo/kilo.db
+python3 scripts/kilo_history_stats.py --project myrepo --since 2026-12-01 \
+    --json benchmark/kilo-history-stats.json --md benchmark/kilo-history-stats.md
+python3 scripts/kilo_history_stats.py --schema              # стабильная JSON-schema отчёта
+```
+
+**Приватность:** секреты маскируются по умолчанию (`--redact` включён всегда):
+`Bearer …`, `token=…`, `api_key=…`, `password=…`, `--password …` заменяются на
+`<REDACTED>` ещё при чтении команд, поэтому в отчёт не попадают значения.
+`--no-redact` отключает маскирование **только для локального анализа**; такой
+отчёт нельзя публиковать. JSON-отчёт содержит `schema_version` (сейчас `1`) —
+потребители (`scripts/plugin_assortment.py --kilo …`) проверяют совместимость.
+Не публикуйте `kilo.db` и `benchmark/kilo-history-stats.*`: помимо команд там
+могут быть пути и фрагменты вывода. Перед передачей наружу — ручная проверка.

@@ -1,17 +1,17 @@
 {
-  "tasks": 13,
-  "runs": 1,
-  "trials": 13,
-  "passed": 13,
-  "raw_passed": 13,
-  "tool_calls": 26,
+  "tasks": 15,
+  "runs": 3,
+  "trials": 45,
+  "passed": 44,
+  "raw_passed": 45,
+  "tool_calls": 90,
   "reruns": 0,
-  "tokens_raw": 33318,
-  "tokens_with": 2924,
+  "tokens_raw": 101015,
+  "tokens_with": 9773,
   "raw_success_rate": 1.0,
-  "success_rate": 1.0,
-  "raw_cost_per_success": 2562.9,
-  "cost_per_success": 224.9,
+  "success_rate": 0.9778,
+  "raw_cost_per_success": 2244.8,
+  "cost_per_success": 222.1,
   "large_tokens_threshold": 1000,
   "results": [
     {
@@ -267,8 +267,687 @@
       "tokens_with": 40
     },
     {
+      "id": "test-fail-large",
+      "run": 1,
+      "ok": false,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": false,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 337,
+      "tokens_with": 317,
+      "parity_details": {
+        "stdout": {
+          "raw_bytes": 1350,
+          "processed_bytes": 1350,
+          "first_difference": 1347
+        }
+      }
+    },
+    {
+      "id": "shell-error",
+      "run": 1,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 0,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 14,
+      "tokens_with": 14
+    },
+    {
       "id": "edit-and-test",
       "run": 1,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 24,
+      "tokens_with": 24
+    },
+    {
+      "id": "git-status",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 7,
+      "tokens_with": 7
+    },
+    {
+      "id": "git-log",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 6,
+      "tokens_with": 6
+    },
+    {
+      "id": "git-diff-stat",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 12,
+      "tokens_with": 12
+    },
+    {
+      "id": "git-diff-path",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 40,
+      "tokens_with": 32
+    },
+    {
+      "id": "git-branch",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 0,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 1,
+      "tokens_with": 1
+    },
+    {
+      "id": "search",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 5,
+      "tokens_with": 5
+    },
+    {
+      "id": "read",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 2,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 11,
+      "tokens_with": 11
+    },
+    {
+      "id": "read-window",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 6,
+      "tokens_with": 6
+    },
+    {
+      "id": "large-read",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 2,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 33005,
+      "tokens_with": 2639
+    },
+    {
+      "id": "test-pass",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 24,
+      "tokens_with": 24
+    },
+    {
+      "id": "test-fail",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 141,
+      "tokens_with": 121
+    },
+    {
+      "id": "build-error",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 2,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 40,
+      "tokens_with": 40
+    },
+    {
+      "id": "test-fail-large",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 337,
+      "tokens_with": 317
+    },
+    {
+      "id": "shell-error",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 0,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 14,
+      "tokens_with": 14
+    },
+    {
+      "id": "edit-and-test",
+      "run": 2,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 24,
+      "tokens_with": 24
+    },
+    {
+      "id": "git-status",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 7,
+      "tokens_with": 7
+    },
+    {
+      "id": "git-log",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 6,
+      "tokens_with": 6
+    },
+    {
+      "id": "git-diff-stat",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 12,
+      "tokens_with": 12
+    },
+    {
+      "id": "git-diff-path",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 40,
+      "tokens_with": 32
+    },
+    {
+      "id": "git-branch",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 0,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 1,
+      "tokens_with": 1
+    },
+    {
+      "id": "search",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 5,
+      "tokens_with": 5
+    },
+    {
+      "id": "read",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 2,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 11,
+      "tokens_with": 11
+    },
+    {
+      "id": "read-window",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 6,
+      "tokens_with": 6
+    },
+    {
+      "id": "large-read",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 2,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 33005,
+      "tokens_with": 2639
+    },
+    {
+      "id": "test-pass",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 24,
+      "tokens_with": 24
+    },
+    {
+      "id": "test-fail",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 141,
+      "tokens_with": 121
+    },
+    {
+      "id": "build-error",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 2,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 40,
+      "tokens_with": 40
+    },
+    {
+      "id": "test-fail-large",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 1,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 337,
+      "tokens_with": 317
+    },
+    {
+      "id": "shell-error",
+      "run": 3,
+      "ok": true,
+      "raw_ok": true,
+      "missing_raw": [],
+      "missing_view": [],
+      "facts_checked": 0,
+      "gates": {
+        "raw_integrity": true,
+        "view_integrity": true,
+        "exit_parity": true,
+        "stdout_parity": true,
+        "stderr_parity": true,
+        "stderr_visible": true,
+        "truncation_marker": true,
+        "large_savings": true
+      },
+      "tokens_raw": 14,
+      "tokens_with": 14
+    },
+    {
+      "id": "edit-and-test",
+      "run": 3,
       "ok": true,
       "raw_ok": true,
       "missing_raw": [],
@@ -291,66 +970,98 @@
   "note": "Paired independent executions, not a sandbox; nondeterminism or side effects can invalidate parity.",
   "families": {
     "git": {
-      "trials": 5,
-      "passed": 5,
-      "tokens_raw": 62,
-      "tokens_with": 54,
-      "savings": 8,
+      "trials": 15,
+      "passed": 15,
+      "tokens_raw": 194,
+      "tokens_with": 170,
+      "savings": 24,
       "negative": [],
-      "savings_pct": 12.9
+      "savings_pct": 12.4
     },
     "search": {
-      "trials": 1,
-      "passed": 1,
-      "tokens_raw": 5,
-      "tokens_with": 5,
+      "trials": 3,
+      "passed": 3,
+      "tokens_raw": 15,
+      "tokens_with": 15,
       "savings": 0,
       "negative": [],
       "savings_pct": 0.0
     },
     "read": {
-      "trials": 3,
-      "passed": 3,
-      "tokens_raw": 33022,
-      "tokens_with": 2656,
-      "savings": 30366,
+      "trials": 9,
+      "passed": 9,
+      "tokens_raw": 99066,
+      "tokens_with": 7968,
+      "savings": 91098,
       "negative": [],
       "savings_pct": 92.0
     },
     "test": {
-      "trials": 2,
-      "passed": 2,
-      "tokens_raw": 165,
-      "tokens_with": 145,
-      "savings": 20,
+      "trials": 9,
+      "passed": 8,
+      "tokens_raw": 1506,
+      "tokens_with": 1386,
+      "savings": 120,
       "negative": [],
-      "savings_pct": 12.1
+      "savings_pct": 8.0
     },
     "build": {
-      "trials": 1,
-      "passed": 1,
-      "tokens_raw": 40,
-      "tokens_with": 40,
+      "trials": 3,
+      "passed": 3,
+      "tokens_raw": 120,
+      "tokens_with": 120,
+      "savings": 0,
+      "negative": [],
+      "savings_pct": 0.0
+    },
+    "other": {
+      "trials": 3,
+      "passed": 3,
+      "tokens_raw": 42,
+      "tokens_with": 42,
       "savings": 0,
       "negative": [],
       "savings_pct": 0.0
     },
     "edit": {
-      "trials": 1,
-      "passed": 1,
-      "tokens_raw": 24,
-      "tokens_with": 24,
+      "trials": 3,
+      "passed": 3,
+      "tokens_raw": 72,
+      "tokens_with": 72,
       "savings": 0,
       "negative": [],
       "savings_pct": 0.0
     }
   },
+  "original_gate": {
+    "small": {
+      "raw_tokens": 1,
+      "published": false,
+      "meta_chars": 0
+    },
+    "large": {
+      "raw_tokens": 1001,
+      "published": true,
+      "meta_chars": 272
+    },
+    "gate_ok": true
+  },
   "error_cases": {
     "test-fail": {
-      "saving": 20
+      "saving": 60
     },
     "build-error": {
       "saving": 0
+    },
+    "test-fail-large": {
+      "saving": 60
+    },
+    "shell-error": {
+      "saving": 0
     }
-  }
+  },
+  "negative_compression_fixed": true,
+  "parity_flaky": [
+    "test-fail-large"
+  ]
 }

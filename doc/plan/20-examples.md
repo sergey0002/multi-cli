@@ -347,3 +347,36 @@ original only — ~600 токенов. Выбор формы — политик�
 - [ ] Golden `tests` на каждую форму вывода; `expect_answer` для отвечающих.
 - [ ] Никакого I/O, времени, случайности, сети; только `OutputDoc`.
 - [ ] Усечение — маркером; `where` указывает на полные данные.
+
+## 8. Запуск Kilo-checkpoint и приватность (план 21 F4)
+
+Реальной базы Kilo в репозитории нет, поэтому E5 заблокирован. Когда база
+появится, последовательность такая:
+
+```bash
+# 1) статистика по ВСЕМ bash/shell-командам агента (не только multi-cli);
+#    секреты маскируются по умолчанию (Bearer, token=, api_key=, password=)
+python3 scripts/kilo_history_stats.py \
+  --db ~/.local/share/kilo/kilo.db \
+  --json benchmark/kilo-history-stats.json \
+  --md benchmark/kilo-history-stats.md
+
+# 2) пересборка ассортимента v1 по фактическим объёмам
+python3 scripts/plugin_assortment.py \
+  --kilo benchmark/kilo-history-stats.json \
+  --candidates research/plugin-assortment.json \
+  --out benchmark/assortment-v1.md
+
+# 3) проверить версию схемы отчёта (сейчас 1)
+python3 scripts/kilo_history_stats.py --schema
+```
+
+Правила приватности:
+
+- `--no-redact` — только для локального анализа; такой отчёт не публикуется.
+- `benchmark/kilo-history-stats.*` и `tests/fixtures/kilo/*.db` с реальными
+  данными в Git не попадают; fixture синтетический.
+- Перед публикацией — ручная проверка отчёта на секреты и приватные пути.
+- Схема отчёта версионируется: `schema_version` в JSON, старые отчёты без
+  версии считаются версией 1 (обратная совместимость), мажорное изменение —
+  новая версия.

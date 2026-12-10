@@ -5,14 +5,19 @@
 
 ```
 pre_rewrite (до subprocess) → subprocess → spill → process (post):
-generic → манифест/фильтр → preview → safe-list → recovery/sidecar → ratio-gate → view → metrics
+generic → плагин/фильтр → preview → safe-list → recovery/sidecar → ratio-gate → view → metrics
 ```
 
 ## 1. Публичный API (`plugins/__init__.py`)
 
-- `load_manifests(force)`, `find_manifest(name, force)`, `reset_cache()`
-- `match_manifest(cmd, manifests)`, `tokenize(cmd)`, `normalize_tokens(tokens)`
+- `Plugin` — базовый класс плагина (метаданные-атрибуты + `transform(doc)`)
+- `register_plugin(cls)`, `reset_plugins()`, `load_plugins(force)`
+- `tokenize(cmd)`, `normalize_tokens(tokens)`
 - `pre_rewrite(cmd, cfg)`, `process(row, cfg)`
+
+Документ плагина — `OutputDoc` (`_doc.py`): текст, команда, атрибуты, потоки,
+`original`, `provenance`, `chain`, `depth` (§2.10.1). Плагин не читает файлы и
+не знает путей spill — только `command` + результат (конституция 6.10).
 
 ## 2. Диспетчеризация (`_dispatch.py`)
 
@@ -20,28 +25,35 @@ generic → манифест/фильтр → preview → safe-list → recovery
   кавычка просто не закрывается (deny-логика ловит это отдельно).
 - `normalize_tokens(tokens)` — у первого токена убирается путь: `/usr/bin/git` →
   `git` (только для матчинга).
-- `match_manifest(cmd, manifests)` — совпадение по `match.argv_prefix`; `*` в
-  префиксе = любой токен. `specificity = len(prefix)`, точность = число точных
-  совпадений; ключ сортировки `score*100 + exact`; при равенстве — меньшее `name`
-  (детерминизм). Возвращает `(manifest|None, specificity)`.
-- `match_by_name(name, manifests)` — поиск по имени (для `chain`/`extends`).
+- Матч плагина — `_pyplugin.match(argv)`: совпадение по `argv_prefix`; `*` в
+  префиксе = любой токен. Учитывается длина префикса и число точных совпадений;
+  при равенстве — меньшее `name` (детерминизм). `exclude_argv` исключает команду.
+- В движке матчатся **нормализованные** токены:
+  `_pyplugin.match(tuple(_dispatch.normalize_tokens(_dispatch.tokenize(cmd))))`.
 
-## 3. Манифесты (`_manifest.py`)
+## 3. Загрузчик плагинов (`_loader.py`, `_pyplugin.py`)
 
-- Источники (`_candidate_dirs`): `MULTI_CLI_PLUGINS` (каталоги через `:`) →
-  встроенные `plugins/*/manifests/*.yml` (отсортированы).
-- `_load_file`: PyYAML `safe_load`; без PyYAML — `builtin_snapshot.load` (SHA-256
-  ). Обязательные поля: `name` (str),
-  `match` (dict), `match.argv_prefix` (list). Добавляется `_source`.
-- `_resolve_extends`: `extends: <name>` — deep-merge ребёнка поверх родителя
-  (унаследованы `defaults/line_ops/inject/env/...`). Неизвестный родитель —
-  манифест остаётся как есть.
-- `load_manifests`: кеш `_CACHE`; сортировка по `name`; затем `_resolve_extends`.
-- `find_manifest`, `reset_cache` — доступ/сброс кеша.
+- Форма плагина — папка `<domain>/<name>/plugin.py` с классом-наследником
+  `Plugin` (конституция 6.1). YAML-манифестов нет.
+- Источники (`_loader.load_plugins`): `MULTI_CLI_PLUGINS` (каталоги через `:`) →
+  `<cwd>/.multi-cli/plugins` → `~/.config/multi-cli/plugins` → встроенные
+  `multi_cli/plugins/<domain>/<name>/plugin.py`; приоритет env > проект >
+  пользователь > builtin (6.36).
+- Одинаковый `name` в более приоритетном источнике перекрывает младший:
+  в отчёте загрузчика `shadowed: [<name>]`.
+- Аварийный выключатель `MULTI_CLI_NO_PROJECT_PLUGINS=1` (rollback, не
+  trust-флаг): отключает env/project/user drop-in, остаются только builtin.
+- `_import_file` импортирует `plugin.py` и возвращает классы-наследники `Plugin`;
+- `validate_plugin` проверяет типы метаданных и обязательный `argv_prefix`;
+  неверный класс попадает в `report["errors"]` и не ломает остальные.
+- `_ensure_loaded` вызывается лениво и больше не повторяет загрузку; `reset()`
+  очищает реестр (тесты).
 
 ## 4. Фаза pre — rewrite (`_pre.py`)
 
-`rewrite(cmd, manifest)` → `(cmd_executed, applied[])`. Сначала `deny_reason(cmd)`;
+`rewrite(cmd, plugin)` → `(cmd_executed, applied[])`, где `plugin` — словарь
+`{name, inject, defaults, env}`, собранный движком из атрибутов класса.
+Сначала `deny_reason(cmd)`;
 при отказе команда не меняется, `applied=["skipped_rewrite:<reason>"]`.
 
 ### 4.1 Причины отказа (`DENY_PATTERNS`, `deny_reason`)
@@ -80,9 +92,10 @@ generic → манифест/фильтр → preview → safe-list → recovery
 
 Порядок стадий:
 
-1. `_dispatch.match_manifest` по `cmd`/`cmd_executed`; `proc["plugin"]`.
+1. `_pyplugin.match(...)` по нормализованным токенам `cmd`/`cmd_executed`;
+   `proc["plugin"]`.
 2. `_settings(cfg, plugin)` — deep-merge `DEFAULT_CONFIG` ← `cfg` ←
-   `cfg["plugins"][plugin]`; поверх — per-plugin ключи из манифеста
+   `cfg["plugins"][plugin]`; поверх — per-plugin ключи-атрибуты класса
    (`preview_min_lines, preview_head, preview_tail, min_input_length, ratio_gate,
    recover_critical_lines, noise_lines, json_compact, ansi`).
 3. Спец-случаи сохранения списка: `git/status` с явным форматом
@@ -90,7 +103,7 @@ generic → манифест/фильтр → preview → safe-list → recovery
    `preserve_list_rows` (строки не перестраиваются).
 4. NUL в stdout без фильтра → `nul_stdout_passthrough`: точный spill, view не
    строится, hint на `--expand --bytes`.
-5. `attrs` → `attr:KEY` в `applied` для объявленных в манифесте `attributes`.
+5. `attrs` → `attr:KEY` в `applied` для ключей, объявленных в `attributes` класса.
 6. **generic**: `ansi_strip` → (если не JSON/lossless/protected/strict-filter)
    `noise_filter` → `json_compact`.
 7. `json_passthrough` = полный JSON и нет фильтра; `unsafe_source` = маркеры
@@ -100,19 +113,21 @@ generic → манифест/фильтр → preview → safe-list → recovery
 9. `git/diff` — `_git.summarize_lockfiles` (только распознанные lockfile-блоки).
 10. `min_input_length`: короткий вывод не трогаем (`applied=min_input_length`,
     ratio 1.0, view нет) — с записью errors-sidecar.
-10a. **treegroup** (`_treegroup.resolve/build`): если заданы уровни (манифест
-    `treegroup.levels` или `--attr treegroup.N`), строится иерархическое дерево
+10a. **treegroup** (`_treegroup.resolve/build`): если заданы уровни (атрибут
+    класса `treegroup.levels` или `--attr treegroup.N`), строится иерархическое дерево
     со счётчиками; `view.format="tree"`, `row.groups`; при капе —
     `treegroup_capped`; при отказе — `treegroup_disabled:<reason>`. Гварды:
     фильтр/protected/lossless/JSON/preserve-list/lockfile/NUL/raw/read/empty.
-11. Манифест: `state_machine` (первое сработавшее правило **заменяет** базовые
-    `line_ops`), иначе `line_ops`; `on_empty` — только для успешной команды
-    (`ok`, exit 0, без timeout/output_incomplete). Спец-защита:
-    grep/rg `group_by` только для однозначного формата (`_unambiguous_search_groups`);
-    `read/cat` не обрезает однострочный JSON.
+11. **Python-плагин** (`_pyplugin.apply`): `transform(doc)` класса; исключение
+    плагина — fail-open (`plugin_error:<Type>`, текст не меняется). `on_empty`
+    — политика 6.34 и только для успешной команды (`ok`, exit 0, без
+    timeout/output_incomplete). Спец-защита движка:
+    grep/rg группировка только для однозначного формата
+    (`_unambiguous_search_groups`); `read/cat` не обрезает однострочный JSON.
 12. `filter` — `_filter_lines` (строгий OR).
-13. `chain` — до 2 плагинов из манифеста (`visited`-set), применяются их
-    `line_ops`.
+13. `children` — вложенные плагины по `when` (§2.10.1): первый подходящий,
+    `default` при отсутствии совпадений, глубина ≤ 8, цикл — ошибка;
+    ребёнок наследует `text/raw_text/attrs/budget/chain`, но не `original`.
 14. `preview` — `_generic.preview` (если не запрещён `preview:false`, нет фильтра/
     protected/JSON/lossless, и текст ещё не с маркером).
 15. **safe-list** (`_safe_list` / `_safe_list_keep_rows`): удаляются/нейтрализуются
@@ -138,8 +153,9 @@ generic → манифест/фильтр → preview → safe-list → recovery
     explicit-view и `ratio >= ratio_gate` (0.9) — `skipped_not_smaller`
     (view нет, используется оригинал).
 23. `view` пишется в `<id>.view` с метаданными (`_write_view`); формат — из
-    манифеста (`view.format`, по умолчанию `lines`; при фильтре/невалидном JSON —
-    `lines`).
+    атрибута класса `view_format` (по умолчанию `lines`; при фильтре/невалидном
+    JSON — `lines`). `original` публикуется отдельным полем `row["original"]`
+    (6.28) по политике класса `original = never|always|on_error|only`.
 24. `_finish`: `processing.ratio`, `state`, запись метрики (`_metrics.append_metric`).
 
 ### 5.2 `_process_read` (`_engine.py:202`)
@@ -177,24 +193,25 @@ generic → манифест/фильтр → preview → safe-list → recovery
   `≥ floor`.
 - `preview_lines(text, n)` — head+tail до `n` строк с маркером.
 
-## 8. Line-ops DSL (`_lineops.py`)
+## 8. Строковые операции `OutputDoc` (`_doc.py`)
 
-`apply_line_ops(text, ops)` применяет операции в фиксированном порядке:
+Вместо YAML-DSL — методы документа (то же поведение, детерминированно):
 
-`keep_lines`, `remove_lines`, `strip_lines_matching` (regex-фильтры), `from_marker`,
-`truncate_line_at`, `dedup` (×N), `aggregate` (`{name:regex}` → `name: count`),
-`group_by` (группы + счётчик; несопоставленные — `other (N unmatched)`),
-`regex_extract` (первая группа или весь match), `replace` (`{from,to}`),
-`head`+`tail` (окно с маркером), `truncate_bytes` (UTF-8-безопасно + `…[bytes cut]`).
+`keep_lines`, `remove_lines`, `strip_lines` (regex-фильтры), `from_marker`,
+`cut_from_marker`, `truncate_lines`, `dedup_lines` (×N), `aggregate_lines`
+(`name=regex` → `name: count`), `group_by_lines` (группы + счётчик;
+несопоставленные — `other (N unmatched)`), `extract_lines` (первая группа или
+весь match), `replace_lines` (`(from, to)`), `head_tail` (окно с маркером),
+`truncate_bytes` (UTF-8-безопасно + `…[bytes cut]`).
 
-Терминальный LF отделяется до операций; для `group/aggregate/head-tail` он не
-восстанавливается; для прочих — возвращается, если исходный текст его имел.
+Терминальный LF отделяется до операций; для `group_by_lines`/`aggregate_lines`/
+`head_tail` он не возвращается, для прочих — сохраняется.
 
-## 9. State machine (`_state.py`)
+## 9. Условная обработка в `transform`
 
-`run_state_machine(text, rules)` → `(text, fired)`: первое правило, чей `when`
-(regex, `re.M`) сработал, применяет свои `ops` (через `apply_line_ops`).
-Срабатывание означает «вывод уже разобран» и заменяет базовые `line_ops`.
+Вместо `state_machine` — обычный Python: `doc.has(pattern)` выбирает ветку,
+например `if doc.has(r"^=+ FAILURES =+"): return doc.cut_from_marker(...)`.
+Порядок и условие — в коде плагина, поэтому поведение очевидно и тестируемо.
 
 ## 10. Критические строки (`_critical.py`)
 
@@ -221,14 +238,15 @@ lockfile (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`,
 ## Как проверить по коду
 
 ```bash
-PYTHONPATH=$PWD python3 - <<'PY'
-from multi_cli.plugins import load_manifests, match_manifest, pre_rewrite, process
-ms=load_manifests(); print(len(ms),'manifests')
-m,_=match_manifest('git status', ms); print('git status ->', m['name'])
+PYTHONPATH=$PWD python3 - <<'EOF'
+from multi_cli.plugins import _dispatch, _pyplugin, pre_rewrite, process
+_pyplugin._ensure_loaded(); print(len(_pyplugin.PLUGINS), 'plugins')
+argv = tuple(_dispatch.normalize_tokens(_dispatch.tokenize('git status')))
+print('git status ->', _pyplugin.match(argv).name)
 print(pre_rewrite('git status', {}))
 print(pre_rewrite('npm install', {}))
-PY
+EOF
 grep -n "def process\|def pre_rewrite\|def _process_inner\|def _fail_open\|def _errors_sidecar\|def _settings" multi_cli/plugins/_engine.py
 grep -n "def deny_reason\|def rewrite" multi_cli/plugins/_pre.py
-grep -n "def apply_line_ops" multi_cli/plugins/_lineops.py
+grep -n "class Plugin\|def match\|def apply\|def _apply_children" multi_cli/plugins/_pyplugin.py
 ```

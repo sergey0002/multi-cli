@@ -26,8 +26,8 @@ Python и внешние `rg`/`grep`/`bash`.
 | CLI-парсер, конфиг, подсказки, журнал ошибок | [02-cli-config.md](02-cli-config.md) | `cli.py`, `config.py`, `hints.py`, `errlog.py`, `hints.json` |
 | `multi-exec`: команды, чтения, режимы, expand, detail | [03-exec.md](03-exec.md) | `exec.py` |
 | `multi-search`: backend-ы, grep-совместимость, дерево, BM25 | [04-search.md](04-search.md) | `search.py`, `rerank.py` |
-| Движок плагинов: dispatch, pre, post, страховки | [05-plugin-engine.md](05-plugin-engine.md) | `plugins/_engine.py`, `_dispatch.py`, `_manifest.py`, `_pre.py`, `_generic.py`, `_lineops.py`, `_state.py`, `_critical.py`, `_git.py` |
-| Каталог плагинов (51 манифест) | [06-plugin-catalog.md](06-plugin-catalog.md) | `plugins/*/manifests/*.yml` |
+| Движок плагинов: dispatch, pre, post, страховки | [05-plugin-engine.md](05-plugin-engine.md) | `plugins/_engine.py`, `_dispatch.py`, `_pyplugin.py`, `_doc.py`, `_pre.py`, `_generic.py`, `_critical.py`, `_git.py` |
+| Каталог плагинов (50 классов) | [06-plugin-catalog.md](06-plugin-catalog.md) | `plugins/*/*/plugin.py` |
 | Spill-хранилище, дедуп, метрики, сессия, `multi-metrics` | [07-storage-dedup-metrics.md](07-storage-dedup-metrics.md) | `store.py`, `plugins/_dedup.py`, `plugins/_metrics.py`, `session.py`, `metrics.py` |
 | Символы файла, BM25-реранкер | [08-symbols-rerank.md](08-symbols-rerank.md) | `symbols.py`, `rerank.py` |
 | Хуки агентов, бенчмарк | [09-hooks-bench.md](09-hooks-bench.md) | `hooks.py`, `bench.py`, `bench_ab.py`, `bench_validation.py`, `hooks/*.sh`, `scripts/` |
@@ -48,14 +48,12 @@ Python и внешние `rg`/`grep`/`bash`.
 ключи конфига, имена плагинов, константы, ссылки `file.py:LINE`):
 
 ```bash
-PYTHONPATH=$PWD python3 doc/state/verify_docs.py        # DOC VERIFY: OK
+PYTHONPATH=$PWD python3 scripts/verify_docs.py         # DOC VERIFY: OK
 ```
 
 ```bash
-# у всех модулей и манифестов нет несовпадений с документацией:
+# документация соответствует коду (ключи конфига, отсутствие YAML):
 PYTHONPATH=$PWD python3 -m pytest -q --no-cov          # unit-тесты
-PYTHONPATH=$PWD python3 -c "from multi_cli.plugins import load_manifests; \
-  print(len(load_manifests()))"                         # 51 манифест
 PYTHONPATH=$PWD python3 -m multi_cli.exec --help        # USAGE multi-exec, rc 0
 PYTHONPATH=$PWD python3 -m multi_cli.search --help      # USAGE multi-search, rc 0
 PYTHONPATH=$PWD python3 -m multi_cli.metrics --help     # USAGE multi-metrics, rc 0

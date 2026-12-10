@@ -21,7 +21,7 @@
 - Последовательный и параллельный режимы; параллельный ограничен allowlist'ом read-only команд.
 - Дерево «каталог → файлы» со счётчиками совпадений как карта поиска; плоский список по требованию.
 - BM25-реранк совпадений (токенизация `word`/`code`), оглавление символов файла (regex).
-- Движок плагинов: 51 YAML-манифест для git / search / read / test / lint / build / pkg / gh / docker — сжатие вывода, группировка, сводки ошибок.
+- Движок плагинов: 50 Python-классов для git / search / read / test / lint / build / pkg / gh / docker — сжатие вывода, группировка, сводки ошибок.
 - Дедупликация повторных выводов и повторных срезов чтения (content-addressed снапшоты).
 - Строгий OR-фильтр строк, фильтры по датам, атрибуты плагинов, токен-бюджет вывода.
 - Журнал ошибок обёртки, метрики экономии, agent-facing подсказки в каждом ответе.
@@ -80,7 +80,7 @@ multi-cli/
 ├── multi-cli.json                    # пользовательский конфиг (подмножество ключей)
 ├── start.mdc                          # правило для агента: команды и атрибуты
 ├── hooks/claude-{pre,post}.sh        # opt-in хуки агента
-├── scripts/                          # снапшот YAML, аудиты, бенчмарки (вне рантайма)
+├── scripts/                          # аудиты, бенчмарки, verify_docs (вне рантайма)
 ├── multi_cli/
 │   ├── __init__.py                   # версия, коды возврата, маркер обрезки
 │   ├── cli.py                        # парсер argv, JSON-Lines writer, fail, tail/truncate
@@ -139,7 +139,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--group N` | int | с `--expand`: раскрыть узел `treegroup` (точные байты источника); несовместим с `--view/--bytes/--text` |
 | `--filter "\|a\|b"` | str | строгий OR-фильтр строк (для view) |
 | `--since` / `--until` | `YYYY-MM-DD` | фильтр по дате (UTC, включительно) |
-| `--attr key=value` | str, повторяемый | атрибуты плагина (`attributes:` манифеста) |
+| `--attr key=value` | str, повторяемый | атрибуты плагина (`attributes` класса) |
 | `--symbols FILE` | str | standalone: оглавление символов файла |
 
 Взаимные ограничения: `--bytes`/`--text` требуют `--expand` и несовместимы друг с другом; `--view` требует `--expand`; `--expand` и `--symbols` — standalone (нельзя сочетать с `--cmd/--read/--input`); `--detail` валидируется до запуска; `--require` и `--stop-on-error` несовместимы с `--mode parallel` (нужен порядок).
@@ -227,7 +227,7 @@ multi-exec \
 
 - `--filter "|a|b"` — строгий OR-фильтр: в view остаются только строки, содержащие любое из слов; порядок источника и повторы сохраняются. Фильтр fail-closed: при аварии плагина движок пытается собрать фильтрованный view из проверенного источника, а при неудаче сообщает `filter_error` и **не** подставляет raw.
 - `--since/--until` — `YYYY-MM-DD`, UTC, включительно. Для `--read` — фильтр по mtime (непопадание → `skipped:"mtime"`, файл не читается). Для команд поддерживается только простой `git log` (через `--since-as-filter`); явные даты внутри git-команды, составной shell и `--raw` с датами отклоняются. Для остальных команд даты отклоняются до выполнения.
-- `--attr key=value` — значения попадают в `attrs` строки; объявленные в манифесте атрибуты отмечаются как `attr:KEY` в `processing.applied`.
+- `--attr key=value` — значения попадают в `attrs` строки; объявленные в классе плагина атрибуты отмечаются как `attr:KEY` в `processing.applied`.
 
 ## Коды возврата
 
@@ -340,12 +340,12 @@ Grep-совместимость: `-e PATTERN`, `-i`, `-w`, `-F`, `-x`, `-n`/`-H`
 
 ```
 pre_rewrite (до subprocess) → subprocess → spill → process:
-generic → манифест/фильтр → preview → safe-list → recovery/sidecar → ratio-gate → view → метрики
+generic → плагин/фильтр → preview → safe-list → recovery/sidecar → ratio-gate → view → метрики
 ```
 
-**pre (rewrite).** По манифесту команда дополняется `inject.args`, `defaults.args` и `env` (например `GIT_PAGER=cat`, `git status --porcelain=v1 -b`, `git log -n 10`). Отказ от rewrite при streaming (`tail -f`, `watch`, `docker logs -f`), интерактивных командах, `sudo`, env-префиксах, process substitution, рекурсии (`multi-exec`/`multi-search`), фоновых и state-changing командах, shell-операторах и незакрытых кавычках.
+**pre (rewrite).** По атрибутам класса плагина команда дополняется `inject.args`, `defaults.args` и `env` (например `GIT_PAGER=cat`, `git status --porcelain=v1 -b`, `git log -n 10`). Отказ от rewrite при streaming (`tail -f`, `watch`, `docker logs -f`), интерактивных командах, `sudo`, env-префиксах, process substitution, рекурсии (`multi-exec`/`multi-search`), фоновых и state-changing командах, shell-операторах и незакрытых кавычках.
 
-**post (process).** Стадии: выбор манифеста (самый длинный и точный `argv_prefix`) → generic (`ansi_strip`, `noise_filter`, `json_compact`) → `state_machine` или `line_ops` → строгий фильтр → `chain` (до 2 плагинов) → preview (head+tail) → safe-list (нейтрализация маркеров агентов) → errors-sidecar → critical recovery → ratio-gate → запись `<id>.view` → метрики.
+**post (process).** Стадии: выбор плагина (самый длинный и точный `argv_prefix`) → generic (`ansi_strip`, `noise_filter`, `json_compact`) → `transform(doc)` класса → строгий фильтр → `children` (вложенные плагины по `when`) → preview (head+tail) → safe-list (нейтрализация маркеров агентов) → errors-sidecar → critical recovery → ratio-gate → запись `<id>.view` → метрики.
 
 - **ratio-gate** (`ratio_gate`, 0.9): view публикуется только если он не меньше 90% от исходного канала, кроме случаев `always_view`, фильтра, protected, lossless и явного view. Иначе `state="skipped_not_smaller"` и используется оригинал.
 - **Критические строки** (`error`, `failed`, `fatal`, `panic`, `traceback`, `timeout`, `exception`, errno `E[A-Z]{3,}`, сигналы `SIG[A-Z]{3,}`) не теряются: они попадают в view или в `<id>.errors`; при потере движок дописывает их хвостом (`recover_critical_lines`, 20).
@@ -371,9 +371,9 @@ generic → манифест/фильтр → preview → safe-list → recovery
 | `gh` | 4 | `api`, `pr`, `run`, `run-view` |
 | `docker` | 3 | `ps`, `logs`, `kubectl` |
 
-Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `python -m pytest` → `test/pytest-module` (wildcard `*`). `extends` выполняет deep-merge дочернего манифеста поверх родителя.
+Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `python -m pytest` → `test/pytest-module` (wildcard `*`). Общая логика — наследование классов (`git/_base.py`), синонимы (`pip3 install`, `npm i`, `npx jest`) — отдельные классы с тем же `transform`.
 
-Схема манифеста: `name`, `match.argv_prefix`, `extends`, `inject`, `defaults`, `env`, `line_ops`, `state_machine`, `chain`, `on_empty`, `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `view.format`, `hint` (любой исход), `hint_ok` (только зелёный прогон: `status=ok`, `exit=0`, без таймаута и без critical-строк в errors-sidecar; при наличии заменяет `hint` на успехе), `tests` (golden), а также переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`.
+Контракт плагина (класс): `name`, `argv_prefix`, `inject`, `defaults`, `env`, `on_empty` (политика 6.34), `original` (политика 6.28), `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `streams`, `exclude_argv`, `children`, `view_format`, `hint` (любой исход), `hint_ok` (только зелёный прогон: `status=ok`, `exit=0`, без таймаута и без critical-строк в errors-sidecar; при наличии заменяет `hint` на успехе), `tests` (golden), а также переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`. Обработка — `transform(doc)` методами `OutputDoc` (`keep_lines`, `group_by_lines`, `head_tail`, `truncate_bytes`, …).
 
 ---
 
@@ -429,7 +429,7 @@ generic → манифест/фильтр → preview → safe-list → recovery
 | `dedup` | `{"enabled": true, "range_refs": true, "ttl_hours": 0.5}` | дедуп |
 | `max_output_tokens` | 0 | 0 — выключено; иначе cap = токены × 4 байт |
 
-Переменные окружения: `MULTI_CLI_CONFIG`, `MULTI_CLI_RESULTS`, `MULTI_CLI_HINTS`, `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS`, `MULTI_CLI_HOOKS`.
+Переменные окружения: `MULTI_CLI_CONFIG`, `MULTI_CLI_RESULTS`, `MULTI_CLI_HINTS`, `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS`, `MULTI_CLI_NO_PROJECT_PLUGINS` (аварийное отключение drop-in), `MULTI_CLI_HOOKS`.
 
 ## Подсказки и журнал ошибок
 
@@ -453,7 +453,7 @@ python3 -m pytest            # полный прогон: 100% покрытие 
 python3 -m pytest -q --no-cov  # быстрый прогон
 ```
 
-Набор: 23 тестовых модуля, 64 ratchet-сэмпла (`tests/samples/*` с `baseline.json`), golden-тесты всех манифестов, матрицы строгого фильтра и errors-sidecar, регрессии целостности и безопасности, реестр из 51 имени плагина (`tests/ratchet_known_plugins.json`). Покрытие не гарантирует функциональную совместимость с внешними инструментами.
+Набор: 25 тестовых модулей, 64 ratchet-сэмпла (`tests/samples/*` с `baseline.json`), byte-for-byte golden-тесты плагинов (52 кейса), матрицы строгого фильтра и errors-sidecar, регрессии целостности и безопасности, реестр плагинов (`tests/ratchet_known_plugins.json`) и сверка документации (`scripts/verify_docs.py`). Покрытие не гарантирует функциональную совместимость с внешними инструментами.
 
 ---
 
