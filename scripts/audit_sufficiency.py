@@ -112,6 +112,12 @@ CASES: dict[str, tuple[tuple[str, ...], str, int, str, tuple[str, ...]]] = {
     "search/rg": (("rg", "-n", "error"), "a.py:1:error here\n", 1, "", ("a.py", "error here")),
     "search/find": (("find", "src", "-type", "f"), "src/a.py\n", 0, "", ("src/a.py",)),
     "search/ls": (("ls", "src"), "a.py\n", 0, "", ("a.py",)),
+    "search/ls-la": (("ls", "-la"),
+                     "total 8\ndrwxr-xr-x 2 u g 4096 Dec 10 12:00 .\n"
+                     "drwxr-xr-x 2 u g 4096 Dec 10 12:00 ..\n"
+                     "-rw-r--r-- 1 u g 12 Dec 10 12:00 a.py\n"
+                     "lrwxrwxrwx 1 u g 4 Dec 10 12:00 l -> a.py\n",
+                     0, "", ("a.py", "l -> a.py")),
     "search/tree": (("tree", "src"), "src\n├── a.py\n", 0, "", ("a.py",)),
 }
 

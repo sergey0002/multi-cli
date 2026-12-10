@@ -442,3 +442,14 @@ def test_exec_accepts_zero_token_limits(cfg_factory, capsys):
     cfg_factory({"truncate_line_tokens": 0, "min_input_tokens": 0})
     assert exec_mod.main(["--cmd", "id=ok-cfg :: true"]) == 0
     capsys.readouterr()
+
+
+def test_default_row_config_does_not_warn_about_deprecated_key(monkeypatch, capsys,
+                                                              tmp_path):
+    config.reset_cache()
+    monkeypatch.setenv("MULTI_CLI_CONFIG", str(tmp_path / "missing.json"))
+    cfg = config.load_config()
+    settings = rowview.resolve(cfg)
+    assert settings["inline_max_tokens"] == 50
+    assert capsys.readouterr().err == ""
+    config.reset_cache()

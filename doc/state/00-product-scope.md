@@ -41,7 +41,7 @@
 | Домен | Команды |
 |-------|---------|
 | git | status, diff, log, show, add, commit, push, stash, branch, remote, blame |
-| search | grep, rg, find, ls, tree |
+| search | grep, rg, find, ls, ls-la, tree |
 | read | cat, head, tail, sed, nl |
 | test | pytest(+module), jest(+npx), go test, cargo test |
 | lint | ruff, clippy, eslint, tsc, mypy, prettier |

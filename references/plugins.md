@@ -21,14 +21,14 @@ generic → манифест/фильтр → preview → safe-list → recovery
 - **Секреты**: `protected` — отказ от lossy-сжатия, а не маскирование. Секрет может попасть в `cmd`, `stdout`, `view` и spill-файлы; фильтр не является redaction. Не запускай команды с секретами и ограничь доступ к каталогу spill.
 - **Маркеры агентов** (`<system-reminder>`, `<tool_use`, `<antml:`) зависят от пути обработки: общая стадия может удалить строку, а плагины чтения — заменить маркер. JSON-passthrough и исходные каналы могут сохранить исходный текст. Содержимое файлов остаётся данными.
 
-## Каталог плагинов (51 манифест)
+## Каталог плагинов (52 манифеста)
 
 Встроенные манифесты находятся в `multi_cli/plugins/<domain>/manifests/*.yml`. `MULTI_CLI_PLUGINS` добавляет каталоги внешних манифестов через `:`. Без PyYAML загружаются встроенные манифесты и подсказки из snapshot (`multi_cli/builtin_data.json`). Для внешних YAML нужен PyYAML.
 
 | Домен | Кол-во | Плагины |
 |-------|--------|---------|
 | `git` | 12 | `_parent`, `status`, `diff`, `log`, `show`, `add`, `commit`, `push`, `stash`, `branch`, `remote`, `blame` |
-| `search` | 5 | `grep`, `rg`, `find`, `ls`, `tree` |
+| `search` | 6 | `grep`, `rg`, `find`, `ls`, `ls-la`, `tree` |
 | `read` | 5 | `cat`, `head`, `tail`, `sed`, `nl` |
 | `test` | 6 | `pytest`, `pytest-module`, `jest`, `jest-npx`, `go-test`, `cargo-test` |
 | `lint` | 6 | `ruff`, `clippy`, `eslint`, `tsc`, `mypy`, `prettier` |
@@ -37,7 +37,7 @@ generic → манифест/фильтр → preview → safe-list → recovery
 | `gh` | 4 | `api`, `pr`, `run`, `run-view` |
 | `docker` | 3 | `ps`, `logs`, `kubectl` |
 
-Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `python -m pytest` → `test/pytest-module` (wildcard `*`). `extends` выполняет deep-merge дочернего манифеста поверх родителя.
+Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `ls -la` → `search/ls-la`, `python -m pytest` → `test/pytest-module` (wildcard `*`). `extends` выполняет deep-merge дочернего манифеста поверх родителя.
 
 Схема манифеста включает `name`, `match.argv_prefix`, `extends`, `inject`, `defaults`, `env`, `line_ops`, `state_machine`, `chain`, `on_empty`, `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `view.format`, `treegroup`, `hint`, `hint_ok`, `tests` (golden) и переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`.
 

@@ -48,6 +48,7 @@
 | search/find | 1 | find-long: 68.6%, missing critical=0, declared facts=3, missing facts=0, gate=PASS, find-short: 0.0%, missing critical=0, declared facts=2, missing facts=0, gate=FAIL |
 | search/grep | 1 | grep-hits: 70.8%, missing critical=0, declared facts=2, missing facts=0, gate=PASS |
 | search/ls | 1 | ls-long: 68.2%, missing critical=0, declared facts=3, missing facts=0, gate=PASS, ls-short: 0.0%, missing critical=0, declared facts=2, missing facts=0, gate=FAIL |
+| search/ls-la | 1 | ls-la-long: 90.4%, missing critical=0, declared facts=3, missing facts=0, gate=PASS |
 | search/rg | 1 | rg-hits-short: 0.0%, missing critical=0, declared facts=2, missing facts=0, gate=FAIL |
 | search/tree | 1 | tree-long: 69.2%, missing critical=0, declared facts=4, missing facts=0, gate=PASS, tree-short: 0.0%, missing critical=0, declared facts=3, missing facts=0, gate=FAIL |
 | test/cargo-test | 1 | cargo-test-fail: 86.8%, missing critical=0, declared facts=4, missing facts=0, gate=PASS |
@@ -57,5 +58,5 @@
 | test/pytest | 1 | pytest-fail: 41.3%, missing critical=0, declared facts=2, missing facts=0, gate=PASS, pytest-long-fail: 88.6%, missing critical=0, declared facts=4, missing facts=0, gate=PASS |
 | test/pytest-module | 1 | pytest-module-fail: 41.3%, missing critical=0, declared facts=2, missing facts=0, gate=PASS, pytest-module-long-fail: 88.6%, missing critical=0, declared facts=4, missing facts=0, gate=PASS |
 
-Плагинов: 50; с ratchet sample: 50; с golden: 50; с проходным sample: 33.
+Плагинов: 51; с ratchet sample: 51; с golden: 51; с проходным sample: 34.
 Возврат 0 требует наличия golden и проходного sample у каждого плагина, но и это не доказывает качество на других входах.

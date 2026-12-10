@@ -827,6 +827,26 @@
       }
     },
     {
+      "id": "search/ls-la",
+      "family": "search",
+      "argv_prefix": [
+        "ls",
+        "-la"
+      ],
+      "status": "builtin",
+      "caption": "search/ls-la digest",
+      "attrs": [
+        "handles_failure"
+      ],
+      "evidence": {
+        "ratchet": {
+          "golden": 1,
+          "saving_pct": 0.0
+        },
+        "source": "multi_cli/plugins/search/ls-la/plugin.py"
+      }
+    },
+    {
       "id": "search/rg",
       "family": "search",
       "argv_prefix": [
