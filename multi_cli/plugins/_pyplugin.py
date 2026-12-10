@@ -385,6 +385,20 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
             out.text = recovered
             applied.append("failure_retention")
 
+    # original-политика класса (6.28): never|always|on_error|only,
+    # {policy, min_raw_tokens} — оригинал публикуется отдельным полем.
+    if out.original is None:
+        spec = getattr(cls, "original", "never")
+        spec = spec if isinstance(spec, dict) else {"policy": spec}
+        policy = str(spec.get("policy", "never") or "never")
+        min_tokens = int(spec.get("min_raw_tokens", 200) or 0)
+        wants = (policy == "always"
+                 or policy == "only"
+                 or (policy == "on_error" and out.status in ("error", "timeout")))
+        if wants and len(out.raw_text) // 4 >= min_tokens:
+            applied.append(f"original:{policy}")
+            out.with_original(None if policy == "only" else out.text)
+
     name = getattr(cls, "name", None) or cls.__name__
     out.provenance["plugin"] = name
     out.provenance["answers"] = getattr(cls, "answers", None)

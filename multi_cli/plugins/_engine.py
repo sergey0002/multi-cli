@@ -304,6 +304,39 @@ def process(row: dict, cfg: dict) -> dict:
     return result
 
 
+def _on_empty_policy(value) -> tuple[str | None, str | None]:
+    """Разобрать ``on_empty`` → (policy, message) по 6.34.
+
+    Строка-сообщение — легаси-форма ``{policy: message}``; строка-политика
+    (ok|warn|error|original) означает пустой view без синтетики.
+    """
+    if isinstance(value, dict):
+        policy = str(value.get("policy", "message") or "message")
+        return policy, value.get("message")
+    if not isinstance(value, str) or not value:
+        return None, None
+    if value in ("ok", "warn", "error", "original"):
+        return value, None
+    return "message", value
+
+
+def _original_meta(row: dict, plugin_doc) -> dict:
+    """Ссылка на оригинал (6.28): отдельное поле, вне ``view``."""
+    from .. import store
+    streams = getattr(plugin_doc, "streams", "stdout")
+    channel = {"stderr": "stderr"}.get(streams, "stdout")
+    meta = (row.get(channel) or {}) if streams != "both" else {}
+    text = plugin_doc.original or ""
+    if meta and meta.get("path") and meta.get("sha256"):
+        return {"path": meta["path"], "bytes": meta.get("bytes", len(text.encode())),
+                "sha256": meta["sha256"], "based_on": meta.get("sha256"),
+                "chars": len(text)}
+    ref = store.spill(str(row.get("id", "")), "original", text)
+    ref["based_on"] = ref.get("sha256")
+    ref["chars"] = len(text)
+    return ref
+
+
 def _attach_plugin_hint(row: dict) -> dict:
     """Подсказка плагина публикуется для КАЖДОГО исхода (ok тоже).
 
@@ -637,27 +670,36 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             text = plugin_doc.text
             proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
             applied.extend(plugin_doc.provenance.get("markers", []))
-            # on_empty (6.2): пустой stdout при успехе → сообщение плагина.
-            on_empty = plugin_doc.provenance.get("on_empty")
-            # on_empty: {policy: message} | строка-сообщение | политика
-            # (ok|warn|error|original) — тогда view остаётся пустым.
-            if isinstance(on_empty, dict):
-                on_empty = (on_empty.get("message")
-                            if on_empty.get("policy") == "message" else None)
-            elif isinstance(on_empty, str) and on_empty in (
-                    "ok", "warn", "error", "original"):
-                on_empty = None
-            if (on_empty and not text.strip() and row.get("status") == "ok"
+            # on_empty (6.2, 6.34): пустой stdout при успехе — политика плагина.
+            policy, message = _on_empty_policy(
+                plugin_doc.provenance.get("on_empty"))
+            if (policy and not text.strip() and row.get("status") == "ok"
                     and row.get("exit") == 0 and not row.get("timeout")
                     and not row.get("output_incomplete")):
-                text = str(on_empty)
-                applied.append("on_empty")
+                if policy == "message" and message:
+                    text = str(message)
+                    applied.append("on_empty")
+                elif policy == "error":
+                    # verdict: failed, state=empty_error, exit не меняется (6.2)
+                    proc["state"] = "empty_error"
+                    proc["verdict"] = "failed"
+                    applied.append("on_empty:error")
+                elif policy == "original":
+                    applied.append("on_empty:original")
+                elif policy == "ok":
+                    applied.append("on_empty:ok")
+                else:                       # warn — пустой view + hint
+                    applied.append("on_empty:warn")
+                row["_explicit_view"] = True
             # Явное решение — только при always_view / on_empty / original:
             # обычный digest плагина проходит через ratio-gate.
             if (plugin_doc.provenance.get("always_view")
                     or "on_empty" in applied
+                    or any(a.startswith("on_empty:") for a in applied)
                     or plugin_doc.original is not None):
                 row["_explicit_view"] = True
+            if plugin_doc.original is not None:
+                row["original"] = _original_meta(row, plugin_doc)
 
     # --- filter (C1.12) ---
     if filt:
@@ -781,7 +823,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
 
     # An applied filter with no matches is a meaningful empty view; omitting it
     # would cause callers to fall back to unfiltered stdout.
-    if not text.strip() and not filt and not hit and not unsafe_source:
+    if (not text.strip() and not filt and not hit and not unsafe_source
+            and proc["state"] != "empty_error"):
         proc["state"] = "skipped_not_smaller"
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row

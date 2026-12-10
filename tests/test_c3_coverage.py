@@ -1,5 +1,6 @@
-"""C3: покрытие новых путей — OutputDoc, реестр плагинов, загрузчик, tools."""
+"""C3/D2: покрытие новых путей — OutputDoc, реестр, загрузчик, tools, on_empty."""
 import json
+from pathlib import Path
 
 import pytest
 
@@ -81,7 +82,8 @@ def test_render_answer_with_string_counts_and_refuse_kind():
 # ---------- реестр: when-условия, дети, fail-open -------------------------
 
 def _plugin(name="demo/x", prefix=("demo-x",), **attrs):
-    body = {"name": name, "argv_prefix": tuple(prefix)}
+    body = {"name": name, "argv_prefix": tuple(prefix),
+            "transform": lambda self, doc: doc}
     body.update(attrs)
     return type("T" + name.replace("/", "_").replace("-", "_"), (Plugin,), body)
 
@@ -433,3 +435,96 @@ def test_loader_reports_shadowed_duplicate(tmp_path, monkeypatch):
     monkeypatch.setattr(_pyplugin, "_LOADED", True)
     report = _loader.load_plugins()
     assert report["shadowed"] == ["demo/dup"]
+
+
+# ---------- D2: on_empty-политики и original-политики класса -------------
+
+def _process_cmd(cmd, text, exit_=0, plugins=(), cfg=None):
+    from multi_cli import store
+    from multi_cli.plugins import process
+    for cls in plugins:
+        register_plugin(cls)
+    ident = "d2-" + cmd.replace(" ", "-").replace("/", "-")
+    row = {"id": ident, "cmd": cmd, "status": "ok" if exit_ == 0 else "error",
+           "exit": exit_, "ms": 1, "stdout": store.spill(ident, "stdout", text),
+           "stderr": store.spill(ident, "stderr", ""), "timeout": False,
+           "processing": {"plugin": "generic", "applied": [],
+                          "defaults_used": False, "ratio": 1.0, "state": "applied"}}
+    return process(row, cfg or {})
+
+
+@pytest.mark.parametrize("policy,marker", [
+    ("ok", "on_empty:ok"), ("warn", "on_empty:warn"),
+    ("original", "on_empty:original"), ("error", "on_empty:error"),
+])
+def test_on_empty_policies(policy, marker):
+    cls = _plugin("demo/empty", ("demo-empty",), on_empty={"policy": policy})
+    out = _process_cmd("demo-empty", "", plugins=[cls])
+    assert marker in out["processing"]["applied"]
+    if policy == "error":
+        assert out["processing"]["state"] == "empty_error"
+        assert out["processing"]["verdict"] == "failed"
+        assert out["exit"] == 0            # exit не меняется (6.2)
+    if policy == "ok":
+        assert "view" not in out
+
+
+def test_on_empty_legacy_string_is_message():
+    cls = _plugin("demo/msg", ("demo-msg",), on_empty="nothing to show")
+    out = _process_cmd("demo-msg", "", plugins=[cls])
+    assert "on_empty" in out["processing"]["applied"]
+    assert Path(out["view"]["path"]).read_text() == "nothing to show"
+
+
+def test_on_empty_ignored_on_failure():
+    cls = _plugin("demo/fail", ("demo-fail",), on_empty={"policy": "error"})
+    out = _process_cmd("demo-fail", "", exit_=1, plugins=[cls])
+    assert out["processing"]["state"] != "empty_error"
+
+
+@pytest.mark.parametrize("policy,expect_original", [
+    ("never", False), ("always", True), ("only", True), ("on_error", False),
+])
+def test_original_class_policies(policy, expect_original):
+    body = "x" * 1200 + "\n"          # > 200 токенов (default min_raw_tokens)
+    cls = _plugin("demo/orig", ("demo-orig",), original=policy)
+    out = _process_cmd("demo-orig", body, plugins=[cls])
+    assert ("original" in out) is expect_original
+    if expect_original:
+        meta = out["original"]
+        assert meta["path"] and meta["sha256"]
+        assert Path(meta["path"]).read_text() == body
+
+
+def test_original_on_error_and_min_raw_tokens():
+    cls = _plugin("demo/err", ("demo-err",), original="on_error")
+    out = _process_cmd("demo-err", "x" * 1200 + "\n", exit_=1, plugins=[cls])
+    assert "original" in out
+    cls = _plugin("demo/min", ("demo-min",),
+                  original={"policy": "always", "min_raw_tokens": 10_000})
+    out = _process_cmd("demo-min", "short\n", plugins=[cls])
+    assert "original" not in out
+
+
+def test_original_both_streams_and_plugin_set_original():
+    class Both:
+        name = "demo/both"
+        argv_prefix = ("demo-both",)
+        streams = "both"
+        original = "always"
+
+        def transform(self, doc):
+            return doc
+
+    out = _process_cmd("demo-both", "body\n" + "y" * 1200, plugins=[Both])
+    assert out["original"]["path"]
+
+    class Explicit:
+        name = "demo/explicit"
+        argv_prefix = ("demo-explicit",)
+
+        def transform(self, doc):
+            return doc.with_original("digest\n")
+
+    out = _process_cmd("demo-explicit", "raw\n", plugins=[Explicit])
+    assert out["original"]["chars"] == len("raw\n")
