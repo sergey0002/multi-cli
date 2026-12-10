@@ -34,6 +34,9 @@ METADATA_TYPES: dict[str, tuple[type, ...]] = {
     "preview": (bool,),
     "defaults": (dict,),
     "env": (dict,),
+    "view_format": (str,),
+    "attributes": (dict,),
+    "redacts_secrets": (bool,),
     "tests": (tuple, list),
     "children": (tuple, list),
 }
@@ -282,6 +285,9 @@ def _load_child(parent_cls: type, spec: dict) -> type | None:
         return None
     module = sys.modules.get(getattr(parent_cls, "__module__", ""))
     base = Path(getattr(module, "__file__", "") or ".").parent
+    if not (base / ref).exists():
+        # Ребёнок может ссылаться на уже зарегистрированный плагин.
+        return PLUGINS.get(spec.get("name") or "")
     classes = _loader._import_file(base / ref)
     name = spec.get("name")
     for cls in classes:

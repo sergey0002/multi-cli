@@ -485,6 +485,28 @@ class OutputDoc:
             return out
         return self._edit_lines(group, terminator=False)
 
+    def extract_lines(self, pattern: str) -> "OutputDoc":
+        """Оставить только совпадения (первая группа или весь матч)."""
+        rx = self._rx(pattern)
+
+        def extract(lines: list[str]) -> list[str]:
+            out: list[str] = []
+            for ln in lines:
+                m = rx.search(ln)
+                if m:
+                    capture = m.group(1) if m.re.groups else m.group(0)
+                    out.append(capture if capture is not None else m.group(0))
+            return out
+        return self._edit_lines(extract)
+
+    def truncate_bytes(self, limit: int) -> "OutputDoc":
+        """Обрезать текст до N байт (UTF-8-безопасно) с маркером."""
+        encoded = self.text.encode("utf-8")
+        if limit <= 0 or len(encoded) <= limit:
+            return self
+        cut = encoded[:limit].decode("utf-8", errors="ignore")
+        return self.replace(cut + "\n…[bytes cut]")
+
     def aggregate_lines(self, **named: str) -> "OutputDoc":
         """Заменить текст на ``name: count`` по шаблонам."""
         def aggregate(lines: list[str]) -> list[str]:

@@ -24,11 +24,11 @@ def _isolated_tmp(monkeypatch, tmp_path):
     from multi_cli import plugins
     config.reset_cache()
     hints.reset_cache()
-    plugins.reset_cache()
+    plugins.reset_plugins()
     yield
     config.reset_cache()
     hints.reset_cache()
-    plugins.reset_cache()
+    plugins.reset_plugins()
 
 
 @pytest.fixture
