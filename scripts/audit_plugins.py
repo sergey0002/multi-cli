@@ -36,13 +36,15 @@ ANSWERS_CLOSED = {
     "verdict_failures", "change_set", "history", "locations",
     "inventory", "script_result",
 }
+ANSWER_EXEMPT = {"read/cat", "read/head", "read/tail", "read/sed", "read/nl",
+                 "gh/api"}          # D4: content delivery / generic JSON
 DOMAIN_ANSWERS = {
     "test": "verdict_failures", "lint": "verdict_failures",
     "build": "verdict_failures", "pkg": "verdict_failures",
     "search": "locations", "read": "locations",
     "docker": "inventory", "gh": "inventory",
 }
-PATH_WORDS = re.compile(r"stdout\.path|stderr\.path|view\.path|--read\b", re.I)
+PATH_WORDS = re.compile(r"stdout\.path|stderr\.path|view\.path", re.I)
 IO_WORDS = re.compile(r"\bopen\s*\(|\bPath\s*\(|\bsocket\b|\brequests\b"
                       r"|\btime\.|\brandom\.|\bdatetime\b")
 
@@ -76,7 +78,12 @@ def audit(entries=None) -> list[dict]:
         src = _source(cls)
 
         answers = getattr(cls, "answers", None)
-        if not answers:
+        exempt = name in ANSWER_EXEMPT
+        if not answers and exempt:
+            problems.append({"plugin": name, "rule": "6.17 answers",
+                             "severity": "info",
+                             "message": "answers: none — content delivery (D4)"})
+        elif not answers:
             problems.append({"plugin": name, "rule": "6.17 answers",
                              "severity": "error",
                              "message": "answers не объявлен"})
@@ -110,12 +117,14 @@ def audit(entries=None) -> list[dict]:
                              "severity": "info",
                              "message": f"явная политика original: {original!r}"})
 
-        hint = " ".join(filter(None, (getattr(cls, "hint", None),
-                                     getattr(cls, "hint_ok", None))))
-        if PATH_WORDS.search(hint):
+        hint = getattr(cls, "hint", None) or ""
+        hint_ok = getattr(cls, "hint_ok", None) or ""
+        # 6.37: путь допустим в подсказке провала; недопустим — в успехе
+        # (hint_ok) и в единственном hint, который публикуется при успехе.
+        if PATH_WORDS.search(hint_ok) or (PATH_WORDS.search(hint) and not hint_ok):
             problems.append({"plugin": name, "rule": "6.37 hint-link",
                              "severity": "warn",
-                             "message": "hint рекламирует путь к выводу"})
+                             "message": "hint/hint_ok рекламирует путь к выводу"})
 
         if IO_WORDS.search(src):
             problems.append({"plugin": name, "rule": "6.29 io",
@@ -130,8 +139,8 @@ def audit(entries=None) -> list[dict]:
             problems.append({"plugin": name, "rule": "6.33 golden",
                              "severity": "warn",
                              "message": f"golden покрывает {len(cases)} форму (нужно ≥2)"})
-        if cases and not any("answers" in case or "expect_answer" in case
-                             for case in cases):
+        if cases and not exempt and not any(
+                "answers" in case or "expect_answer" in case for case in cases):
             problems.append({"plugin": name, "rule": "6.25 expect_answer",
                              "severity": "error",
                              "message": "golden не содержит answers/expect_answer"})
