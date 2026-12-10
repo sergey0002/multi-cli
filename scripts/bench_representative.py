@@ -5,10 +5,12 @@ The paired runner executes each command twice per trial. All modifications here
 are limited to the temporary fixture. Results are evidence for these cases only.
 """
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -98,6 +100,18 @@ parser.add_argument('--runs', type=int, default=1, choices=range(1, 6))
 parser.add_argument('--diagnose-pytest-parity', action='store_true',
                     help='classify stdout differences for the fixed synthetic pytest tasks only')
 args = parser.parse_args()
+# Preflight: без pytest в этом интерпретаторе 4 задачи из 15 не пройдут
+# (факты pytest не появятся), и отчёт выглядит как потеря данных, а не как
+# отсутствие зависимости. Ошибка явная и до запуска команд.
+if importlib.util.find_spec("pytest") is None:
+    sys.stderr.write(
+        "bench_representative: pytest is not installed for "
+        f"{sys.executable}; install it (pip install pytest) and run "
+        "`.venv/bin/python scripts/bench_representative.py --runs 3`\n")
+    sys.exit(2)
+if shutil.which("git") is None:
+    sys.stderr.write("bench_representative: git is required\n")
+    sys.exit(2)
 python = shlex.quote(sys.executable)
 
 with tempfile.TemporaryDirectory(prefix='multi-bench-ab-') as directory:

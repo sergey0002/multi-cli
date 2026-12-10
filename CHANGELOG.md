@@ -1,5 +1,8 @@
 # Changelog
 
+## Не выпущено — bench: явный preflight вместо «потери фактов»
+- `scripts/bench_representative.py`: если в интерпретаторе нет `pytest` (или нет `git`), скрипт сразу завершается с rc 2 и понятным сообщением вместо 33/45 «пропавших фактов» — так выглядит запуск через системный `python3` без venv. Для прогона: `.venv/bin/python scripts/bench_representative.py --runs 3`.
+
 ## Не выпущено — тишина без extra `[tokens]`
 - `multi_cli/tokens.py`: отсутствие `tiktoken` (extra `multi-cli[tokens]` не установлен) — штатный режим по конституции 2.8, больше не печатает warning в stderr на каждом вызове; `source()` по-прежнему `"heuristic"`, причина доступна в `tokens.error()`. Warning остаётся для битого файла рангов и для явно заданного `MULTI_CLI_TOKENIZER`, который не удалось загрузить.
 
