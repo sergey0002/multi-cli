@@ -429,7 +429,7 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 | `dedup` | `{"enabled": true, "range_refs": true, "ttl_hours": 0.5}` | дедуп |
 | `max_output_tokens` | 0 | 0 — выключено; иначе cap = токены × 4 байт |
 
-Переменные окружения: `MULTI_CLI_CONFIG`, `MULTI_CLI_RESULTS`, `MULTI_CLI_HINTS`, `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS`, `MULTI_CLI_HOOKS`.
+Переменные окружения: `MULTI_CLI_CONFIG`, `MULTI_CLI_RESULTS`, `MULTI_CLI_HINTS`, `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS`, `MULTI_CLI_NO_PROJECT_PLUGINS` (аварийное отключение drop-in), `MULTI_CLI_HOOKS`.
 
 ## Подсказки и журнал ошибок
 

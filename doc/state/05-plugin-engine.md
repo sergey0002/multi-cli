@@ -41,6 +41,8 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
   пользователь > builtin (6.36).
 - Одинаковый `name` в более приоритетном источнике перекрывает младший:
   в отчёте загрузчика `shadowed: [<name>]`.
+- Аварийный выключатель `MULTI_CLI_NO_PROJECT_PLUGINS=1` (rollback, не
+  trust-флаг): отключает env/project/user drop-in, остаются только builtin.
 - `_import_file` импортирует `plugin.py` и возвращает классы-наследники `Plugin`;
 - `validate_plugin` проверяет типы метаданных и обязательный `argv_prefix`;
   неверный класс попадает в `report["errors"]` и не ломает остальные.

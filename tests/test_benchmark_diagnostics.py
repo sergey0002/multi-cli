@@ -51,10 +51,42 @@ def test_representative_diagnostic_uses_separate_report_and_strict_gates(tmp_pat
                        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=45)
     report = json.loads((tmp_path / 'benchmark' / '15-benchmark-diagnostic-pytest.json').read_text())
     assert not (tmp_path / 'benchmark' / '15-benchmark-report.json').exists()
-    assert report['trials'] == 13 and report['tool_calls'] == 26
+    assert report['trials'] == 15 and report['tool_calls'] == 30
     assert p.returncode == (0 if report['passed'] == report['trials'] else 1)
     for item in report['pytest_parity_diagnostics']:
         assert set(item) == {'run', 'id', 'classification'}
         assert item['classification'] in {'pytest_duration_only', 'other_difference', 'unverifiable'}
         result = next(r for r in report['results'] if r['run'] == item['run'] and r['id'] == item['id'])
         assert not result['gates']['stdout_parity'] or item['classification'] == 'unverifiable'
+
+
+def test_representative_reports_negative_cases_and_original_gate(tmp_path):
+    """E4: ошибочные кейсы без отрицательного сжатия + гейт original.min_raw_tokens."""
+    import json
+    import os
+    from pathlib import Path
+    import shutil
+    import subprocess
+    import sys
+
+    repo = Path(__file__).resolve().parents[1]
+    scripts = tmp_path / 'scripts'
+    scripts.mkdir()
+    shutil.copy2(repo / 'scripts' / 'bench_representative.py', scripts / 'bench_representative.py')
+    (tmp_path / 'benchmark').mkdir()
+    env = {**os.environ, 'PYTHONPATH': str(repo)}
+    proc = subprocess.run([sys.executable, str(scripts / 'bench_representative.py'),
+                           '--runs', '1'], cwd=tmp_path, env=env,
+                          capture_output=True, text=True, timeout=45)
+    report = json.loads((tmp_path / 'benchmark' / '15-benchmark-report.json').read_text())
+    assert report['tasks'] == 15
+    assert set(report['error_cases']) == {
+        'test-fail', 'build-error', 'test-fail-large', 'shell-error'}
+    assert report['negative_compression_fixed'] is True
+    assert all(case['saving'] >= 0 for case in report['error_cases'].values())
+    gate = report['original_gate']
+    assert gate['gate_ok'] is True
+    assert gate['small'] == {'raw_tokens': 1, 'published': False, 'meta_chars': 0}
+    assert gate['large']['published'] is True and gate['large']['meta_chars'] > 0
+    assert isinstance(report['parity_flaky'], list)
+    assert proc.returncode in (0, 1)

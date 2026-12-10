@@ -71,3 +71,16 @@ def test_syntax_error_reported_not_raised(tmp_path):
 def test_builtin_scan_reports_nothing_extra():
     report = _loader.load_plugins(force=True)
     assert report["loaded"].get("dropin/hello") is None
+
+
+def test_no_project_plugins_kill_switch(tmp_path, monkeypatch):
+    """Rollback: MULTI_CLI_NO_PROJECT_PLUGINS=1 оставляет только builtin."""
+    _write_plugin(tmp_path / ".multi-cli" / "plugins", "demo")
+    monkeypatch.setenv("MULTI_CLI_PLUGINS", str(tmp_path / "envplugins"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MULTI_CLI_NO_PROJECT_PLUGINS", "1")
+    assert [origin for origin, _ in _loader.candidate_dirs()] == ["builtin"]
+    report = _loader.load_plugins(force=True)
+    assert "dropin/hello" not in report["loaded"]
+    assert all(origin == "builtin" for origin in report["loaded"].values())
+    assert _pyplugin.match(("hello", "x")) is None

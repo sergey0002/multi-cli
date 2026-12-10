@@ -39,6 +39,11 @@ ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "research" / "plugin-assortment.json"
 BENCH = ROOT / "benchmark" / "15-benchmark-report.json"
 
+#: Версия схемы реестра и отчёта (F2). Старые отчёты без версии считаются 1.
+SCHEMA_VERSION = 1
+REQUIRED_ENTRY_FIELDS = ("id", "family", "argv_prefix", "status", "caption",
+                         "attrs", "evidence")
+
 WEIGHTS = {"impact": 0.45, "volume": 0.30, "spread": 0.15,
            "risk": 0.05, "size": 0.05}
 TIER_VOLUME = {"tier-a": 1.0, "tier-b": 0.7}
@@ -59,6 +64,39 @@ def _family_volume() -> dict[str, float]:
     if not top:
         return {}
     return {family: round(value / top, 3) for family, value in counts.items()}
+
+
+def validate_registry(data: dict) -> list[dict]:
+    """Проверить реестр по схеме (F2); вернуть список записей или бросить ValueError."""
+    version = data.get("schema_version")
+    if version not in (None, SCHEMA_VERSION):
+        raise ValueError(f"неподдерживаемая версия схемы реестра: {version}")
+    entries = data.get("plugins")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("реестр не содержит plugins")
+    seen = set()
+    for entry in entries:
+        missing = [field for field in REQUIRED_ENTRY_FIELDS if field not in entry]
+        if missing:
+            raise ValueError(f"запись {entry.get('id', '?')}: нет полей {missing}")
+        if entry["id"] in seen:
+            raise ValueError(f"дубликат id: {entry['id']}")
+        seen.add(entry["id"])
+        if entry["status"] not in {"builtin", "tier-a", "tier-b"}:
+            raise ValueError(f"{entry['id']}: неизвестный status {entry['status']!r}")
+    return entries
+
+
+def load_kilo(path: str | Path) -> dict[str, float]:
+    """Доли токенов по семействам из отчёта kilo_history_stats (F2/E5)."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    version = data.get("schema_version")
+    if version not in (None, SCHEMA_VERSION):
+        raise ValueError(f"неподдерживаемая версия схемы Kilo-отчёта: {version}")
+    families = data.get("families") or []
+    total = sum(int(row.get("tokens", 0)) for row in families) or 1
+    return {str(row.get("family")): round(int(row.get("tokens", 0)) / total, 4)
+            for row in families if row.get("tokens")}
 
 
 def _impact(entry: dict) -> float:
@@ -193,22 +231,32 @@ def render_markdown(rated: list[dict], attrs: list[dict], coverage: float) -> st
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--registry", default=str(REGISTRY))
+    parser.add_argument("--registry", "--candidates", dest="registry",
+                        default=str(REGISTRY))
+    parser.add_argument("--kilo", default=None,
+                        help="JSON-отчёт scripts/kilo_history_stats.py (E5)")
     parser.add_argument("--coverage", type=float, default=0.95)
     parser.add_argument("--top", type=int, default=0, help="ограничить вывод")
+    parser.add_argument("--out", default=None, help="записать Markdown в файл")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
     data = json.loads(Path(args.registry).read_text(encoding="utf-8"))
-    rated = score(data["plugins"])
+    entries = validate_registry(data)
+    volumes = load_kilo(args.kilo) if args.kilo else None
+    rated = score(entries, family_volume=volumes)
     attrs = select_attrs(rated, args.coverage)
     shown = rated[: args.top] if args.top else rated
     if args.json:
-        print(json.dumps({"candidates": shown, "attrs": attrs,
+        print(json.dumps({"schema_version": SCHEMA_VERSION,
+                          "candidates": shown, "attrs": attrs,
                           "coverage": args.coverage},
                          ensure_ascii=False, indent=2))
     else:
-        print(render_markdown(shown, attrs, args.coverage))
+        markdown = render_markdown(shown, attrs, args.coverage)
+        if args.out:
+            Path(args.out).write_text(markdown + "\n", encoding="utf-8")
+        print(markdown)
     return 0
 
 

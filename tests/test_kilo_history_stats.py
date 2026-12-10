@@ -152,3 +152,56 @@ def test_render_markdown_and_json(db: Path, tmp_path: Path, capsys: pytest.Captu
 def test_main_missing_db_exits(tmp_path: Path):
     with pytest.raises(SystemExit, match="не найден"):
         khs.main(["--db", str(tmp_path / "nope.db"), "--quiet"])
+
+
+def test_redact_masks_common_secret_shapes():
+    assert khs.redact("curl -H 'Authorization: Bearer abc123456789' api") == (
+        "curl -H 'Authorization: Bearer <REDACTED>' api")
+    assert khs.redact("deploy --token=abc123 --password hunter2") == (
+        "deploy --token=<REDACTED> --password <REDACTED>")
+    assert khs.redact("deploy --password=hunter2") == "deploy --password=<REDACTED>"
+    assert khs.redact("run --api-key sk-1234567890 --secret s3cr3t") == (
+        "run --api-key <REDACTED> --secret <REDACTED>")
+    assert "hunter2" not in khs.redact("password=hunter2")
+    assert khs.redact("git status --short") == "git status --short"
+
+
+def test_iter_calls_redacts_by_default(db: Path):
+    secret = "token=sk-live-1234567890"
+    con = sqlite3.connect(db)
+    con.execute("insert into part values ('p12', 's1', 2100, ?)",
+                (json.dumps({"type": "tool", "tool": "bash",
+                             "state": {"status": "completed",
+                                       "input": {"command": f"curl {secret}"}}}),))
+    con.commit()
+    con.close()
+    con = khs.open_db(str(db))
+    try:
+        masked = list(khs.iter_calls(con))
+        plain = list(khs.iter_calls(con, redact_secrets=False))
+    finally:
+        con.close()
+    assert any("sk-live" not in row["command"] and "<REDACTED>" in row["command"]
+               for row in masked)
+    assert any("sk-live-1234567890" in row["command"] for row in plain)
+
+
+def test_main_no_redact_keeps_command(db: Path, tmp_path: Path):
+    out = tmp_path / "s.json"
+    rc = khs.main(["--db", str(db), "--json", str(out), "--no-redact", "--quiet"])
+    assert rc == 0
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["schema_version"] == 1
+
+
+def test_schema_flag_prints_stable_json_schema(capsys):
+    assert khs.main(["--schema"]) == 0
+    schema = json.loads(capsys.readouterr().out)
+    assert schema["properties"]["schema_version"]["const"] == 1
+    assert "families" in schema["required"]
+
+
+def test_main_writes_schema_version(db: Path, tmp_path: Path):
+    out = tmp_path / "s.json"
+    assert khs.main(["--db", str(db), "--json", str(out), "--quiet"]) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["schema_version"] == 1

@@ -6,6 +6,10 @@
 ``multi_cli/plugins/<domain>/<name>/``. Одинаковый ``name`` — побеждает
 старший, в отчёте ``shadowed: <name>``.
 
+Rollback-переключатель (не trust-флаг): ``MULTI_CLI_NO_PROJECT_PLUGINS=1``
+отключает все drop-in каталоги (env/project/user) и оставляет только
+встроенные плагины.
+
 Форма одна: папка с ``plugin.py`` (класс-наследник ``Plugin``). Полное
 доверие: код исполняется с правами пользователя, флагов и реестров нет.
 """
@@ -22,6 +26,9 @@ _BUILTIN_ROOT = Path(__file__).resolve().parent
 
 def candidate_dirs() -> list[tuple[str, Path]]:
     """Каталоги загрузки от высшего приоритета к низшему."""
+    if os.environ.get("MULTI_CLI_NO_PROJECT_PLUGINS", "").lower() in (
+            "1", "on", "true", "yes"):
+        return [("builtin", _BUILTIN_ROOT)]
     dirs: list[tuple[str, Path]] = []
     env = os.environ.get("MULTI_CLI_PLUGINS", "")
     for part in env.split(":"):

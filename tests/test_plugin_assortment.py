@@ -117,3 +117,66 @@ def test_markdown_lists_every_candidate():
         capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.count("\n| ") >= 76
+
+
+def test_validate_registry_rejects_bad_data():
+    with pytest.raises(ValueError, match="неподдерживаемая версия"):
+        pa.validate_registry({"schema_version": 2, "plugins": []})
+    with pytest.raises(ValueError, match="не содержит plugins"):
+        pa.validate_registry({"schema_version": 1})
+    with pytest.raises(ValueError, match="нет полей"):
+        pa.validate_registry({"schema_version": 1, "plugins": [{"id": "a/b"}]})
+    with pytest.raises(ValueError, match="дубликат id"):
+        pa.validate_registry({"plugins": [
+            {"id": "a/b", "family": "a", "argv_prefix": [], "status": "tier-a",
+             "caption": "x", "attrs": [], "evidence": {}},
+            {"id": "a/b", "family": "a", "argv_prefix": [], "status": "tier-a",
+             "caption": "x", "attrs": [], "evidence": {}}]})
+    with pytest.raises(ValueError, match="неизвестный status"):
+        pa.validate_registry({"plugins": [
+            {"id": "a/b", "family": "a", "argv_prefix": [], "status": "weird",
+             "caption": "x", "attrs": [], "evidence": {}}]})
+
+
+def test_validate_registry_accepts_legacy_without_version():
+    entry = {"id": "a/b", "family": "a", "argv_prefix": [], "status": "tier-a",
+             "caption": "x", "attrs": [], "evidence": {}}
+    assert pa.validate_registry({"plugins": [entry]}) == [entry]
+
+
+def test_load_kilo_versions_and_shares(tmp_path):
+    report = tmp_path / "kilo.json"
+    report.write_text(json.dumps({
+        "schema_version": 1,
+        "families": [{"family": "git status", "tokens": 600},
+                     {"family": "pytest", "tokens": 300},
+                     {"family": "empty", "tokens": 0}],
+    }), encoding="utf-8")
+    assert pa.load_kilo(report) == {"git status": 0.6667, "pytest": 0.3333}
+    legacy = tmp_path / "legacy.json"
+    legacy.write_text(json.dumps({"families": [{"family": "git", "tokens": 10}]}),
+                      encoding="utf-8")
+    assert pa.load_kilo(legacy) == {"git": 1.0}
+    future = tmp_path / "future.json"
+    future.write_text(json.dumps({"schema_version": 99, "families": []}),
+                      encoding="utf-8")
+    with pytest.raises(ValueError, match="неподдерживаемая версия"):
+        pa.load_kilo(future)
+
+
+def test_cli_kilo_candidates_out_and_json(tmp_path):
+    kilo = tmp_path / "kilo.json"
+    kilo.write_text(json.dumps({
+        "schema_version": 1,
+        "families": [{"family": "git", "tokens": 100}]}), encoding="utf-8")
+    out = tmp_path / "assortment.md"
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "plugin_assortment.py"),
+         "--candidates", str(pa.REGISTRY), "--kilo", str(kilo),
+         "--out", str(out), "--top", "2"], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    assert out.exists() and "## 1. Кандидаты" in out.read_text(encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "plugin_assortment.py"), "--json",
+         "--top", "1"], capture_output=True, text=True)
+    assert json.loads(proc.stdout)["schema_version"] == 1

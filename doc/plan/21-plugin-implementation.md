@@ -1,6 +1,7 @@
 # 21. Реализация плана 20 без базы Kilo (декомпозиция)
 
-**Статус:** план, не начато · **Дата:** 2026-12-09 · **Зависимости:**
+**Статус:** M1–M5 выполнены (A1–A4, B1–B5, C1–C6, D1–D4, E1–E4, F1–F4);
+E5 заблокирован базой Kilo · **Дата:** 2026-12-09 · **Зависимости:**
 [20-plugin-tools.md](20-plugin-tools.md), [19-token-accounting.md](19-token-accounting.md),
 `doc/constitution.md` 6.17–6.36.
 **Граница:** всё, что **не требует** `kilo.db`. База Kilo — отдельный checkpoint
@@ -151,19 +152,19 @@ python3 scripts/plugin_assortment.py \
 - [x] Валидация манифестов (P0) — `c6c8f07d`, 51/51.
 - [x] Kilo-скрипт и синтетический тест — `4ab3d554`.
 - [x] Обновить индекс `doc/plan/README.md`.
-- [ ] **Снять baseline перед первым коммитом кода:** пересобрать `.venv`
+- [x] **Снять baseline перед первым коммитом кода:** пересобрать `.venv`
       (`python3 -m venv .venv && .venv/bin/pip install -e . pytest pyyaml coverage pytest-cov`),
       прогнать полный набор, зафиксировать известные падения
       (`test_builtin_snapshot_in_sync_and_no_yaml`, `verify_docs` — 3 ключа,
       coverage 99,92% < 100, smoke A13/G3) — не чинить до D1/C3.
-- [ ] Демонтировать YAML-DSL (C3) — после конвертации D1; падающий
+- [x] Демонтировать YAML-DSL (C3) — после конвертации D1; падающий
       `test_builtin_snapshot_in_sync_and_no_yaml` уходит вместе со снапшотом.
-- [ ] Собрать golden-фикстуры из `tests/samples` для новых digest.
-- [ ] Добавить `--redact` и JSON-schema (F1/F2).
-- [ ] Добавить ошибочные кейсы в бенчмарк (B4/E4).
-- [ ] Определить rollback-переключатель Python-стадии: конфиг-ключ (не trust);
-      для drop-in остаётся kill-switch `MULTI_CLI_NO_PROJECT_PLUGINS=1` из плана 20.
-- [ ] **Первый шаг реализации — A1** (каркас `tools/`: `Op`, `REGISTRY`), затем
+- [x] Собрать golden-фикстуры из `tests/samples` для новых digest (52 кейса).
+- [x] Добавить `--redact` и JSON-schema (F1/F2).
+- [x] Добавить ошибочные кейсы в бенчмарк (B4/E4).
+- [x] Определить rollback-переключатель Python-стадии: конфиг-ключ (не trust);
+      для drop-in реализован kill-switch `MULTI_CLI_NO_PROJECT_PLUGINS=1` из плана 20.
+- [x] **Первый шаг реализации — A1** (каркас `tools/`: `Op`, `REGISTRY`), затем
       A2 (`OutputDoc` с запросами §2.3.1/§2.3.2); старт — только после явного
       подтверждения пользователя.
 

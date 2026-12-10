@@ -40,6 +40,72 @@ from pathlib import Path
 
 DEFAULT_DB = "~/.local/share/kilo/kilo.db"
 
+#: Версия схемы JSON-отчёта (F2). Потребители проверяют совместимость.
+SCHEMA_VERSION = 1
+
+#: Стабильная схема отчёта (F2): обязательные поля и типы. Добавление новых
+#: необязательных полей не меняет версию; удаление/переименование — мажорная.
+JSON_SCHEMA = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "multi-cli/kilo-history-stats.json",
+    "title": "Kilo history stats",
+    "type": "object",
+    "required": ["schema_version", "meta", "totals", "families", "commands"],
+    "properties": {
+        "schema_version": {"const": SCHEMA_VERSION},
+        "meta": {"type": "object", "required": ["db", "window", "project"]},
+        "totals": {
+            "type": "object",
+            "required": ["calls", "errors", "empty", "chars", "bytes", "tokens"],
+            "properties": {
+                "calls": {"type": "integer", "minimum": 0},
+                "errors": {"type": "integer", "minimum": 0},
+                "empty": {"type": "integer", "minimum": 0},
+                "chars": {"type": "integer", "minimum": 0},
+                "bytes": {"type": "integer", "minimum": 0},
+                "tokens": {"type": "integer", "minimum": 0},
+            },
+        },
+        "families": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["family", "calls", "tokens", "errors", "empty"],
+                "properties": {
+                    "family": {"type": "string"},
+                    "calls": {"type": "integer", "minimum": 0},
+                    "tokens": {"type": "integer", "minimum": 0},
+                    "errors": {"type": "integer", "minimum": 0},
+                    "empty": {"type": "integer", "minimum": 0},
+                },
+            },
+        },
+        "commands": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["command", "calls", "tokens", "family"],
+                "properties": {
+                    "command": {"type": "string"},
+                    "calls": {"type": "integer", "minimum": 0},
+                    "tokens": {"type": "integer", "minimum": 0},
+                    "family": {"type": "string"},
+                },
+            },
+        },
+    },
+}
+
+#: Секреты, которые маскируются по умолчанию (F1). Значение не сохраняется.
+SECRET_PATTERNS = (
+    (re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 <REDACTED>"),
+    (re.compile(r"(?i)\b(token|api[_-]?key|apikey|password|passwd|secret)"
+                r"\s*=\s*([^\s,;\"']+)"),
+     r"\1=<REDACTED>"),
+    (re.compile(r"(?i)(--(?:token|api-key|apikey|password|secret|auth))\s+([^\s]+)"),
+     r"\1 <REDACTED>"),
+)
+
 #: Обёртки, которые не меняют смысл команды (снимаются перед определением семьи).
 WRAPPERS = {"sudo", "doas", "nohup", "time", "nice", "env", "command", "exec"}
 SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
@@ -193,12 +259,20 @@ def estimate_tokens(text: str) -> int:
     return len(text.encode("utf-8", errors="replace")) // 4
 
 
+def redact(text: str) -> str:
+    """Маскировать секреты в команде (F1); остальной текст не меняется."""
+    for pattern, replacement in SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
 def iter_calls(
     con: sqlite3.Connection,
     project: str = "all",
     since_ms: int | None = None,
     until_ms: int | None = None,
     progress: bool = False,
+    redact_secrets: bool = True,
 ):
     """Один проход по part: вызывает yield по каждому tool-вызову с командой."""
     where: list[str] = []
@@ -246,7 +320,7 @@ def iter_calls(
             "time_ms": tc,
             "tool": obj.get("tool") or "",
             "status": state.get("status") or "",
-            "command": command.strip(),
+            "command": redact(command.strip()) if redact_secrets else command.strip(),
             "output_chars": len(output),
             "output_bytes": len(output.encode("utf-8", errors="replace")),
             "tokens": estimate_tokens(output),
@@ -452,7 +526,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--md", dest="md_out", default=None, help="куда писать Markdown")
     ap.add_argument("--progress", action="store_true", help="прогресс в stderr")
     ap.add_argument("--quiet", action="store_true", help="не печатать отчёт в stdout")
+    ap.add_argument("--no-redact", action="store_true",
+                    help="не маскировать секреты (только для локального анализа)")
+    ap.add_argument("--schema", action="store_true",
+                    help="напечатать JSON-schema отчёта и выйти")
     args = ap.parse_args(argv)
+
+    if args.schema:
+        print(json.dumps(JSON_SCHEMA, ensure_ascii=False, indent=2))
+        return 0
 
     con = open_db(args.db)
     try:
@@ -460,6 +542,7 @@ def main(argv: list[str] | None = None) -> int:
             con, project=args.project,
             since_ms=day_ms(args.since), until_ms=day_ms(args.until, end=True),
             progress=args.progress,
+            redact_secrets=not args.no_redact,
         )
         stats = build_stats(calls)
     finally:
@@ -473,7 +556,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.json_out:
         Path(args.json_out).write_text(
-            json.dumps({"meta": meta, **stats}, ensure_ascii=False, indent=2),
+            json.dumps({"schema_version": SCHEMA_VERSION, "meta": meta, **stats},
+                       ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
     if args.md_out:
