@@ -5,8 +5,16 @@
 `transform(doc)`; общая логика — наследование (`git/_base.py`), синонимы
 (`pip3 install`, `npm i`, `npx jest`) — отдельные классы с тем же `transform`.
 Поведение движка — [05-plugin-engine.md](05-plugin-engine.md). Реестр
-проверяется golden-тестом (52 кейса, `tests/golden/manifests/*.json`) и
+проверяется golden-тестом (202 кейса в 50 файлах, `tests/golden/manifests/*.json`; источник истины — `scripts/gen_plugin_golden.py --check/--update`) и
 `tests/ratchet_known_plugins.json`.
+
+Каждый плагин объявляет `caption` (ASCII, ≤80) и `answers` — вопрос из
+закрытого списка 6.18 (кроме исключений D4: `read/*`, `gh/api`, `search/*` —
+content delivery). Ответ строит движок (`multi_cli/plugins/_answers.py`) по
+`raw_text`/`stderr_text`; он публикуется как `view.format: answer`, только если
+не проигрывает digest'у по содержанию (6.20/6.23), иначе остаётся digest.
+`on_empty` задан явно у всех плагинов (6.34); `handles_failure`/`streams` — по
+матрице плана 22 §4.
 
 Колонки: **prefix** — `argv_prefix`; **поведение** — ключевые атрибуты класса
 (`always_view`, `preview`, `defaults`, `env`, `on_empty`, `truncate`,
