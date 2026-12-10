@@ -1,10 +1,5 @@
 cli-results/
 
-# Kilo history statistics may contain command strings with secrets; keep generated
-# reports out of Git (the script itself is tracked).
-benchmark/kilo-history-stats.json
-benchmark/kilo-history-stats.md
-
 __pycache__/
 *.py[cod]
 .pytest_cache/
