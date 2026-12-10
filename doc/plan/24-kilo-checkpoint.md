@@ -5,9 +5,11 @@
 «Kilo checkpoint»** · **Зависимости:** [20-token-potential](20-token-potential.md)
 §6 (методика), [22](22-plugin-hardening.md) §7 (DoD).
 
-Артефакты: `benchmark/kilo-history-stats.{json,md}`,
-`benchmark/multicli-usage-report.{json,md}`,
+Артефакты: `benchmark/multicli-usage-report.{json,md}`,
 `benchmark/multicli-usage-invocations.jsonl`, `benchmark/assortment-v1.md`.
+`benchmark/kilo-history-stats.{json,md}` — **локально, вне git** (`.gitignore`:
+в строках команд могут быть секреты); их агрегаты (34 сессии, 733 вызова,
+353 005 токенов, распределение по семьям) перенесены в `assortment-v1.md` §1.
 Итог: `realized` 137 646 токенов, `no_full_read_rate` 49.7%, `R = 34.7%`
 (между «сейчас» и консервативным сценарием; прогноз 40–50% не подтверждён).
 
@@ -78,9 +80,13 @@ python3 benchmark/multicli_usage_report.py \
 
 ## 3. Критерии приёмки E5
 
-1. `benchmark/kilo-history-stats.{json,md}` и
-   `benchmark/multicli-usage-report.{json,md}` — в репозитории, воспроизводимы
-   командами из §2.
+1. `benchmark/multicli-usage-report.{json,md}`,
+   `benchmark/multicli-usage-invocations.jsonl`, `benchmark/assortment-v1.md` —
+   в репозитории, воспроизводимы командами из §2.2–2.4.
+   `benchmark/kilo-history-stats.{json,md}` — локальный артефакт (вне git по
+   `.gitignore`: redaction не гарантирует отсутствие секретов в командах); их
+   агрегаты обязаны быть перенесены в `assortment-v1.md` §1 — проверяемая часть
+   воспроизводима без `kilo.db`.
 2. `no_full_read_rate` и `realized_saved_tokens` посчитаны на одном окне;
    расхождение с `net_saved` объяснено (полные чтения отменяют сжатие).
 3. v1 vs v0: дельты приоритетов объяснены по семьям; семьи с отрицательным
