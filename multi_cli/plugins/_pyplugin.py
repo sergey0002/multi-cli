@@ -186,8 +186,7 @@ def match(argv: tuple[str, ...] | list[str]) -> type | None:
             continue
         name = getattr(cls, "name", "")
         if (score > best_score
-                or (score == best_score and best is not None
-                    and name < getattr(best, "name", ""))):
+                or (score == best_score and name < getattr(best, "name", ""))):
             best, best_score = cls, score
     return best
 
@@ -304,7 +303,6 @@ def _apply_children(parent_cls: type, doc: OutputDoc, cfg: dict,
         return doc
     if doc.depth >= 8:
         raise ValueError("children: depth > 8")
-    mode = "first"
     matched = [spec for spec in children
                if _when_ok((spec or {}).get("when") or {}, doc)]
     if not matched:
@@ -312,7 +310,6 @@ def _apply_children(parent_cls: type, doc: OutputDoc, cfg: dict,
         if default is not None:
             matched = [default]
     parent_name = getattr(parent_cls, "name", "") or ""
-    applied_any = False
     for spec in matched:
         name = spec.get("name", "")
         if name and name in doc.chain + [parent_name]:
@@ -341,9 +338,7 @@ def _apply_children(parent_cls: type, doc: OutputDoc, cfg: dict,
         doc = out
         doc.chain = child_doc.chain
         doc.depth = child_doc.depth
-        applied_any = True
-        if mode == "first":
-            break
+        break                     # контракт §2.10.1: первый подходящий ребёнок
     return doc
 
 

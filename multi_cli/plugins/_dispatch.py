@@ -54,10 +54,3 @@ def normalize_tokens(tokens: list[str]) -> list[str]:
         tokens = list(tokens)
         tokens[0] = first.rsplit("/", 1)[-1]
     return tokens
-
-
-def match_by_name(name: str, manifests: list[dict]) -> dict | None:
-    for m in manifests:
-        if m["name"] == name:
-            return m
-    return None

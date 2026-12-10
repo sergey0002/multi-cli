@@ -11,6 +11,6 @@ class ReadCat(Plugin):
     hint = "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100"
 
     def transform(self, doc):
-        if doc.is_json():          # однострочный JSON нельзя резать построчно
+        if doc.is_json:            # однострочный JSON нельзя резать построчно
             return doc
         return doc.truncate_lines(300)
