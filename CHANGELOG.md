@@ -1,5 +1,8 @@
 # Changelog
 
+## Не выпущено — тишина без extra `[tokens]`
+- `multi_cli/tokens.py`: отсутствие `tiktoken` (extra `multi-cli[tokens]` не установлен) — штатный режим по конституции 2.8, больше не печатает warning в stderr на каждом вызове; `source()` по-прежнему `"heuristic"`, причина доступна в `tokens.error()`. Warning остаётся для битого файла рангов и для явно заданного `MULTI_CLI_TOKENIZER`, который не удалось загрузить.
+
 ## Не выпущено — плагин `ls -la` (search/ls-la)
 - Новый встроенный плагин `search/ls-la` (`multi_cli/plugins/search/ls-la/plugin.py`), `argv_prefix = ("ls", "-la")`: длинный листинг разбирается в компактный ответ `answers: inventory` — `entries/dirs/files/links/hidden/bytes/blocks` + имена (каталог `name/`, файл `name size`, `link -> target`), без колонок прав/владельца/даты.
 - Ответ достаточен без чтения `stdout` (6.20): счётчики и имена в view, `verdict` в `processing.verdict`; ошибки stderr (`cannot open directory`, `Permission denied`, …) → `verdict: failed` и строки ошибки в view; пустой каталог → `verdict: empty`; неизвестный формат листинга → fallback по строкам, чтобы имена не терялись.

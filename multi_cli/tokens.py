@@ -83,7 +83,15 @@ def _load() -> None:
                                          mergeable_ranks=ranks,
                                          special_tokens=_SPECIAL)
             _source = "tiktoken"
-        except Exception as exc:            # битый файл/нет extra — не падаем
+        except ModuleNotFoundError as exc:
+            # extra [tokens] не установлен — штатный режим (конституция 2.8),
+            # без warning: иначе каждый вызов multi-exec печатал бы шум.
+            _encoder = None
+            _error = f"{type(exc).__name__}: {exc}"
+            if override:
+                _warn(f"tokenizer unavailable ({_error})")
+            _source = "heuristic"
+        except Exception as exc:            # битый файл — warning + эвристика
             _encoder = None
             _error = f"{type(exc).__name__}: {exc}"
             _warn(f"tokenizer unavailable ({_error})")
