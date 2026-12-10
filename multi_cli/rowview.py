@@ -42,8 +42,7 @@ DEFAULT_ROW = {
     "cmd_executed_when_differs": True,
     "ms_threshold_ms": 500,
     "relative_paths": True,
-    "inline_max_tokens": 50,   # ≈200 байт ASCII (план 19)
-    "inline_max_bytes": 200,   # deprecated: байты
+    "inline_max_tokens": 50,   # ≈200 байт ASCII (план 19); inline_max_bytes — deprecated
     "inline_only_when_detail_meta": True,
     "keep_line_counts": False,
     "dup_channels_minimal": True,

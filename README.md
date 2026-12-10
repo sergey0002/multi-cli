@@ -367,7 +367,7 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 | Домен | Кол-во | Плагины |
 |-------|--------|---------|
 | `git` | 12 | `_parent`, `status`, `diff`, `log`, `show`, `add`, `commit`, `push`, `stash`, `branch`, `remote`, `blame` |
-| `search` | 5 | `grep`, `rg`, `find`, `ls`, `tree` |
+| `search` | 6 | `grep`, `rg`, `find`, `ls`, `ls-la`, `tree` |
 | `read` | 5 | `cat`, `head`, `tail`, `sed`, `nl` |
 | `test` | 6 | `pytest`, `pytest-module`, `jest`, `jest-npx`, `go-test`, `cargo-test` |
 | `lint` | 6 | `ruff`, `clippy`, `eslint`, `tsc`, `mypy`, `prettier` |
@@ -376,7 +376,7 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 | `gh` | 4 | `api`, `pr`, `run`, `run-view` |
 | `docker` | 3 | `ps`, `logs`, `kubectl` |
 
-Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `python -m pytest` → `test/pytest-module` (wildcard `*`). Общая логика — наследование классов (`git/_base.py`), синонимы (`pip3 install`, `npm i`, `npx jest`) — отдельные классы с тем же `transform`.
+Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `ls -la` → `search/ls-la`, `python -m pytest` → `test/pytest-module` (wildcard `*`). Общая логика — наследование классов (`git/_base.py`), синонимы (`pip3 install`, `npm i`, `npx jest`) — отдельные классы с тем же `transform`.
 
 Контракт плагина (класс): `name`, `argv_prefix`, `inject`, `defaults`, `env`, `on_empty` (политика 6.34), `original` (политика 6.28), `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `streams`, `exclude_argv`, `children`, `view_format`, `hint` (любой исход), `hint_ok` (только зелёный прогон: `status=ok`, `exit=0`, без таймаута и без critical-строк в errors-sidecar; при наличии заменяет `hint` на успехе), `tests` (golden), а также переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`. Обработка — `transform(doc)` методами `OutputDoc` (`keep_lines`, `group_by_lines`, `head_tail`, `truncate_bytes`, …).
 

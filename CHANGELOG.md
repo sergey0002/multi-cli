@@ -1,5 +1,13 @@
 # Changelog
 
+## Не выпущено — плагин `ls -la` (search/ls-la)
+- Новый встроенный плагин `search/ls-la` (`multi_cli/plugins/search/ls-la/plugin.py`), `argv_prefix = ("ls", "-la")`: длинный листинг разбирается в компактный ответ `answers: inventory` — `entries/dirs/files/links/hidden/bytes/blocks` + имена (каталог `name/`, файл `name size`, `link -> target`), без колонок прав/владельца/даты.
+- Ответ достаточен без чтения `stdout` (6.20): счётчики и имена в view, `verdict` в `processing.verdict`; ошибки stderr (`cannot open directory`, `Permission denied`, …) → `verdict: failed` и строки ошибки в view; пустой каталог → `verdict: empty`; неизвестный формат листинга → fallback по строкам, чтобы имена не терялись.
+- Лимит 200 записей с явным маркером `... N entries omitted ...`; при усечении/ошибке/большом источнике ответ содержит `where.full` (6.37). ANSI-коды срезаются до разбора; device-файлы (`major, minor`) не считаются байтами.
+- Контракт: `caption`, `on_empty: warn`, `streams: both`, `handles_failure: true`, golden `tests/golden/manifests/search__ls-la.json` (3 формы), ratchet-сэмпл `tests/samples/ls-la-long` (90,4% экономии, gate PASS), кейс в `audit_sufficiency.py`; тесты — `tests/test_ls_la.py`.
+- Исправление регрессии плана 19: `row.inline_max_bytes` больше не считается «явно заданным» из дефолтов (убран из `DEFAULT_CONFIG`/`DEFAULT_ROW`), поэтому warning о deprecated-ключе не печатается на каждом запуске.
+- Документация: README, `references/plugins.md`, `doc/state/06-plugin-catalog.md`, `00-product-scope.md`, `13-reference-cases.md` (E8 → `search/ls-la`).
+
 ## Не выпущено — план 19: токен-учёт (T1–T6)
 - **`multi_cli/tokens.py`** — источник истины по токенам: `count(text, sha256)`, `source()` (`"tiktoken"` | `"heuristic"`), `error()`, `truncate(text, limit, marker)`. Ранги `cl100k_base` лежат в пакете (`multi_cli/tokens/cl100k_base.tiktoken`, SHA256 проверяется при загрузке), сеть при работе не нужна; загрузка ленивая, один раз на процесс, счёт кэшируется по sha256 spill'а.
 - **Зависимости (конституция 2.8):** `tiktoken` — только optional extra `multi-cli[tokens]`; без него (или при `MULTI_CLI_TOKENIZER=heuristic`) работает эвристика `bytes // 4`. Битый/чужой файл рангов и отсутствие extra → warning в stderr + fallback, не падение.

@@ -42,6 +42,7 @@
   "search/find",
   "search/grep",
   "search/ls",
+  "search/ls-la",
   "search/rg",
   "search/tree",
   "test/cargo-test",

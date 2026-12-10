@@ -144,7 +144,7 @@ smart-case, вывод — JSONL, поиск рекурсивный с искл�
 | E5 | `git stash list` | git/stash | rc=0 |
 | E6 | `git remote -v` | git/remote | rc=0 |
 | E7 | `git blame -L 1,2 -- multi_cli/cli.py` | git/blame | rc=0 |
-| E8 | `ls -la` (фикстура) | search/ls | rc=0, tree/счётчики |
+| E8 | `ls -la` (фикстура) | search/ls-la | rc=0, counts + компактный список |
 | E9 | `cat` длинного файла (300 строк) | read/cat | rc=0, окно + omitted |
 | E10 | `head -n 20` / `tail -n 20` | read/head, tail | rc=0 |
 | E11 | `wc -l file` | generic | rc=0 |

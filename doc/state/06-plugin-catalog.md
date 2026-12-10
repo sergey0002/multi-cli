@@ -51,7 +51,7 @@ content delivery). Ответ строит движок (`multi_cli/plugins/_ans
 | `git/remote` | `git remote` | `strip_lines`, `truncate_lines(`0` (URL — факты) |
 | `git/blame` | `git blame` | `truncate_lines(`200` |
 
-## 2. search (5)
+## 2. search (6)
 
 | Плагин | prefix | Поведение |
 |--------|--------|-----------|
@@ -59,6 +59,7 @@ content delivery). Ответ строит движок (`multi_cli/plugins/_ans
 | `search/rg` | `rg` | как grep |
 | `search/find` | `find` | `preview_min_lines:150`, `head:120`, `tail:30`, `truncate_lines(`240` |
 | `search/ls` | `ls` | `preview_min_lines:150`, `head:120`, `tail:30`, `truncate_lines(`240` |
+| `search/ls-la` | `ls -la` | `answers: inventory`, `streams: both`, `handles_failure: true`; разбор длинного листинга → `entries/dirs/files/links/hidden/bytes/blocks` + компактные имена (каталог `/`, файл с размером, `link -> target`), cap 200 записей с маркером `entries omitted`, ошибки stderr → `verdict: failed` |
 | `search/tree` | `tree` | `preview_min_lines:150`, `head:120`, `tail:30`, `truncate_lines(`240` |
 
 ## 3. read (5)
