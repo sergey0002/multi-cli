@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generated": "2026-12-09",
-  "note": "Assortment registry: builtin Python plugins and Tier A/B candidates. Evidence is benchmark/ratchet/research only; Kilo history is not available yet.",
+  "note": "Assortment registry: builtin Python plugins and Tier A/B candidates. Evidence is benchmark/ratchet/research; Kilo history (E5, 2026-12-01..2026-12-11) is summarized in benchmark/assortment-v1.md, raw stats stay local (gitignored).",
   "sources": [
     "multi_cli/plugins/<domain>/<name>/plugin.py",
     "benchmark/15-benchmark-report.json",
