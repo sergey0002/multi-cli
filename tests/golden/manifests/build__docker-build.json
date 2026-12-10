@@ -20,6 +20,55 @@
       "hint": "image built — do NOT read stdout/stderr; nothing to inspect.",
       "answers": "verdict_failures",
       "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:build/docker-build",
+        "on_empty:warn"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "image built — do NOT read stdout/stderr; nothing to inspect.",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n#1 [1/2] RUN echo x\n#1 DONE 1.2s\nSuccessfully built abcdef123456\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 2\nitem: #1 DONE 1.2s\nitem: Successfully built abcdef123456\nwhere: full=<spill>/2026-12-10/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:build/docker-build",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "image built — do NOT read stdout/stderr; nothing to inspect.",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 2\nitem: #1 DONE 1.2s\nitem: Successfully built abcdef123456\nwhere: full=<spill>/2026-12-10/<id>.stdout"
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "error: simulated failure\n",
+      "has_view": true,
+      "applied": [
+        "plugin:build/docker-build",
+        "errors_section_skipped",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "полный вывод сборки: stdout.path / stderr.path",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

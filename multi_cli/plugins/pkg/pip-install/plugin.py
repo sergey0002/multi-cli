@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class PipInstall(Plugin):
     name = "pkg/pip-install"
+    on_empty = 'ok'
     answers = "verdict_failures"
     caption = "pip install digest"
     argv_prefix = ("pip", "install")

@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Jest(Plugin):
     name = "test/jest"
+    on_empty = 'warn'
+    handles_failure = True
     answers = "verdict_failures"
     caption = "jest failures and summary"
     argv_prefix = ("jest",)

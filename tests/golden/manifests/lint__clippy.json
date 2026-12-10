@@ -19,6 +19,56 @@
       "hint": "clippy clean — do NOT read stdout/view.",
       "answers": "verdict_failures",
       "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: none"
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:lint/clippy",
+        "on_empty:warn"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "clippy clean — do NOT read stdout/view.",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "a.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: full=<spill>/2026-12-10/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:lint/clippy",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "clippy clean — do NOT read stdout/view.",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: none\nwhere: full=<spill>/2026-12-10/<id>.stdout"
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "error (1)\nerror: simulated failure\n[multi-cli] stderr:\nerror: simulated failure\n",
+      "has_view": true,
+      "applied": [
+        "plugin:lint/clippy",
+        "stderr_diagnostics",
+        "errors_section_skipped",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "фикс: cargo clippy --fix; все цели: cargo clippy -- -D warnings",
+      "answers": "verdict_failures",
+      "expect_answer": null
     }
   ]
 }

@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class NpmInstall(Plugin):
     name = "build/npm-install"
+    on_empty = 'ok'
+    streams = "both"
     answers = "verdict_failures"
     caption = "npm install digest"
     argv_prefix = ("npm", "install")

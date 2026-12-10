@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class SearchRg(Plugin):
     name = "search/rg"
+    on_empty = 'ok'
+    streams = "both"
     caption = "ripgrep matches grouped by file"
     argv_prefix = ("rg",)
     always_view = True

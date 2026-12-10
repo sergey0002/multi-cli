@@ -4,6 +4,7 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitBlame(GitPlugin):
     name = "git/blame"
+    on_empty = 'warn'
     answers = "history"
     caption = "git blame lines"
     argv_prefix = ("git", "blame")

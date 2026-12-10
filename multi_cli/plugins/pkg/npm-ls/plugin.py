@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class NpmLs(Plugin):
     name = "pkg/npm-ls"
+    on_empty = 'warn'
     answers = "inventory"
     caption = "npm ls tree digest"
     argv_prefix = ("npm", "ls")

@@ -4,6 +4,7 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitStatus(GitPlugin):
     name = "git/status"
+    on_empty = 'ok'
     answers = "change_set"
     caption = "git status grouped by XY code"
     argv_prefix = ("git", "status")

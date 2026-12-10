@@ -19,6 +19,54 @@
       "hint": "lint clean — do NOT read stdout/view.",
       "answers": "verdict_failures",
       "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:lint/ruff",
+        "on_empty:ok"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "lint clean — do NOT read stdout/view.",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "a.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\na.py:1:1: F401 unused\na.py:2:1: E501 long\nb.py:1:1: F401 unused\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: failed\ncounts: passed=0 failed=399 skipped=0 errors=399\nitems: 2\nitem: a.py (266)\nitem: b.py (133)\nwhere: full=<spill>/2026-12-10/<id>.stdout errors=<spill>/2026-12-10/<id>.stderr",
+      "has_view": true,
+      "applied": [
+        "plugin:lint/ruff",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "lint clean — do NOT read stdout/view.",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: failed\ncounts: passed=0 failed=399 skipped=0 errors=399\nitems: 2\nitem: a.py (266)\nitem: b.py (133)\nwhere: full=<spill>/2026-12-10/<id>.stdout errors=<spill>/2026-12-10/<id>.stderr"
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "plugin:lint/ruff",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "автофикс: ruff check --fix; только ошибки: ruff check --select E9,F",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
     }
   ]
 }

@@ -4,6 +4,8 @@ from multi_cli.plugins import Plugin
 
 class Mypy(Plugin):
     name = "lint/mypy"
+    on_empty = 'warn'
+    handles_failure = True
     answers = "verdict_failures"
     caption = "mypy findings grouped by file"
     argv_prefix = ("mypy",)

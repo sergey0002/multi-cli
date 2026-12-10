@@ -115,7 +115,7 @@ def audit(entries=None) -> list[dict]:
                              "message": f"caption не ASCII/длиннее 80: {caption!r}"})
 
         on_empty = getattr(cls, "on_empty", None)
-        if on_empty in (None, "warn"):
+        if on_empty is None:
             problems.append({"plugin": name, "rule": "6.34 on_empty",
                              "severity": "info",
                              "message": "политика не задана явно (default warn)"})

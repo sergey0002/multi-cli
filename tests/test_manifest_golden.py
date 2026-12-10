@@ -35,6 +35,9 @@ def _run(monkeypatch, manifest: str, argv: list[str], ident: str,
     view = ""
     if out.get("view"):
         view = Path(out["view"]["path"]).read_text(encoding="utf-8")
+    # golden хранит нормализованные пути: temp-корень заменяется плейсхолдером
+    view = view.replace(tmp, "<spill>").replace(ident, "<id>")
+    out["hint"] = out.get("hint", "").replace(tmp, "<spill>").replace(ident, "<id>")
     return out, view
 
 

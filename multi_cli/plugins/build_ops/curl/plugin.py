@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class Curl(Plugin):
     name = "build/curl"
+    on_empty = 'warn'
     answers = "http_result"
     caption = "curl response digest"
     argv_prefix = ("curl",)

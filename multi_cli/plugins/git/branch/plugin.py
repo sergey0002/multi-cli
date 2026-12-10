@@ -4,6 +4,7 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitBranch(GitPlugin):
     name = "git/branch"
+    on_empty = 'ok'
     answers = "ref_list"
     caption = "git branch list"
     argv_prefix = ("git", "branch")

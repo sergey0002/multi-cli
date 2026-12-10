@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class GhPr(Plugin):
     name = "gh/pr"
+    on_empty = 'ok'
     answers = "inventory"
     caption = "gh pr list digest"
     argv_prefix = ("gh", "pr")

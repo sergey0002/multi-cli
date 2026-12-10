@@ -4,6 +4,7 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitLog(GitPlugin):
     name = "git/log"
+    on_empty = 'ok'
     answers = "history"
     caption = "git log commits without emails"
     argv_prefix = ("git", "log")

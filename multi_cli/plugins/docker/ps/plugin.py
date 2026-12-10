@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class DockerPs(Plugin):
     name = "docker/ps"
+    on_empty = 'ok'
     answers = "inventory"
     caption = "docker ps list"
     argv_prefix = ("docker", "ps")

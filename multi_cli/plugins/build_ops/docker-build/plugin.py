@@ -4,6 +4,9 @@ from multi_cli.plugins import Plugin
 
 class DockerBuild(Plugin):
     name = "build/docker-build"
+    on_empty = 'warn'
+    handles_failure = True
+    streams = "both"
     answers = "verdict_failures"
     caption = "docker build result"
     argv_prefix = ("docker", "build")

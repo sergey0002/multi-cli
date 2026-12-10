@@ -179,7 +179,7 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
             errors = len(re.findall(r"^error(?:\[|:)", text, re.M))
             skipped = len(re.findall(r"^warning:", text, re.M))
             items = _items(text, (r"^error", r"^warning:", r"-->",
-                                  r"expected ", r"^\s*\d+ \|"))
+                                  r"expected ", r"^\s*\d*\|"))
         failed = errors
     else:  # cargo / npm / pip / docker build, npm run
         errors = len(re.findall(
@@ -190,7 +190,7 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
         items = _items(text, (r"^npm err!", r"^npm error", r"^err!", r"^error",
                               r"^error\[", r"^fatal", r"^panic", r"^traceback",
                               r"command not found", r"cannot find module",
-                              r"^\s*--> ", r"^\s*\d+ \|", r"expected `",
+                              r"^\s*--> ", r"^\s*\d* \|", r"expected `",
                               r"^#\d+ (DONE|ERROR)",
                               r"^Successfully (built|installed)",
                               r"^added \d+ packages", r"^Build complete",

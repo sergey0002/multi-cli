@@ -19,6 +19,53 @@
       "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
       "answers": null,
       "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:search/ls",
+        "on_empty:ok"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "a.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "a.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\n… [250 lines omitted · 120+30 shown]. Full output: <spill>/2026-12-10/<id>.stdout\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py\na.py\nb.py",
+      "has_view": true,
+      "applied": [
+        "plugin:search/ls",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "error: simulated failure\n",
+      "has_view": true,
+      "applied": [
+        "plugin:search/ls"
+      ],
+      "state": "applied",
+      "hint": "critical match lines: <spill>/2026-12-10/<id>.errors Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from multi_cli import store
+from multi_cli import exec as exec_mod
+from multi_cli import rowview
 from multi_cli.exec import _apply_passthrough, _needs_output_path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,3 +98,67 @@ def test_cli_single_short_command_is_inline(tmp_path):
     assert row["processing"]["state"] == "passthrough_inline"
     meta = rows[-1]["_meta"]
     assert "stdout.path" not in meta["hint"]
+
+
+def test_passthrough_keep_spill_false_disables(tmp_path, monkeypatch):
+    row = _row(tmp_path, monkeypatch, "a\n" * 40)
+    _apply_passthrough([row], {"passthrough": {"enabled": True, "keep_spill": False}},
+                       {"--filter": None})
+    assert "_passthrough_text" not in row
+
+
+def test_passthrough_skips_special_rows(tmp_path, monkeypatch):
+    for extra in ({"source_error": "boom"}, {"binary": True},
+                  {"stdout": {"text": "x", "bytes": 1}},
+                  {"stdout": {"path": "p", "bytes": 10, "dup_of": "other"}}):
+        row = _row(tmp_path, monkeypatch, "a\n" * 40)
+        row.update(extra)
+        _apply_passthrough([row], {"passthrough": {"enabled": True}},
+                           {"--filter": None})
+        assert "_passthrough_text" not in row, extra
+
+
+def test_passthrough_disabled_by_raw_flag(tmp_path, monkeypatch):
+    row = _row(tmp_path, monkeypatch, "a\n" * 40)
+    _apply_passthrough([row], {"passthrough": {"enabled": True}}, {"--raw": True})
+    assert "_passthrough_text" not in row
+
+
+def test_passthrough_invalid_config(capsys, cfg_factory):
+    cfg_factory({"passthrough": {"max_bytes": -1}})
+    assert exec_mod.main(["--cmd", "id=pt :: echo x"]) == 2
+    obj = json.loads(capsys.readouterr().out)
+    assert "passthrough" in obj["error"]
+
+
+def test_passthrough_zero_bytes_and_missing_path(tmp_path, monkeypatch):
+    for meta in ({"path": "p", "bytes": 0}, {"path": "", "bytes": 10}):
+        row = _row(tmp_path, monkeypatch, "a\n")
+        row["stdout"] = meta
+        _apply_passthrough([row], {"passthrough": {"enabled": True}},
+                           {"--filter": None})
+        assert "_passthrough_text" not in row
+
+
+def test_passthrough_idempotent_marker(tmp_path, monkeypatch):
+    row = _row(tmp_path, monkeypatch, "a\n")
+    _apply_passthrough([row], {"passthrough": {"enabled": True}}, {"--filter": None})
+    _apply_passthrough([row], {"passthrough": {"enabled": True}}, {"--filter": None})
+    assert row["processing"]["applied"].count("passthrough_inline") == 1
+
+
+def test_passthrough_ansi_and_safe_list_switches(tmp_path, monkeypatch):
+    row = _row(tmp_path, monkeypatch, "\x1b[31mred\x1b[0m plain\n")
+    _apply_passthrough([row], {"passthrough": {"enabled": True, "ansi": False,
+                                               "safe_list": False}},
+                       {"--filter": None})
+    assert "\x1b[31m" in row["_passthrough_text"]
+
+
+def test_passthrough_projection_bytes_with_text(tmp_path, monkeypatch):
+    row = _row(tmp_path, monkeypatch, "hello\n")
+    _apply_passthrough([row], {"passthrough": {"enabled": True}}, {"--filter": None})
+    out = rowview.project_row(row, {"row": {"bytes_with_text": True,
+                                            "compact": True}})
+    assert out["stdout"]["text"] == "hello\n"
+    assert out["stdout"]["bytes"] == 6

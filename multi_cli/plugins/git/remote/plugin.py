@@ -4,6 +4,7 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitRemote(GitPlugin):
     name = "git/remote"
+    on_empty = 'ok'
     answers = "ref_list"
     caption = "git remote list"
     argv_prefix = ("git", "remote")

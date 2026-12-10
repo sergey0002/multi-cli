@@ -4,6 +4,7 @@ from multi_cli.plugins import Plugin
 
 class GhRunView(Plugin):
     name = "gh/run-view"
+    on_empty = 'warn'
     answers = "inventory"
     caption = "gh run view hint"
     argv_prefix = ("gh", "run", "view")

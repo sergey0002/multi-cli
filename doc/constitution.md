@@ -422,6 +422,10 @@ inline-секция — `SUMMARY: N error line(s)` + первые `errors.max_in
 | `history` | `git/log`, `git/show`, `git/blame` | `verdict`, `counts` (`commits`), `items` (`<sha> <subject>`), `where` |
 | `locations` | `search/*`, `read/*` | `verdict`, `counts` (`files`, `hits`), `items` (`<kind> <path>:<line> <detail>`), `where` |
 | `inventory` | `sys/*`, `docker/*`, `gh/*` | `verdict`, `counts`, `items` (`<name>=<value>`), `where` |
+| `ref_list` | `git/branch`, `git/remote` | `verdict`, `counts` (`refs`), `items` (`<name> <sha|url>`), `where` |
+| `push_result` | `git/push` | `verdict`, `counts` (`updated`, `rejected`, `new`), `items` (`<branch> -> <sha>`), `where` |
+| `commit_result` | `git/commit` | `verdict`, `counts` (`files`, `insertions`, `deletions`), `items` (пути), `where` |
+| `http_result` | `build/curl` | `verdict`, `counts` (`http_code`, `bytes`), `items: none`, `where` |
 | `script_result` | `python/script` и прочие generic-команды | `verdict`, `counts` (`lines`), `items` (только строки ошибок), `where` |
 
 Новое значение `answers` добавляется только вместе с правкой конституции,
@@ -464,9 +468,11 @@ where: full=<path> errors=<path> view=<path>
 
 6.23. **Бюджет ответа.** `answer`-view публикуется всегда, когда плагин может
 ответить на свой вопрос; `ratio_gate` к нему **не применяется** (иначе агент
-снова читает `stdout`). Единственное ограничение: `view.bytes <= source.bytes`.
-View, который больше источника, не публикуется, `state = skipped_not_smaller`, и
-это дефект плагина (5.5).
+снова читает `stdout`). Ограничения: `view.bytes <= source.bytes`; кроме того,
+ответ **не должен проигрывать digest'у по содержанию** (6.20): если digest
+компактнее ответа (группировка, полные длинные пути/URL), публикуется digest,
+а не усечённый ответ. View, который больше источника, не публикуется,
+`state = skipped_not_smaller`, и это дефект плагина (5.5).
 
 6.24. **Отказ отвечать — явный.** Если плагин не может ответить на объявленный
 вопрос, view не публикуется, `state = skipped_no_answer`, а строка обязана

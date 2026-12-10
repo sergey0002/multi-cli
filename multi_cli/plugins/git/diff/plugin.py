@@ -4,6 +4,7 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitDiff(GitPlugin):
     name = "git/diff"
+    on_empty = 'ok'
     answers = "change_set"
     caption = "git diff hunks with lockfile summary"
     argv_prefix = ("git", "diff")

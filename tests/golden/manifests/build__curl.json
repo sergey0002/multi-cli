@@ -18,6 +18,54 @@
       "hint": "request completed — do NOT read stdout; use -w '%{http_code}' for status.",
       "answers": "http_result",
       "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:build/curl",
+        "on_empty:warn"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "request completed — do NOT read stdout; use -w '%{http_code}' for status.",
+      "answers": "http_result",
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: http_code=0 bytes=2261\nitems: none\nwhere: full=<spill>/2026-12-10/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:build/curl",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "request completed — do NOT read stdout; use -w '%{http_code}' for status.",
+      "answers": "http_result",
+      "expect_answer": "verdict: ok\ncounts: http_code=0 bytes=2261\nitems: none\nwhere: full=<spill>/2026-12-10/<id>.stdout"
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "verdict: failed\ncounts: http_code=0 bytes=25\nitems: none\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "plugin:build/curl",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "HTTP-статус: curl -w '%{http_code}'; полный вывод: stdout.path",
+      "answers": "http_result",
+      "expect_answer": "verdict: failed\ncounts: http_code=0 bytes=25\nitems: none\nwhere: none"
     }
   ]
 }

@@ -20,6 +20,54 @@
       "hint": "версия: pip show <pkg>; lock: pip freeze",
       "answers": "verdict_failures",
       "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:pkg/pip3-install",
+        "on_empty:ok"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "версия: pip show <pkg>; lock: pip freeze",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "Collecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\nCollecting x\nSuccessfully installed x-1.0\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 1\nitem: Successfully installed x-1.0\nwhere: full=<spill>/2026-12-10/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:pkg/pip3-install",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "версия: pip show <pkg>; lock: pip freeze",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 1\nitem: Successfully installed x-1.0\nwhere: full=<spill>/2026-12-10/<id>.stdout"
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "plugin:pkg/pip3-install",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "версия: pip show <pkg>; lock: pip freeze",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
     }
   ]
 }

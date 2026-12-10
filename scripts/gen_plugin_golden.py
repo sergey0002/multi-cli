@@ -23,8 +23,16 @@ sys.path.insert(0, str(ROOT))
 GOLDEN = ROOT / "tests" / "golden" / "manifests"
 
 
+_GEN_ROOT = tempfile.mkdtemp(prefix="mc-golden-gen-")
+
+
+def _norm(text: str) -> str:
+    """Заменить корень spill на плейсхолдер: golden не зависит от temp-пути."""
+    return text.replace(_GEN_ROOT, "<spill>")
+
+
 def _run(argv, ident, text, err="", code=0):
-    tmp = tempfile.mkdtemp(prefix="mc-golden-gen-")
+    tmp = _GEN_ROOT
     os.environ["MULTI_CLI_RESULTS"] = tmp
     os.environ.pop("MULTI_CLI_CONFIG", None)
     from multi_cli import store
@@ -39,8 +47,9 @@ def _run(argv, ident, text, err="", code=0):
     out = process(row, {})
     view = ""
     if out.get("view"):
-        view = Path(out["view"]["path"]).read_text(encoding="utf-8")
-    return out, view
+        view = _norm(Path(out["view"]["path"]).read_text(encoding="utf-8"))
+    out["hint"] = _norm(out.get("hint", "")).replace(ident, "<id>")
+    return out, view.replace(ident, "<id>")
 
 
 def _compute(data):
@@ -50,7 +59,7 @@ def _compute(data):
     answers = getattr(cls, "answers", None) if cls else None
     cases = []
     for index, case in enumerate(data["cases"]):
-        out, view = _run(data["argv"], f"gen-{index}",
+        out, view = _run(data["argv"], f"gen-{data['manifest'].replace('/', '-')}-{index}",
                          case["input"], case.get("stderr", ""),
                          int(case.get("exit", 0) or 0))
         fmt = (out.get("view") or {}).get("format")
