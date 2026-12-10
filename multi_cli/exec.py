@@ -162,11 +162,11 @@ def _add_expect(gates: dict, target: str, kind: str, expr: str) -> None:
 def _parse_gate_entry(entry: str, flag: str) -> tuple[str, str]:
     """`ID=value` → (ID, value). Both parts must be nonempty."""
     if "=" not in entry:
-        raise ValueError(f"{flag} needs ID=value, got: {entry}")
+        raise ValueError(f"{flag} needs ID=value, got: {entry!r}")
     target, value = entry.split("=", 1)
     target = target.strip()
     if not target or not value.strip():
-        raise ValueError(f"{flag} needs a nonempty id and value, got: {entry}")
+        raise ValueError(f"{flag} needs a nonempty id and value, got: {entry!r}")
     return target, value
 
 
@@ -1395,11 +1395,20 @@ def main(argv: list[str]) -> int:
     gates: dict = {}
     try:
         items = _load_items(values, _item_order(argv, spec), gates)
-        _parse_gates(values, gates)
     except ValueError as e:
         return cli_mod.fail(
             str(e),
             hint=hints.error_hint("exec", "bad_input", error=str(e)),
+            tool="exec",
+        )
+    # Ошибки CLI-флагов --require/--expect/--expect-re — это не «bad input»
+    # (это про --input JSON): подсказка должна объяснять формат флага.
+    try:
+        _parse_gates(values, gates)
+    except ValueError as e:
+        return cli_mod.fail(
+            str(e),
+            hint=hints.error_hint("exec", "gate_format"),
             tool="exec",
         )
 

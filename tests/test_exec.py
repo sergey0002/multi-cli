@@ -410,6 +410,19 @@ class TestMain:
         err = capsys.readouterr().err
         assert code == EXIT_ARGS
         assert "bad input" in err
+        # Подсказка обязана подставить {error} и сохранить {id,cmd} буквально:
+        # незакэшированные фигурные скобки ломали str.format и оставляли {error}.
+        assert "--input unreadable: bad input file" in err
+        assert "JSON array of {id,cmd} or {id,file,offset,limit}" in err
+
+    def test_bad_gate_flag_empty(self, capsys):
+        """--require '' → ошибка про --require, а не про --input."""
+        code = exec_mod.main(["--cmd", "id=a :: echo x", "--require", ""])
+        err = capsys.readouterr().err
+        assert code == EXIT_ARGS
+        assert "--require needs ID=value, got: ''" in err
+        assert "--input unreadable" not in err
+        assert '--require "ID=DEP[,DEP]"' in err
 
     def test_read_without_id(self, capsys):
         code = exec_mod.main(["--read", "garbage-no-sep"])
