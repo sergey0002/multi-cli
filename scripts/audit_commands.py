@@ -612,8 +612,13 @@ with tempfile.TemporaryDirectory(prefix='multi-audit-') as d:
 
     # Manifest names and match prefixes are the catalogue source.
     sys.path.insert(0,str(ROOT))
-    from multi_cli.plugins import load_manifests
-    manifests=load_manifests(force=True)
+    from multi_cli.plugins import _pyplugin
+    _pyplugin.reset_plugins()
+    _pyplugin._ensure_loaded()
+    manifests=[{'name': getattr(cls, 'name', ''),
+                'match': {'argv_prefix': list(getattr(cls, 'argv_prefix', ()) or ())},
+                'tests': getattr(cls, 'tests', ()) or ()}
+               for cls in _pyplugin.PLUGINS.values()]
     byname={m['name']:m for m in manifests}
     for name in sorted(byname):
         if name=='git/_parent':

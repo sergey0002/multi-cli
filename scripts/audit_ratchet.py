@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from multi_cli import store  # noqa: E402
-from multi_cli.plugins import _critical, load_manifests, process, reset_cache  # noqa: E402
+from multi_cli.plugins import _critical, _pyplugin, process  # noqa: E402
 
 def format_sample(item: dict) -> str:
     """Expose declared and missing fact counts and the actual gate outcome."""
@@ -25,9 +25,10 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix='multi-ratchet-') as directory:
         os.environ['MULTI_CLI_RESULTS'] = str(Path(directory)/'results')
         os.environ['MULTI_CLI_CONFIG'] = str(Path(directory)/'missing.json')
-        reset_cache()
-        manifests = load_manifests(force=True)
-        stats = {m['name']: {'golden':len(m.get('tests') or []), 'samples':[]} for m in manifests}
+        _pyplugin.reset_plugins()
+        _pyplugin._ensure_loaded()
+        stats = {getattr(cls, 'name', ''): {'golden': 0, 'samples': []}
+                 for cls in _pyplugin.PLUGINS.values()}
         stats['generic'] = {'golden':0, 'samples':[]}
         for sample in sorted((ROOT/'tests/samples').iterdir()):
             if not sample.is_dir():
