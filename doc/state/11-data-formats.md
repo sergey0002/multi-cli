@@ -208,38 +208,41 @@ sha256}}`; `range` — байтовые смещения в исходном spi
   `SUMMARY` в view не добавляется (совпадения — не ошибки); вместо неё в `hint`
   пишется `critical match lines: <path>`.
 
-## 6. Схема манифеста (`_manifest.py`, `_engine.py`, `_pre.py`, `_lineops.py`)
+## 6. Контракт плагина (`_pyplugin.Plugin`, `_doc.OutputDoc`)
 
-| Поле | Значение |
-|------|----------|
-| `name` | уникальное имя плагина (str) |
-| `match.argv_prefix` | список токенов-префиксов; `*` — любой токен |
-| `extends` | имя родителя (deep-merge) |
-| `inject` | `{args:[...], skip_if_present:str\|[str]}` |
-| `defaults` | `{args:[...], skip_if_present:[str]}` |
+Плагин — класс в `multi_cli/plugins/<domain>/<name>/plugin.py`. Метаданные —
+атрибуты класса; обработка — `transform(doc) -> doc`.
+
+| Атрибут | Значение |
+|---------|----------|
+| `name` | уникальное имя плагина (str, обязательно) |
+| `argv_prefix` | кортеж токенов-префиксов; `*` — любой токен (обязательно) |
+| `inject` | `{args:[...], skip_if_present:str\|[str]}` — pre-rewrite |
+| `defaults` | `{args:[...], skip_if_present:[str]}` — pre-rewrite |
 | `env` | `{KEY: VALUE}` (префикс команды) |
-| `line_ops` | DSL строк (см. §6.1) |
-| `state_machine` | `[{when: regex, ops: {...}}]` |
-| `chain` | `[<plugin>...]` (до 2, visited-set) |
-| `on_empty` | строка при успешной команде без вывода |
+| `on_empty` | политика 6.34: строка-сообщение (легаси) или `{policy, message}` |
+| `original` | `never\|always\|on_error\|only` или `{policy, min_raw_tokens}` (6.28) |
 | `always_view` | bool — публиковать view даже без выигрыша |
 | `preview` | bool — разрешать preview (по умолчанию разрешён) |
 | `attributes` | `{key: описание}` — объявленные атрибуты (`--attr`) |
 | `redacts_secrets` | bool — плагин сам редактирует секреты (движок не включает protected) |
 | `handles_failure` | bool — не применять critical recovery |
-| `view.format` | `lines`\|`json` |
-| `hint` | текстовая подсказка |
+| `streams` | `stdout\|stderr\|both` — какой поток анализирует плагин |
+| `exclude_argv` | токены, исключающие матч (например `--porcelain`) |
+| `view_format` | `lines`\|`json`\|`answer`\|`tree` |
+| `children` | кортеж `{name, when, plugin, default}` — вложенные плагины (§2.10.1) |
+| `hint`, `hint_ok` | текстовые подсказки (failure / success) |
 | `tests` | `[{name, input, expected, exit?, stderr?, cmd?}]` — golden |
 | `preview_min_lines/preview_head/preview_tail` | переопределяют preview |
 | `min_input_length`, `ratio_gate`, `recover_critical_lines` | переопределяют пороги |
 | `noise_lines`, `json_compact`, `ansi` | переопределяют generic-стадии |
 
-### 6.1 `line_ops` (`_lineops.apply_line_ops`)
+### 6.1 Строковые операции `OutputDoc` (`_doc.py`)
 
-`keep_lines`, `remove_lines`, `strip_lines_matching`, `from_marker`,
-`truncate_line_at`, `dedup` (bool, `×N`), `aggregate` (`{name:regex}`),
-`group_by` (regex, группы + счётчик), `regex_extract`, `replace`
-(`[{from,to}]`), `head`, `tail`, `truncate_bytes`.
+`keep_lines`, `remove_lines`, `strip_lines`, `from_marker`, `cut_from_marker`,
+`truncate_lines`, `dedup_lines` (`×N`), `aggregate_lines` (`name=regex`),
+`group_by_lines` (группы + счётчик), `extract_lines`, `replace_lines`
+(`(from, to)`), `head_tail`, `truncate_bytes`.
 
 ## 7. Конфиг (`config.DEFAULT_CONFIG`)
 
@@ -270,5 +273,5 @@ bash ./multi-exec.sh --cmd 'id=x :: echo hi' | python3 -c "import sys,json;[prin
 bash ./multi-search.sh --root multi_cli --include '*.py' --pattern 'def ' | tail -1
 grep -n "row = {" multi_cli/exec.py | head
 grep -n "def _write_view\|def _errors_sidecar" multi_cli/plugins/_engine.py
-grep -n "def apply_line_ops" -A3 multi_cli/plugins/_lineops.py
+grep -n "class Plugin" -A5 multi_cli/plugins/_pyplugin.py
 ```

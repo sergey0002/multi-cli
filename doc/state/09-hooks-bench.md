@@ -10,8 +10,9 @@ Opt-in интеграция с агентами через PreToolUse/PostToolUs
 
 - `enabled()` (`hooks.py:14`): истинно, если `MULTI_CLI_HOOKS` (без учёта регистра)
   ∈ `{"1","on","true"}`. Иначе хуки ничего не делают и возвращают 0.
-- `allowed(cmd)` (`hooks.py:18`): allowlist = «есть манифест плагина»
-  (`match_manifest`); запрещена рекурсия (`multi-exec`/`multi-search` в строке).
+- `allowed(cmd)` (`hooks.py:18`): allowlist = «есть Python-плагин»
+  (`_pyplugin.match` по нормализованным токенам); запрещена рекурсия
+  (`multi-exec`/`multi-search` в строке); ошибка матчинга — fail-open (`False`).
 - `_extract_cmd(data)` (`hooks.py:26`): `data.tool_input.command` или
   `data.tool_input.cmd` (str), иначе `""`.
 - `pre()` (`hooks.py:37`): читает stdin JSON; при наличии команды логирует
