@@ -762,12 +762,19 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             diagnostic = _generic.noise_filter(diagnostic, [
                 r"^\s+(?:Compiling|Checking|Finished|Blocking|Downloading|Downloaded|Updating) ",
             ])
-        if orig.strip() or text.strip():
-            text = text.rstrip("\n") + "\n[multi-cli] stderr:\n" + diagnostic
-        else:
-            # Пустой stdout: view = stderr без маркера (не раздуваем вывод, B4).
-            text = diagnostic
-        applied.append("stderr_diagnostics")
+        # streams="both": плагин уже включил stderr в текст — повторная вставка
+        # раздувала бы view (та же ошибка дважды, 6.20/6.23). Добавляются
+        # только строки, которых в тексте нет.
+        missing = [ln for ln in diagnostic.splitlines()
+                   if ln.strip() and ln not in text]
+        if missing:
+            block = "\n".join(missing)
+            if orig.strip() or text.strip():
+                text = text.rstrip("\n") + "\n[multi-cli] stderr:\n" + block
+            else:
+                # Пустой stdout: view = stderr без маркера (не раздуваем, B4).
+                text = block
+            applied.append("stderr_diagnostics")
 
     # Write the complete sidecar before deciding what to display inline.
     _errors_sidecar(row, orig, err_text, inline_cap,
@@ -876,6 +883,9 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                 fmt = "answer"
             else:
                 applied.append("answer_kept_digest")
+            # Вердикт — всегда в row: даже когда digest компактнее ответа,
+            # агент видит решение без чтения view (6.20).
+            proc["verdict"] = plugin_doc.verdict
         elif plugin_doc.verdict is None and plugin_doc.provenance.get("answers"):
             # Плагин объявил вопрос, но не ответил — view не публикуется (6.24).
             proc["state"] = "skipped_no_answer"

@@ -39,6 +39,10 @@ golden — 202 кейса в 50 файлах; coverage 100%.
 - Ratchet-бейзлайны обновлены под answer-view: для маленьких выводов, где ответ
   больше источника, `expect_view: false` (inline/raw самодостаточен).
 
+Аудит достаточности (6.20) — `scripts/audit_sufficiency.py`: 50 плагинов,
+4 адверсариальных случая, 0 пробелов; отчёт
+[audit/2026-12-10-answer-sufficiency.md](../audit/2026-12-10-answer-sufficiency.md).
+
 ## 1. Решения
 
 **D1. Pass-through только если digest не опубликован.** 4.20 применяется к
@@ -331,6 +335,7 @@ golden, rc 1 при расхождении) и `--update` (перезаписы�
 | Безопасность | секреты, маркеры, NUL/UTF-8, huge line, fail-open | `tests/test_plugin_safety.py` |
 | E2E | pass-through, `_meta.hint`, `--expand`/`--detail full` | `tests/test_passthrough.py`, `tests/test_exec.py` |
 | Audit | `scripts/audit_plugins.py --strict` = 0 | CI |
+| Достаточность | репрезентативные и адверсариальные выводы: факты в row+view | `tests/test_answer_sufficiency.py`, `scripts/audit_sufficiency.py --strict` |
 | Bench | `error_cases ≥ 0`, экономия по семьям | `scripts/bench_representative.py` |
 
 ## 6. Rollout и rollback
@@ -346,7 +351,8 @@ golden, rc 1 при расхождении) и `--update` (перезаписы�
 
 ## 7. Definition of Done
 
-- F1–F9 аудита закрыты; `python3 scripts/audit_plugins.py --strict` — 0.
+- F1–F9 аудита закрыты; `python3 scripts/audit_plugins.py --strict` — 0;
+  `python3 scripts/audit_sufficiency.py --strict` — 0 (6.20).
 - Все 50 плагинов: `caption`, `answers` (или законное `none` из D4),
   явный `on_empty`, golden ≥4 форм, `expect_answer` для answer-кейсов.
 - 4.20 реализован; `_meta.hint` и hint'ы не рекламируют пути без необходимости

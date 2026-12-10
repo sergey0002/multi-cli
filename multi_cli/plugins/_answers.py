@@ -4,6 +4,8 @@
 после ``transform``. Ответ строится по ``raw_text``/``stderr_text`` (не по
 digest), поэтому усечение digest не влияет на счётчики.
 
+Принцип достаточности (6.20): ответ содержит все факты, меняющие решение
+агента — verdict, счётчики, падения/ошибки и указатель на полные данные.
 Если ответ построить нельзя (неоднозначный формат), строитель возвращает
 ``False``: ``verdict`` остаётся ``None``, и движок публикует
 ``skipped_no_answer`` (6.24). Никакого I/O, времени и случайности — только
@@ -22,8 +24,13 @@ SLUGS = frozenset({
 
 _ERROR_LINE_RX = re.compile(r"(?i)\b(error|fatal|panic|exception|traceback)\b")
 _PATH_LINE_RX = re.compile(r"^(.+?):(\d+):")
-_SHA_LINE_RX = re.compile(r"^[0-9a-f]{7,40}\s+\S")
-_COMMIT_LINE_RX = re.compile(r"^commit [0-9a-f]{7,40}", re.M)
+_NOISE_RX = re.compile(r"(?i)^(enumerating|counting|compressing|writing|"
+                       r"remote:|resetting|checking out|receiving|resolving)")
+# Строки, которые сами по себе объясняют провал (6.20).
+_FAIL_LINE_RX = re.compile(
+    r"(?i)(^error\b|^fatal\b|^panic\b|^traceback|^exception|"
+    r"\bcommand not found\b|\bcannot find module\b|\bbuild failed\b|"
+    r"\btests? failed\b|\bfailed\b)")
 
 
 def _raw(doc: OutputDoc) -> str:
@@ -43,6 +50,24 @@ def _count(pattern: str, text: str, default: int = 0) -> int:
         return default
 
 
+def _dedup(items: list[str]) -> list[str]:
+    return list(dict.fromkeys(items))
+
+
+def _error_lines(text: str, limit: int = 200) -> list[str]:
+    """Строки, объясняющие провал: ошибки инструмента и его диагностика."""
+    out = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or _NOISE_RX.match(stripped):
+            continue
+        if _FAIL_LINE_RX.search(stripped) or _ERROR_LINE_RX.search(stripped):
+            out.append(stripped)
+            if len(out) >= limit:
+                break
+    return _dedup(out)
+
+
 def _items(text: str, patterns: tuple[str, ...], limit: int = 200) -> list[str]:
     rxs = [re.compile(p) for p in patterns]
     items: list[str] = []
@@ -54,7 +79,7 @@ def _items(text: str, patterns: tuple[str, ...], limit: int = 200) -> list[str]:
             items.append(stripped)
             if len(items) >= limit:
                 break
-    return items
+    return _dedup(items)
 
 
 def _where(doc: OutputDoc, errors: bool = False,
@@ -86,10 +111,12 @@ def _head_tail(items: list[str], head: int = 100, tail: int = 20) -> list[str]:
 
 
 def _finish(doc: OutputDoc, verdict: str, counts: dict[str, int],
-            items: list[str] | None) -> None:
+            items: list[str] | None,
+            where: dict[str, str] | None = None) -> None:
     truncated = bool(items) and any(" lines omitted " in it for it in items)
-    doc.answer(verdict, counts, items,
-               _where(doc, errors=verdict == "failed", truncated=truncated))
+    if where is None:
+        where = _where(doc, errors=verdict == "failed", truncated=truncated)
+    doc.answer(verdict, counts, _dedup(items or []) or None, where)
 
 
 def _verdict(doc: OutputDoc, failed: int, errors: int) -> str:
@@ -110,6 +137,10 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
         skipped = sum(_count(p, text) for p in (
             r"(\d+) skipped", r"(\d+) xfailed", r"(\d+) xpassed", r"(\d+) deselected"))
         errors = _count(r"(\d+) errors?", text)
+        # Без итоговой строки (pipeline скрыл exit) падения видны по заголовкам
+        # FAILURES/тестов — вердикт обязан быть failed.
+        failed = failed or len(re.findall(r"^_{3,} .+ _{3,}$", text, re.M))
+        errors = errors or len(re.findall(r"^ERROR ", text, re.M))
         items = _items(text, (r"^FAILED ", r"^ERROR ", r"^_{3,} .+ _{3,}$",
                               r"^\s*assert\b", r"^E\s", r"^\S+\.py:\d+:",
                               r"^=+ .*(failed|passed|error).* =+$"))
@@ -118,6 +149,9 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
         failed = _count(r"(\d+) failed", text)
         skipped = _count(r"(\d+) skipped", text) + _count(r"(\d+) todo", text)
         errors = _count(r"(\d+) error", text)
+        # Без итоговой строки counts берутся из FAIL/PASS-строк.
+        failed = failed or len(re.findall(r"^\s*FAIL\s", text, re.M))
+        passed = passed or len(re.findall(r"^\s*PASS\s", text, re.M))
         items = _items(text, (r"^\s*FAIL\s", r"^\s*●\s",
                               r"^\s*Expected:", r"^\s*Received:",
                               r"^Tests:", r"^Test Suites:"))
@@ -129,10 +163,14 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
         items = _items(text, (r"^--- FAIL", r"^\s*--- FAIL", r"_test\.go:\d+:",
                               r"^FAIL\b", r"^# "))
     elif kind == "cargo-test":
-        match = re.search(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored", text)
+        match = re.search(r"test result: \w+\. (\d+) passed; (\d+) failed"
+                          r"(?:; (\d+) ignored)?", text)
         if match:
-            passed, failed, skipped = (int(match.group(i)) for i in (1, 2, 3))
+            passed = int(match.group(1))
+            failed = int(match.group(2))
+            skipped = int(match.group(3) or 0)
         failed = failed or len(re.findall(r"^test .* \.\.\. FAILED", text, re.M))
+        failed = failed or len(re.findall(r"^failures:$", text, re.M))
         errors = len(re.findall(r"^error(?:\[|:)", text, re.M))
         items = _items(text, (r"^failures:", r"^---- ", r"^test .* \.\.\. FAILED",
                               r"panicked", r"^error"))
@@ -153,12 +191,16 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
         elif kind == "eslint":
             errors = _count(r"(\d+) errors?", text)
             skipped = _count(r"(\d+) warnings?", text)
-            # Группировка по файлу: eslint печатает путь отдельной строкой,
-            # затем ``line:col error ...`` — суммируем на файл.
+            # Два формата: ``path:line:col: error …`` (одна строка) и
+            # «путь отдельной строкой + ``line:col error``».
             per_file: dict[str, int] = {}
             current = ""
             for line in text.splitlines():
                 stripped = line.strip()
+                single = re.match(r"^(.+?):\d+:\d+:\s*(error|warning)", stripped)
+                if single:
+                    per_file[single.group(1)] = per_file.get(single.group(1), 0) + 1
+                    continue
                 if stripped and not stripped[0].isdigit() and (
                         "." in stripped and " " not in stripped):
                     current = stripped
@@ -169,7 +211,8 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
                                head=14, tail=5)
             errors = errors or sum(per_file.values())
         elif kind in ("tsc", "mypy"):
-            errors = _count(r"Found (\d+) error", text)
+            errors = _count(r"Found (\d+) error", text) or len(
+                [ln for ln in text.splitlines() if ": error" in ln])
             items = _items(text, (r"^.+?\(\d+,\d+\): error", r"^.+?:\d+: error"))
         elif kind == "prettier":
             errors = 0
@@ -197,10 +240,9 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
                               r"^Done in", r"^\+ \S+@"))
         failed = errors
     if not errors and not failed and doc.exit_code != 0:
-        # Ошибки без итоговой строки: считаем по строкам.
-        error_lines = [ln for ln in text.splitlines() if _ERROR_LINE_RX.search(ln)]
-        errors = failed = len(error_lines)
-        items = items or error_lines[:200]
+        errors = failed = len(_error_lines(text))
+    if not items and _verdict(doc, failed, errors) == "failed":
+        items = _error_lines(text)          # причина провала — в ответе (6.20)
     _finish(doc, _verdict(doc, failed, errors),
             {"passed": passed, "failed": failed, "skipped": skipped, "errors": errors},
             items)
@@ -213,14 +255,17 @@ def _change_set(doc: OutputDoc, kind: str) -> bool:
     text = _raw(doc)
     if kind.endswith("/stash") or kind == "stash":
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-        doc.answer("ok" if doc.exit_code == 0 else "failed",
-                   {"stashes": len(lines)}, _head_tail(lines),
-                   _where(doc, errors=doc.exit_code != 0))
+        _finish(doc, "ok" if doc.exit_code == 0 else "failed",
+                {"stashes": len(lines)}, _head_tail(lines))
         return True
     counts = {"added": 0, "modified": 0, "deleted": 0, "untracked": 0}
     items: list[str] = []
     if kind.endswith("/status") or kind == "status":
         for line in text.splitlines():
+            if line.startswith("## "):
+                # Ветка и ahead/behind меняют решение (например, перед push).
+                items.append(line.strip())
+                continue
             if len(line) < 4:
                 continue
             code, path = line[:2], line[3:]
@@ -236,21 +281,45 @@ def _change_set(doc: OutputDoc, kind: str) -> bool:
             elif "M" in code:
                 counts["modified"] += 1
                 items.append(f"modified {path}")
-    else:  # git diff / git add -A --stat
+        items = _head_tail(items)
+    else:  # git diff
         current = None
+        plus = minus = 0
+        stat: list[tuple[str, int, int, str]] = []
+
+        def flush(path: str | None, p: int, m: int, state: str) -> None:
+            if not path:
+                return
+            counts[state] = counts.get(state, 0) + 1
+            stat.append((path, p, m, state))
+
         for line in text.splitlines():
             if line.startswith("diff --git "):
+                flush(current, plus, minus, "modified")
                 current = line.split(" b/", 1)[-1]
-                counts["modified"] += 1
-                if current:
-                    items.append(f"modified {current}")
+                plus = minus = 0
             elif line.startswith("new file mode") and current:
-                counts["added"] += 1
-                items.append(f"added {current}")
+                flush(current, 0, 0, "added")
+                current = None
             elif line.startswith("deleted file mode") and current:
-                counts["deleted"] += 1
-                items.append(f"deleted {current}")
-    _finish(doc, "ok" if doc.exit_code == 0 else "failed", counts, items[:200])
+                flush(current, 0, 0, "deleted")
+                current = None
+            elif line.startswith("+") and not line.startswith("+++"):
+                plus += 1
+            elif line.startswith("-") and not line.startswith("---"):
+                minus += 1
+        flush(current, plus, minus, "modified")
+        for path, p, m, state in stat:
+            suffix = f" +{p} -{m}" if (p or m) else ""
+            items.append(f"{state} {path}{suffix}")
+        items = _head_tail(items)
+        where = ({"full": doc.settings.get("stdout_path", "")}
+                 if "diff --git" in text else None)
+    if kind.endswith("/status") or kind == "status":
+        where = None
+    if not items and doc.exit_code != 0:
+        items = _error_lines(text)
+    _finish(doc, "ok" if doc.exit_code == 0 else "failed", counts, items, where)
     return True
 
 
@@ -297,14 +366,15 @@ def _history(doc: OutputDoc) -> bool:
             subject = stripped
     flush()
     if not items:
-        # Не похоже на историю коммитов: отдаём строки окна, чтобы ответ
-        # не терял содержание digest'а (движок оставит более полный текст).
+        # Не история коммитов (blame и т.п.): отдаём строки окна.
         items = _head_tail([ln.strip() for ln in text.splitlines() if ln.strip()])
     else:
         items = _head_tail(items)
     if diff_lines:
         items += _head_tail(diff_lines, head=40, tail=10)
     counts: dict[str, int] = {"commits": commits}
+    if not commits and items:
+        counts = {"lines": len(items)}
     if "diff --git" in text:
         counts["files"] = len(re.findall(r"^diff --git ", text, re.M))
     _finish(doc, "ok" if doc.exit_code == 0 else "failed", counts, items)
@@ -314,6 +384,8 @@ def _history(doc: OutputDoc) -> bool:
 def _ref_list(doc: OutputDoc) -> bool:
     text = _raw(doc)
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if not lines and doc.exit_code != 0:
+        lines = _error_lines(text)
     _finish(doc, "ok" if doc.exit_code == 0 else "failed",
             {"refs": len(lines)}, _head_tail(lines))
     return True
@@ -324,16 +396,22 @@ def _push_result(doc: OutputDoc) -> bool:
     counts = {"updated": 0, "rejected": 0, "new": 0}
     items = []
     for line in text.splitlines():
-        if "[rejected]" in line:
+        stripped = line.strip()
+        if not stripped or _NOISE_RX.match(stripped):
+            continue
+        if "[rejected]" in stripped:
             counts["rejected"] += 1
-            items.append(line.strip())
-        elif "[new" in line:
+            items.append(stripped)
+        elif "[new" in stripped:
             counts["new"] += 1
-            items.append(line.strip())
-        elif re.search(r"\.{2,}\s+\S+\s+->\s+\S+", line) or re.match(
-                r"^\s*[0-9a-f]+\.\.[0-9a-f]+", line):
+            items.append(stripped)
+        elif re.search(r"\.{2,}\s+\S+\s+->\s+\S+", stripped) or re.match(
+                r"^\S+\s+->\s+\S+", stripped) or re.match(
+                r"^[0-9a-f]+\.\.[0-9a-f]+", stripped):
             counts["updated"] += 1
-            items.append(line.strip())
+            items.append(stripped)
+    if not items and doc.exit_code != 0:
+        items = _error_lines(text)
     _finish(doc, "ok" if doc.exit_code == 0 and not counts["rejected"] else "failed",
             counts, _head_tail(items))
     return True
@@ -351,6 +429,8 @@ def _commit_result(doc: OutputDoc) -> bool:
     items = [ln.strip() for ln in text.splitlines()
              if re.match(r"^(\[\S+ \S+\]|\d+ files? changed|[MADRC]\s+|"
                          r"create mode|delete mode|rename )", ln.strip())][:200]
+    if not items and doc.exit_code != 0:
+        items = _error_lines(text)
     _finish(doc, "ok" if doc.exit_code == 0 else "failed", counts,
             _head_tail(items))
     return True
@@ -384,21 +464,33 @@ def _inventory(doc: OutputDoc) -> bool:
     text = _raw(doc)
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     items = [ln for ln in lines if not ln.startswith(("#", "$"))]
+    if not items and doc.exit_code != 0:
+        items = _error_lines(text)
     _finish(doc, "ok" if doc.exit_code == 0 else "failed",
             {"objects": len(items)}, _head_tail(items))
     return True
 
 
 def _http_result(doc: OutputDoc) -> bool:
+    """HTTP-ответ: код + размер + превью тела.
+
+    Тело — часто и есть цель команды (``curl -s``): без превью агенту
+    пришлось бы читать ``stdout`` или повторять запрос (6.20).
+    """
     text = _raw(doc)
     code = 0
+    body = text
     for line in reversed(text.splitlines()):
         if re.fullmatch(r"[1-5]\d\d", line.strip()):
             code = int(line.strip())
+            body = text[:text.rfind(line)].rstrip("\n")
             break
+    items = _head_tail([ln for ln in body.splitlines() if ln.strip()],
+                       head=20, tail=10)
     _finish(doc, "ok" if doc.exit_code == 0 else "failed",
             {"http_code": code,
-             "bytes": len(text.encode("utf-8", errors="replace"))}, None)
+             "bytes": len(text.encode("utf-8", errors="replace"))},
+            items or None)
     return True
 
 

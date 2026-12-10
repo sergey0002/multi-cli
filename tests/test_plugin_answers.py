@@ -112,12 +112,17 @@ def test_change_set_status_and_diff_and_stash():
     doc = _doc("## main\n M a.py\nA  b.py\nD  c.py\n?? d.py\n")
     _answers.build("change_set", doc, "git/status")
     assert doc.answer_counts == {"added": 1, "modified": 1, "deleted": 1, "untracked": 1}
-    assert doc.items[0] == "modified a.py"
+    assert doc.items[0] == "## main"          # ветка — тоже факт
+    assert "modified a.py" in doc.items
 
-    doc = _doc("diff --git a/x b/x\nnew file mode 100644\ndeleted file mode 100644\n")
+    doc = _doc("diff --git a/x b/x\nnew file mode 100644\n"
+               "diff --git a/y b/y\ndeleted file mode 100644\n")
     _answers.build("change_set", doc, "git/diff")
     assert doc.answer_counts["added"] == 1
     assert doc.answer_counts["deleted"] == 1
+    assert doc.answer_counts["modified"] == 0
+    assert doc.items == ["added x", "deleted y"]
+    assert doc.where_refs == {"full": "/spill/out"}
 
     doc = _doc("stash@{0}: WIP on main: abc fix\nstash@{1}: WIP on main: def x\n")
     _answers.build("change_set", doc, "git/stash")
@@ -211,5 +216,30 @@ def test_push_result_new_branch():
 def test_change_set_diff_without_path():
     doc = _doc("diff --git a/ b/\n")
     _answers.build("change_set", doc, "git/diff")
-    assert doc.answer_counts["modified"] == 1
-    assert doc.items == []
+    assert doc.answer_counts["modified"] == 0
+    assert doc.items is None
+
+
+def test_error_lines_limit():
+    text = "\n".join(f"error: boom {i}" for i in range(300))
+    assert len(_answers._error_lines(text)) == 200
+
+
+def test_ref_list_and_inventory_failure_reason():
+    doc = _doc("", err="fatal: bad ref\n", exit=1, status="error")
+    _answers.build("ref_list", doc, "git/branch")
+    assert doc.verdict == "failed"
+    assert doc.items == ["fatal: bad ref"]
+
+    doc = _doc("", exit=1, status="error")      # провал без вывода
+    _answers.build("ref_list", doc, "git/branch")
+    assert doc.verdict == "failed" and doc.items is None
+
+    doc = _doc("", err="error: no containers\n", exit=1, status="error")
+    _answers.build("inventory", doc, "docker/ps")
+    assert doc.verdict == "failed"
+    assert doc.items == ["error: no containers"]
+
+    doc = _doc("", exit=1, status="error")
+    _answers.build("inventory", doc, "docker/ps")
+    assert doc.verdict == "failed" and doc.items is None

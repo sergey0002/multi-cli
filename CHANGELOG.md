@@ -1,5 +1,15 @@
 # Changelog
 
+## Не выпущено — аудит достаточности ответов плагинов (6.20)
+- Новый аудит `scripts/audit_sufficiency.py` (`--strict`, `--json`): 50 плагинов × репрезентативный вывод + 4 адверсариальных случая (pipeline без exit-кода, ошибка только в stderr, длинный путь); проверяет, что решающие факты (verdict, счётчики, пути, ошибки, ключевые строки) извлекаются из `row` + `view` без чтения `stdout.path` и повтора команды, и что `where` не публикуется лишний раз (6.37). Отчёт — `doc/audit/2026-12-10-answer-sufficiency.md`; тесты — `tests/test_answer_sufficiency.py`.
+- `verdict_failures`: при pipeline без итоговой строки (exit скрыт) падения берутся из заголовков `____ test ____`/`FAILED`/`FAIL` — вердикт больше не `ok` при провале (pytest, jest).
+- `_engine`: `verdict` публикуется в `processing.verdict` строки даже тогда, когда компактнее оказался digest (`answer_kept_digest`) — решение видно из row без чтения view; конституция 6.20 дополнена.
+- `_answers`: дедуп `items`; при провале без items — строки ошибок (`_error_lines`, ≤200, без шума progress-строк); `git diff` — per-file `+N -M`; `git status` — строка `## branch…` в items; `blame`/окна — counts `{"lines": N}`; `http_result` — превью тела; `where` только при усечении или большом источнике (короткий вывод не раздувается абсолютными путями).
+- `audit_plugins.py`: новое правило `6.20 sufficiency` — answer-кейс с `verdict`/`counts` либо непустой digest; провал с непустым `exit` обязан содержать причину (`item:`/`verdict: failed`).
+- Compact-проекция (6.37): если `view` содержит все строки инлайн-канала (`stdout`/`stderr`), публикуется одна форма — более компактная; раньше маленький ответ публиковался вместе с тем же текстом канала.
+- `stderr_diagnostics`: строки stderr не вставляются повторно, если они уже в тексте плагина (`streams="both"`), — добавляются только отсутствующие строки (cargo-build/clippy не дублировали ошибку).
+- Golden перегенерирован через `scripts/gen_plugin_golden.py --update`: `large`-кейсы наследуют exit/stderr базового кейса, дубликаты items убраны.
+
 ## Не выпущено — план 22: реализация P0–P4
 - **P0.1 pass-through 4.20**: ключи `passthrough.{enabled,max_bytes,single_position_only,keep_spill,ansi,safe_list}` (всего 31 ключ `DEFAULT_CONFIG`), валидация в `exec.py` (rc 2), одиночная короткая команда без digest публикуется inline (`stdout.text`, `processing.state=passthrough_inline`), spill сохраняется; `_inline_text` (NUL/UTF-8/secret guard), `ansi_strip`, safe-list; `--raw`/`--filter`/`--row full` отключают. Тесты `tests/test_passthrough.py`.
 - **P0.2**: `_meta.hint` больше не рекламирует `stdout.path`; подсказка `view_file` добавляется, только если осталась строка с путём без текста/view (6.37).
