@@ -38,8 +38,12 @@
 ## Установка
 
 ```bash
-pip install .          # ставит пакет и скрипты multi-exec / multi-search / multi-bench
+pip install .                    # ставит пакет и скрипты multi-exec / multi-search / multi-bench
+pip install '.[tokens]'          # опционально: точный подсчёт токенов (tiktoken)
 ```
+
+Без extra `[tokens]` всё работает на эвристике `bytes // 4` (конституция 2.8:
+тяжёлых зависимостей в дефолте нет); точность — опциональна (план 19).
 
 Без установки — прямо из папки проекта (обёртки сами подставляют `PYTHONPATH`):
 
@@ -210,9 +214,9 @@ multi-exec \
 
 Состояния `processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
 
-`_meta` батча: `{total, failed, timeout, ms, hint, plugins, truncated}`; при пропусках — `skipped`; при `--raw` — `raw_bypass`, `raw_tokens`; при `--gain` — `gain:{raw_tokens, view_tokens, saved, pct, [usd]}`; при токен-бюджете — `truncated/total/omitted`.
+`_meta` батча: `{total, failed, timeout, ms, hint, plugins, truncated}`; при пропусках — `skipped`; при `--raw` — `raw_bypass`, `raw_tokens`; при `--gain` — `gain:{raw_tokens, view_tokens, saved, pct, source, [usd]}`; при токен-бюджете — `truncated/total/omitted`.
 
-`_meta.plugins` — агрегат `{plugin: {count, tokens_est, tokens_saved}}`.
+`_meta.plugins` — агрегат `{plugin: {count, tokens_est, tokens_count, tokens_saved}}`: `tokens_est` — историческая эвристика `bytes // 4`, `tokens_count` — точный счёт (план 19).
 
 ## Чтение результатов
 
@@ -390,9 +394,9 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 
 **Дедуп.** Идентичный stdout дня при совпадении команды и настроек и пустом stderr → `{dup_of, sha256, bytes, path: null}`, `state="skipped_duplicate"`, подсказка «same output as id=…». Повторный срез `--read` → `{dup_of, lines:[from,to], path: null}`. Индекс — `<day>/_dedup.jsonl`, TTL `dedup.ttl_hours` (0.5 ч; 0 — бессрочно). Не индексируются и не переиспользуются: секреты, `--raw`, активные фильтры/атрибуты/даты. Целостность снапшотов проверяется при раскрытии; внешнее изменение/удаление объектов и повторное использование id дубля не защищены.
 
-**Метрики.** `tokens_est = bytes // 4`; `_meta.plugins` — агрегат по плагинам; `--gain` — `{raw_tokens, view_tokens, saved, pct}` и `usd` при `economics.tiers.default > 0`. Записи метрик не содержат текста вывода.
+**Метрики и токены (план 19).** Источник истины — `multi_cli/tokens.py`: `count(text)` считает токены `cl100k_base` (ранги лежат в пакете, SHA256 проверяется, сеть не нужна), `source()` — `"tiktoken"` или `"heuristic"`. Без optional extra `multi-cli[tokens]` (или при `MULTI_CLI_TOKENIZER=heuristic`) работает эвристика `bytes // 4`; погрешность 1,3–1,6× на коде/JSON, на кириллице почти нет. В каждой записи метрик: `tokens_count` (точно), `tokens_est` (`bytes // 4`, для сравнения с историей), `tokens_source`. `--gain` — `{raw_tokens, view_tokens, saved, pct, source}` и `usd` при `economics.tiers.default > 0`; экономия считается по точному счёту. Записи метрик не содержат текста вывода; старые `_metrics.jsonl` читаются, новые поля добавлены, а не заменены.
 
-**Токен-бюджет.** `max_output_tokens` = 0 (выключено) или ≥ 8: вывод ограничивается `min(max_output, max_output_tokens × 4)` байт через `emit_budget_jsonl` — целые head/tail строки, при нехватке места компактные `{id, status, exit}` и превью с маркером `… [omitted ~N tokens]`; полный вывод остаётся в spill. `--expand`, `--symbols` и сообщения об ошибках аргументов бюджетом не ограничены.
+**Токен-бюджет.** `max_output_tokens` = 0 (выключено) или ≥ 8: вывод режется по **точному** числу токенов (не `× 4` байта) через `emit_budget_jsonl`; байтовый `max_output` остаётся внешним физическим cap'ом — целые head/tail строки, при нехватке места компактные `{id, status, exit}` и превью с маркером `… [omitted ~N tokens]`; полный вывод остаётся в spill. `--expand`, `--symbols` и сообщения об ошибках аргументов бюджетом не ограничены.
 
 ---
 
@@ -406,7 +410,8 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 | `tail_lines_ok` | 0 | строк stdout в `tail` при успехе (0 — не показывать) |
 | `tail_lines_threshold` | 3 | при успехе хвост публикуется только если строк в канале больше порога (для stdout и stderr) |
 | `keep_days` | 1 | сколько дней хранить spill |
-| `truncate_line` | 300 | обрезка строки в хвосте (маркер `...[cut]`) |
+| `truncate_line_tokens` | null (→75) | обрезка строки в хвосте, **токены** (план 19) |
+| `truncate_line` | null | устарел (план 19): обрезка в символах, пересчитывается в токены |
 | `timeout` | 60 | таймаут на команду, сек |
 | `max_output` | 500000 | бюджет inline JSON, байты |
 | `max_files_per_dir` | 10 | файлов на каталог в дереве поиска |
@@ -417,7 +422,8 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 | `preview_tail` | 50 | строк tail в preview |
 | `stderr_floor` | 0.2 | ≥ 20% cap превью под stderr |
 | `recover_critical_lines` | 20 | cap recovery критических строк |
-| `min_input_length` | 0 | 0 — выключено |
+| `min_input_tokens` | null (→0) | минимум входных токенов (план 19); приоритет над `min_input_length` |
+| `min_input_length` | null | устарел (план 19): минимум в символах, пересчитывается в токены |
 | `lossless` | false | отключить lossy-стадии |
 | `ansi` | true | удалять ANSI-коды |
 | `json_compact` | true | компактизация JSON |
@@ -428,9 +434,9 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 | `economics` | `{"tiers": {}}` | ставки для `--gain` |
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
 | `dedup` | `{"enabled": true, "range_refs": true, "ttl_hours": 0.5}` | дедуп |
-| `max_output_tokens` | 0 | 0 — выключено; иначе cap = токены × 4 байт |
+| `max_output_tokens` | 0 | 0 — выключено; иначе бюджет вывода в токенах (точный счёт) |
 
-Переменные окружения: `MULTI_CLI_CONFIG`, `MULTI_CLI_RESULTS`, `MULTI_CLI_HINTS`, `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS`, `MULTI_CLI_NO_PROJECT_PLUGINS` (аварийное отключение drop-in), `MULTI_CLI_HOOKS`.
+Переменные окружения: `MULTI_CLI_CONFIG`, `MULTI_CLI_RESULTS`, `MULTI_CLI_HINTS`, `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS`, `MULTI_CLI_NO_PROJECT_PLUGINS` (аварийное отключение drop-in), `MULTI_CLI_HOOKS`, `MULTI_CLI_TOKENIZER` (путь к своим рангам `.tiktoken` или `heuristic`).
 
 ## Подсказки и журнал ошибок
 
@@ -443,7 +449,7 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 # Хуки и бенчмарк
 
 - **Хуки агента** (`hooks/claude-pre.sh`, `hooks/claude-post.sh`, `multi_cli/hooks.py`) — opt-in через `MULTI_CLI_HOOKS=1`. Pre логирует причины отказа rewrite; Post обрабатывает уже полученный `tool_response` (строку или объект со `stdout`/`stderr`/`exitCode`), не перезапуская команду: создаёт `hook-<uuid>` row, пишет spill и view, печатает сводку `{hook, id, cmd, status, exit, plugin, applied, view, errors, hint}`. Всегда rc 0, ошибки — fail-open в журнал.
-- **multi-bench**: `multi-bench tasks.json [--baseline base.json]` и `multi-bench tasks.json --ab [--runs N]`. Задачи — JSON-массив `{"id", "cmd", "must_preserve"?, "expected_exit"?}`; валидация выполняется до запуска любой команды. Отчёт: `tasks`, `passed`, `tokens_raw`, `tokens_used`, `tokens_saved`, `cost_per_success`, `delta_pct`. A/B запускает каждую команду дважды (raw и processed) и проверяет гейты `raw_integrity`, `view_integrity`, `exit_parity`, `stdout_parity`, `stderr_parity`, `stderr_visible`, `truncation_marker`, `large_savings` (при ≥ 1000 оценочных токенов требуется ≤ 40% от raw). Это не песочница: недетерминированный вывод честно проваливает parity. rc: `0` / `1` / `2`.
+- **multi-bench**: `multi-bench tasks.json [--baseline base.json]` и `multi-bench tasks.json --ab [--runs N]`. Задачи — JSON-массив `{"id", "cmd", "must_preserve"?, "expected_exit"?}`; валидация выполняется до запуска любой команды. Отчёт: `tasks`, `passed`, `tokens_raw`, `tokens_used`, `tokens_saved`, `tokens_source`, `cost_per_success`, `delta_pct`. A/B запускает каждую команду дважды (raw и processed) и проверяет гейты `raw_integrity`, `view_integrity`, `exit_parity`, `stdout_parity`, `stderr_parity`, `stderr_visible`, `truncation_marker`, `large_savings` (при ≥ 1000 оценочных токенов требуется ≤ 40% от raw). Это не песочница: недетерминированный вывод честно проваливает parity. rc: `0` / `1` / `2`.
 
 ---
 

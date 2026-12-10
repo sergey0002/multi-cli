@@ -46,8 +46,11 @@ def run_tasks(tasks: list[dict], cfg: dict | None = None) -> dict:
                      "view_integrity": view_ok}
         ok = not missing and expected_ok and all(integrity.values())
         passed += 1 if ok else 0
-        raw = _metrics.tokens_est(len(stdout)) + _metrics.tokens_est(len(stderr))
-        effective = _metrics.tokens_est(len(shown)) if row.get("view") else raw
+        # план 19 T6: точный счёт токенов (tiktoken | heuristic)
+        raw = (_metrics.tokens_count(stdout.decode("utf-8", errors="replace"))
+               + _metrics.tokens_count(stderr.decode("utf-8", errors="replace")))
+        effective = (_metrics.tokens_count(shown.decode("utf-8", errors="replace"))
+                     if row.get("view") else raw)
         tokens_raw += raw
         tokens_used += effective
         tokens_saved += max(0, raw - effective)
@@ -64,6 +67,7 @@ def run_tasks(tasks: list[dict], cfg: dict | None = None) -> dict:
         "tokens_raw": tokens_raw,
         "tokens_used": tokens_used,
         "tokens_saved": tokens_saved,
+        "tokens_source": _metrics.tokens_source(),
         "cost_per_success": round(tokens_used / passed, 1) if passed else None,
         "results": results,
     }
@@ -123,7 +127,8 @@ def main(argv: list[str]) -> int:
         report = run_ab(tasks, runs)
         payload = json.dumps(report, ensure_ascii=False) + "\n"
         sys.stdout.write(payload)
-        _metrics.record_bench("ab", report, len(payload))
+        _metrics.record_bench("ab", report, len(payload),
+                             emitted_tokens=_metrics.tokens_count(payload))
         return 0 if report["passed"] == report["trials"] else 1
     report = run_tasks(tasks)
     if b_cost > 0 and report["cost_per_success"] is not None:
@@ -133,7 +138,8 @@ def main(argv: list[str]) -> int:
 
     payload = json.dumps(report, ensure_ascii=False) + "\n"
     sys.stdout.write(payload)
-    _metrics.record_bench("tasks", report, len(payload))
+    _metrics.record_bench("tasks", report, len(payload),
+                          emitted_tokens=_metrics.tokens_count(payload))
     return 0 if report["passed"] == report["tasks"] else 1
 
 

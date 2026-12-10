@@ -129,9 +129,11 @@ class TestTailLines:
         assert result == "l2"
 
     def test_line_truncation(self):
+        # план 19: лимит строки — в токенах, а не в символах.
         text = "A" * 100 + "\n"
-        result = cli_mod.tail_lines(text, 1, 20)
-        assert len(result.strip()) == 20
+        result = cli_mod.tail_lines(text, 1, 6)
+        assert result.strip().endswith(cli_mod.CUT_MARKER)
+        assert cli_mod.tokens.count(result) <= 6
 
 
 class TestFail:

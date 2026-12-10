@@ -652,8 +652,13 @@ def test_bench_cost_counts_actual_view_and_zero_success_is_undefined(monkeypatch
           'view':store.spill('cost-test','view','keep'),'processing':{}}
     monkeypatch.setattr(bench.exec_mod,'_run_cmd',lambda *a,**k: fake)
     result=bench.run_tasks([{'id':'a','cmd':'x','must_preserve':['keep']}],{'dedup':{'enabled':False}})
-    assert result['tokens_raw']==100 and result['tokens_used']==1
-    assert result['tokens_saved']==99 and result['cost_per_success']==1
+    # план 19 T6: точный счёт ('x'*400 = 50 токенов cl100k, не 100 по bytes//4)
+    from multi_cli.plugins import _metrics
+    assert result['tokens_raw']==_metrics.tokens_count('x'*400)
+    assert result['tokens_used']==_metrics.tokens_count('keep')
+    assert result['tokens_saved']==(result['tokens_raw']-result['tokens_used'])
+    assert result['cost_per_success']==result['tokens_used']
+    assert result['tokens_source']==_metrics.tokens_source()
     missing=bench.run_tasks([{'id':'a','cmd':'x','must_preserve':['missing']}],{'dedup':{'enabled':False}})
     assert missing['passed']==0 and missing['cost_per_success'] is None
 
@@ -1292,8 +1297,10 @@ def test_gain_and_processing_ratio_include_filtered_read(capsys, tmp_path):
     row = rows[0]
     raw, view = row['read']['bytes'], row['view']['bytes']
     assert row['processing']['ratio'] == round(view / raw, 3)
-    assert _metrics.gain(rows, {})['raw_tokens'] == raw // 4
-    assert _metrics.gain(rows, {})['view_tokens'] == view // 4
+    raw_text = Path(row['read']['path']).read_text()
+    view_text = Path(row['view']['path']).read_text()
+    assert _metrics.gain(rows, {})['raw_tokens'] == _metrics.tokens_count(raw_text)
+    assert _metrics.gain(rows, {})['view_tokens'] == _metrics.tokens_count(view_text)
     assert _metrics.aggregate(rows)['read']['tokens_est'] == raw // 4
     records = [json.loads(line) for line in (store.metrics_path()).read_text().splitlines()]
     engine = [r for r in records if 'tokens_saved' in r]

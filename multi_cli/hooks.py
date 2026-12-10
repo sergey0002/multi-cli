@@ -120,10 +120,13 @@ def post(argv: list[str] | None = None) -> int:
             pass
         sys.stdout.write(json.dumps(summary, ensure_ascii=False) + "\n")
         from .plugins import _metrics
+        summary_text = json.dumps(summary, ensure_ascii=False) + "\n"
         _metrics.record_hook(
             "post", cfg=cfg, payload=data if isinstance(data, dict) else None,
             bytes_baseline=len(out) + len(err),
-            bytes_emitted=len(json.dumps(summary, ensure_ascii=False)) + 1,
+            bytes_emitted=len(summary_text),
+            tokens_count_baseline=_metrics.tokens_count(out + err),
+            tokens_count_emitted=_metrics.tokens_count(summary_text),
             plugin=(row.get("processing") or {}).get("plugin"),
             state=(row.get("processing") or {}).get("state"),
             status=row.get("status"), exit_code=exit_code,

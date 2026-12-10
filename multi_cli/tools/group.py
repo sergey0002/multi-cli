@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Callable, Iterable, Sequence
 
+from .. import tokens
 from .base import register
 
 TreeLevel = str | re.Pattern[str]
@@ -28,8 +29,9 @@ def _label(match: re.Match, pattern: re.Pattern) -> str:
 
 
 def _clip(text: str, limit: int) -> str:
-    if limit and len(text) > limit:
-        return text[:limit] + " …[cut]"
+    """Обрезка до ``limit`` токенов (план 19); 0 — не резать."""
+    if limit:
+        return tokens.truncate(text, limit, " …[cut]")
     return text
 
 

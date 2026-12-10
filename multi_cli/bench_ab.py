@@ -88,9 +88,13 @@ def run_ab(tasks: list[dict], runs: int = 1, cfg: dict | None = None,
             must = task.get('must_preserve', [])
             missing_raw = _missing_facts(must, raw_texts)
             missing_view = _missing_facts(must, _fact_channels(processed, shown, out, err))
-            raw_tokens = _metrics.tokens_est(len(raw_out)) + _metrics.tokens_est(len(raw_err))
-            used = (_metrics.tokens_est(len(shown)) if processed.get('view')
-                    else _metrics.tokens_est(len(out)) + _metrics.tokens_est(len(err)))
+            # план 19 T6: точный счёт токенов (tiktoken | heuristic)
+            raw_tokens = (_metrics.tokens_count(raw_out.decode('utf-8', errors='replace'))
+                          + _metrics.tokens_count(raw_err.decode('utf-8', errors='replace')))
+            used = (_metrics.tokens_count(shown.decode('utf-8', errors='replace'))
+                    if processed.get('view')
+                    else _metrics.tokens_count(out.decode('utf-8', errors='replace'))
+                    + _metrics.tokens_count(err.decode('utf-8', errors='replace')))
             token_raw += raw_tokens
             token_with += used
             expected = task.get('expected_exit', 0)
@@ -126,6 +130,7 @@ def run_ab(tasks: list[dict], runs: int = 1, cfg: dict | None = None,
     return {'tasks': len(tasks), 'runs': runs, 'trials': trials, 'passed': passed,
             'raw_passed': raw_passed, 'tool_calls': trials * 2, 'reruns': 0,
             'tokens_raw': token_raw, 'tokens_with': token_with,
+            'tokens_source': _metrics.tokens_source(),
             'raw_success_rate': round(raw_passed / trials, 4),
             'success_rate': round(passed / trials, 4),
             'raw_cost_per_success': round(token_raw / raw_passed, 1) if raw_passed else None,

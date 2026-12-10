@@ -1,5 +1,15 @@
 # Changelog
 
+## Не выпущено — план 19: токен-учёт (T1–T6)
+- **`multi_cli/tokens.py`** — источник истины по токенам: `count(text, sha256)`, `source()` (`"tiktoken"` | `"heuristic"`), `error()`, `truncate(text, limit, marker)`. Ранги `cl100k_base` лежат в пакете (`multi_cli/tokens/cl100k_base.tiktoken`, SHA256 проверяется при загрузке), сеть при работе не нужна; загрузка ленивая, один раз на процесс, счёт кэшируется по sha256 spill'а.
+- **Зависимости (конституция 2.8):** `tiktoken` — только optional extra `multi-cli[tokens]`; без него (или при `MULTI_CLI_TOKENIZER=heuristic`) работает эвристика `bytes // 4`. Битый/чужой файл рангов и отсутствие extra → warning в stderr + fallback, не падение.
+- **T3, метрики:** в записях `row`/`emit`/`batch`/`search`/`hook`/`bench` добавлены `tokens_count` (точный счёт), `tokens_source`; legacy-поля `tokens_est`/`tokens_baseline`/`tokens_emitted`/`bytes_*` сохранены — старые `_metrics.jsonl` читаются, новые поля добавлены, а не заменены. `--gain` и `emitted_gain` считают экономию по точному счёту и печатают `source`. `summarize` (`multi-metrics`) добавил `tokens_count_baseline`, `tokens_count_emitted`, `net_saved_count`, `tokens_exact_records`, `tokens_source`.
+- **T4, конфиг:** новые ключи `min_input_tokens`, `truncate_line_tokens`, `row.inline_max_tokens`; устаревшие `min_input_length`, `truncate_line`, `row.inline_max_bytes` продолжают работать (значение пересчитывается `//4`), приоритет у `*_tokens`, при использовании — однократный warning. `verify_docs` проверяет пометку «устарел»; `DEFAULT_CONFIG` — 33 ключа.
+- **T5, токен-бюджет:** `max_output_tokens` режет вывод по **точному** числу токенов (`emit_budget_jsonl(..., max_tokens=…)`), а не по `tokens × 4` байт; байтовый `max_output` остаётся внешним физическим cap'ом. 8000 токенов — это 8000, а не 10–13K.
+- **T6, бенчмарк:** `multi-bench` (tasks и `--ab`) считает `tokens_raw`/`tokens_used` точно и печатает `tokens_source`; исторические сравнения — по `tokens_est`.
+- **Документация:** README (установка `[tokens]`, метрики, токен-бюджет, таблица ключей), `doc/state/02-cli-config.md`, `references/config.md`/`output.md`, статус плана 19 и `doc/plan/23-next-steps.md`. Тесты — `tests/test_tokens.py` (golden-счёты, детерминизм, fallback, приоритет конфига, точный бюджет).
+- **Бенчмарк/аудит (T6):** `benchmark/15-benchmark-report.{json,md}` пересчитан в точных токенах (45/45; raw 73 629, view 7 434, cost/success 165,2; `tokens_source: tiktoken`); `scripts/audit_ratchet.py` починен (`_pyplugin.reset()` вместо удалённого `reset_plugins()`) и снова запускается.
+
 ## Не выпущено — research: клоны конкурентов вне ветки
 - `references/rivals/` больше не отслеживается: 15 696 файлов удалены из индекса (`git rm --cached`), каталог в `.gitignore`; локальные клоны (12 проектов, 350 МБ с `.git`) остаются на диске для разбора кода.
 - `research/02-competitors/SOURCES.md` — карта клонов: репозиторий, commit, дата, язык, размер и «где смотреть» для каждого проекта; обновление/пересоздание клона — командами из карточки.

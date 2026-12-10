@@ -487,7 +487,7 @@ def test_cli_gain_reports_emitted_and_net(capsys):
     assert exec_mod.main(["--gain", "--cmd", "id=a :: echo hi"]) == 0
     _, meta = _parse_stdout(capsys)
     gain = meta["gain"]
-    assert gain["baseline_tokens"] == 0
+    assert gain["baseline_tokens"] == _metrics.tokens_count("hi\n")
     assert gain["emitted_tokens"] > 0
     assert gain["net_saved"] == gain["baseline_tokens"] - gain["emitted_tokens"]
 
@@ -514,7 +514,7 @@ def test_metrics_helpers():
     row = {"stdout": {"bytes": 400}, "stderr": {"bytes": 8}}
     pub = {"id": "a", "status": "ok"}
     assert _metrics.baseline_tokens(row) == 102
-    assert _metrics.emitted_tokens(pub) == len(json.dumps(pub)) // 4
+    assert _metrics.emitted_tokens(pub) == _metrics.tokens_count(json.dumps(pub))
     assert _metrics.emitted_gain([row], [pub]) == {
         "baseline_tokens": 102,
         "emitted_tokens": _metrics.emitted_tokens(pub),

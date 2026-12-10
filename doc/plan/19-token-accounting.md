@@ -1,6 +1,6 @@
 # 19. Токен-учёт: конфиг и метрики в токенах, а не в байтах
 
-**Статус:** план, T1 не начат · **Дата:** 2026-12-09 · **Зависимости:** `tiktoken` (опционально),
+**Статус:** реализован (T1–T6), коммит после каждого этапа · **Дата:** 2026-12-09 · **Зависимости:** `tiktoken` (опционально),
 `doc/constitution.md` 2.8 (без тяжёлых зависимостей), 6.4 (детерминизм)
 
 ## 0. Зачем
@@ -127,3 +127,25 @@
 - Абсолютные цифры перестают врать в 1,3–1,6 раза (относительные проценты не меняются —
   смещение сокращается).
 - Появляется база для честного `cost per successful task`: считать токены, а не байты.
+
+## 10. Итог реализации (2026-12-10)
+
+- **T1/T2** — `multi_cli/tokens.py`: `count(text, sha256)`, `source()`, `error()`,
+  `truncate(text, limit, marker)`; ленивая загрузка один раз на процесс, кэш по
+  sha256 (4096 записей), SHA256 рангов, `MULTI_CLI_TOKENIZER` (путь к своим рангам
+  или `heuristic`), любой сбой → warning в stderr + эвристика, не падение.
+- **T3** — `_metrics.py`: `tokens_count`/`tokens_source` в каждой записи
+  (`row`, `emit`, `batch`, `search`, `hook`, `bench`), legacy-поля сохранены
+  (`tokens_est`, `tokens_baseline`/`tokens_emitted`, `bytes_*`); `gain` и
+  `emitted_gain` считают точно; `summarize` добавил `tokens_count_baseline`,
+  `tokens_count_emitted`, `net_saved_count`, `tokens_exact_records`, `tokens_source`.
+- **T4** — `config.token_limit`: `min_input_tokens` > `min_input_length`,
+  `truncate_line_tokens` > `truncate_line`, `row.inline_max_tokens` >
+  `row.inline_max_bytes`; устаревшие ключи пересчитываются `//4` с warning;
+  `verify_docs` проверяет пометку «устарел».
+- **T5** — `emit_budget_jsonl(..., max_tokens=…)`: бюджет режется по точному счёту
+  токенов; байтовый `max_output` остаётся внешним физическим cap'ом.
+- **T6** — `bench`/`bench_ab` считают токены точно и печатают `tokens_source`;
+  отчёты `benchmark/*` можно сравнивать с историческими только по `tokens_est`.
+
+Покрытие — 100% (`tests/test_tokens.py`), `verify_docs` зелёный (33 ключа).

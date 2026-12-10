@@ -30,9 +30,11 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 - Вспомогательная `_jsonl_prefix(rows, max_output)` (`cli.py:69`) — префикс строк,
   укладывающийся в бюджет, и флаг усечения.
 
-### 1.3 `emit_budget_jsonl(rows, meta, max_bytes, keep_defaults=True)` (`cli.py:151`)
+### 1.3 `emit_budget_jsonl(rows, meta, max_bytes, keep_defaults=True, stats=None, max_tokens=0)` (`cli.py:151`)
 
-Жёсткий байтовый cap для токен-бюджета (`max_output_tokens` в `exec`):
+Жёсткий байтовый cap + **точный токен-бюджет** (`max_output_tokens` в `exec`,
+план 19 T5): `max_tokens` считается по реальному счёту токенов (tiktoken), а не
+`bytes // 4`; `0` — выключен.
 
 - Сериализует `ensure_ascii=True`, компактные разделители.
 - Если всё помещается — выводит все строки + `_meta`.
@@ -57,8 +59,9 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 - `truncate` (`cli.py:129`): если `len(text) <= limit` — без изменений; иначе
   `text[:limit-len(CUT_MARKER)] + CUT_MARKER`. `CUT_MARKER = "...[cut]"`.
   Ограничение по числу символов (не байт).
-- `tail_lines` (`cli.py:139`): последние `n` строк, каждая обрезана `truncate` до
-  `line_trunc`; сохраняет завершающий перевод строки, если он был.
+- `tail_lines` (`cli.py:139`): последние `n` строк, каждая обрезана до
+  `line_trunc` **токенов** (план 19; `0` — не резать); сохраняет завершающий
+  перевод строки, если он был.
 
 ## 2. `config.py` — конфигурация
 
@@ -71,7 +74,12 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 
 Берётся первый существующий и валидный (dict) файл; он `dict.update` поверх
 дефолтов (не рекурсивно). Затем строковые значения, которые можно привести к
-`int`, приводятся к `int` (`config.py:77-82`).
+`int`, приводятся к `int` (`config.py:77-82`); для устаревших `truncate_line` /
+`min_input_length` нечисловая строка превращается в `null` (ключ не задан).
+
+Приоритет токеновых ключей (план 19, `config.token_limit`): `truncate_line_tokens`
+> `truncate_line` (символы, пересчёт `//4`); `min_input_tokens` > `min_input_length`.
+При использовании устаревшего ключа выводится однократный warning в stderr.
 
 ### 2.2 `DEFAULT_CONFIG` (`config.py:13`)
 
@@ -81,7 +89,8 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `tail_lines_ok` | 0 | строк stdout в `tail` при успехе (0 — не показывать) |
 | `tail_lines_threshold` | 3 | хвост при успехе — только если строк больше порога |
 | `keep_days` | 1 | сколько дней хранить spill |
-| `truncate_line` | 300 | обрезка строки в tail |
+| `truncate_line_tokens` | null (→75) | обрезка строки в tail, **токены** (план 19); приоритет над `truncate_line` |
+| `truncate_line` | null | **устарел** (план 19): обрезка в символах; пересчитывается в токены (`//4`) |
 | `timeout` | 60 | таймаут на команду, сек |
 | `max_output` | 500000 | бюджет inline JSON (байты) |
 | `max_files_per_dir` | 10 | файлов на каталог в дереве поиска |
@@ -92,7 +101,8 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `preview_tail` | 50 | строк tail в preview |
 | `stderr_floor` | 0.2 | ≥20% cap объединённого превью под stderr |
 | `recover_critical_lines` | 20 | cap recovery критических строк |
-| `min_input_length` | 0 | 0 — выключено |
+| `min_input_tokens` | null (→0) | минимум входных **токенов** для обработки (план 19); приоритет над `min_input_length` |
+| `min_input_length` | null | **устарел** (план 19): минимум в символах; пересчитывается в токены (`//4`) |
 | `lossless` | False | отключить lossy-стадии |
 | `ansi` | True | удалять ANSI-коды |
 | `json_compact` | True | компактизация JSON |
@@ -110,8 +120,10 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `passthrough` | `{enabled: true, max_bytes: 1500, single_position_only: true, keep_spill: true, ansi: true, safe_list: true}` | 4.20: одиночная короткая команда без digest публикуется inline (`stdout.text`), spill сохраняется; `max_bytes` — порог, `ansi`/`safe_list` — очистка текста, `keep_spill=false` отключает pass-through (иначе `--expand` потерял бы данные) |
 
 Поставляемый `multi-cli.json` содержит подмножество (8 ключей), остальные берутся
-из дефолтов. Всего `DEFAULT_CONFIG` — 31 ключ; полнота документации
-проверяется скриптом `python scripts/verify_docs.py`.
+из дефолтов. Всего `DEFAULT_CONFIG` — 33 ключа; полнота документации
+проверяется скриптом `python scripts/verify_docs.py`. Ключи `truncate_line` и
+`min_input_length` — устаревшие (план 19): они работают, но приоритет у
+`*_tokens`, при их использовании выводится warning.
 
 ### 2.2.1 `row` — проекция вывода «signal-only» (`rowview.py`)
 
@@ -149,9 +161,11 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
   `truncated_only_when_true`, `raw_tokens_only_when_nonzero`.
   Дополнительно всегда: пустой `processing` и пустые `*_text`/`preview` не
   публикуются.
-- `inline_max_bytes` (дефолт 200, `0` — выключено) — каналы
-  `stdout/stderr/read` размером ≤ лимита публикуются как `{"text": ...}`; spill
-  пишется. Guard: NUL, не-UTF-8, секреты (`_engine._has_secret`),
+- `inline_max_tokens` (дефолт 50, `0` — выключено; план 19) — каналы
+  `stdout/stderr/read`, укладывающиеся в **токеновый** бюджет, публикуются как
+  `{"text": ...}`; spill пишется. Устаревший `inline_max_bytes` (дефолт 200)
+  продолжает работать: пересчитывается в токены (`//4`) с warning, приоритет у
+  `inline_max_tokens`. Guard: NUL, не-UTF-8, секреты (`_engine._has_secret`),
   `skipped_protected`, `source_error`, `dup_of`, отсутствующий файл.
   `inline_only_when_detail_meta` (дефолт `True`) отключает inline при
   `--detail != meta`, чтобы не дублировать `*_text`/`preview`.
@@ -165,8 +179,8 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
   данными. Входной row не мутируется. Ключи `row`, `_row`, `_detail` исключены из
   контекста дедупа (`exec._DEDUP_CFG_EXCLUDE`).
 - Некорректный `row` (не объект, не-bool флаги, `drop`/`keep` не массив непустых
-  строк, `inline_max_bytes`/`ms_threshold_ms` не неотрицательный int, `schema` не
-  int) → rc 2 до запуска позиций.
+  строк, `inline_max_tokens`/`inline_max_bytes`/`ms_threshold_ms` не неотрицательный
+  int, `schema` не int) → rc 2 до запуска позиций.
 - Emit-метрики (`_metrics.append_emit_metrics(rows, published, meta_bytes, cfg,
   emitted_bytes, output_truncated)`) пишут в `<root>/_metrics/YYYY-MM-DD.jsonl`
   записи `kind=emit` (по строке) и `kind=batch`: `tokens_baseline` (сырые каналы),

@@ -420,7 +420,8 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
     store.clear_spills(id_)
     t0 = time.time()
     timeout = cfg.get("timeout", 60)
-    truncate_line = cfg.get("truncate_line", 300)
+    truncate_line = config.token_limit(cfg, "truncate_line_tokens",
+                                      "truncate_line", 75)
     tail_err = cfg.get("tail_lines_error", 5)
     tail_ok = cfg.get("tail_lines_ok", 0)
     tail_threshold = cfg.get("tail_lines_threshold", 3)
@@ -1303,6 +1304,13 @@ def main(argv: list[str]) -> int:
     if type(tail_threshold) is not int or tail_threshold < 0:
         return cli_mod.fail("tail_lines_threshold must be a nonnegative integer",
                             tool="exec")
+    # план 19: токеновые лимиты и их устаревшие предшественники — только int ≥ 0.
+    for key in ("truncate_line_tokens", "min_input_tokens",
+                "truncate_line", "min_input_length"):
+        value = cfg.get(key)
+        if value is not None and (type(value) is not int or value < 0):
+            return cli_mod.fail(f"{key} must be a nonnegative integer",
+                                tool="exec")
     row_error = rowview.validate(cfg)
     if row_error:
         return cli_mod.fail(row_error, tool="exec")
@@ -1318,18 +1326,19 @@ def main(argv: list[str]) -> int:
     timeout_value = cfg.get("timeout", 60)
     if type(timeout_value) is not int or timeout_value < 0:
         return cli_mod.fail("timeout must be a nonnegative integer", tool="exec")
-    # C6.3: токен-бюджет → байтовый cap (токен ≈ 4 байта)
+    # C6.3 + план 19 T5: токен-бюджет режется по точному счёту токенов,
+    # байтовый max_output остаётся внешним физическим cap'ом.
     mot = cfg.get("max_output_tokens", 0)
     if type(mot) is not int or mot < 0 or (0 < mot < 8):
         return cli_mod.fail("max_output_tokens must be 0 or an integer >= 8", tool="exec")
     if mot > 0:
         try:
-            budget = min(int(cfg.get("max_output", 500000)), mot * 4)
+            byte_cap = int(cfg.get("max_output", 500000))
         except (ValueError, TypeError):
             return cli_mod.fail("max_output must be a valid byte limit", tool="exec")
-        if budget < 29:
+        if byte_cap < 29:
             return cli_mod.fail("effective output budget must be at least 29 bytes", tool="exec")
-        cfg["max_output"] = budget
+        cfg["max_output"] = byte_cap
     cfg["_raw"] = values["--raw"]
     cfg["_detail"] = detail
     if values["--lossless"]:
@@ -1602,7 +1611,8 @@ def main(argv: list[str]) -> int:
     if mot:
         rc = cli_mod.emit_budget_jsonl(published, meta, cfg["max_output"],
                                        keep_defaults=keep_defaults,
-                                       stats=publish_stats)
+                                       stats=publish_stats,
+                                       max_tokens=mot)
     else:
         rc = cli_mod.emit_jsonl(
             published, meta, cfg.get("max_output", 500000),

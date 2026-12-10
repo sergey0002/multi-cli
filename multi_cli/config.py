@@ -8,6 +8,7 @@
 """
 import json
 import os
+import sys
 from pathlib import Path
 
 DEFAULT_CONFIG = {
@@ -15,7 +16,11 @@ DEFAULT_CONFIG = {
     "tail_lines_ok": 0,
     "tail_lines_threshold": 3,   # хвост при успехе — только если строк больше порога
     "keep_days": 1,
-    "truncate_line": 300,
+    # план 19: физические лимиты — в токенах; ключи без суффикса устарели
+    # (chars/bytes), но продолжают работать (приоритет у *_tokens; null —
+    # ключ не задан, значение берётся из *_tokens).
+    "truncate_line_tokens": None,   # null = не задан → 75
+    "truncate_line": None,
     "timeout": 60,
     "max_output": 500000,
     "max_files_per_dir": 10,
@@ -27,7 +32,8 @@ DEFAULT_CONFIG = {
     "preview_tail": 50,
     "stderr_floor": 0.2,        # ≥20% капа объединённого превью — stderr
     "recover_critical_lines": 20,
-    "min_input_length": 0,      # 0 = выключен глобально
+    "min_input_tokens": None,   # null = не задан → 0 (выключен)
+    "min_input_length": None,   # deprecated: символы (план 19)
     "lossless": False,
     "ansi": True,
     "json_compact": True,
@@ -52,7 +58,8 @@ DEFAULT_CONFIG = {
     "info_messages": False,
     # --- метрики: отдельное хранение и удержание (переживает keep_days spill) ---
     "metrics": {"enabled": True, "keep_days": 30},
-    "max_output_tokens": 0,   # 0 = выключен; иначе cap = tokens*4 байт
+    # 0 = выключен; иначе бюджет в токенах (точный счёт, план 19 T5)
+    "max_output_tokens": 0,
     # --- treegroup (doc/plan/18-treegroup.md): иерархическая группировка строк ---
     "treegroup": {"max_levels": 4, "max_nodes": 20, "max_lines": 3,
                   "max_pattern_len": 512},
@@ -108,6 +115,53 @@ def _candidate_paths() -> list[Path]:
     return paths
 
 
+# Ключи, заменённые токеновыми (план 19): старый конфиг продолжает работать,
+# но приоритет у нового ключа. Значение — имя ключа-замены.
+DEPRECATED_TOKEN_KEYS = {
+    "min_input_length": "min_input_tokens",
+    "truncate_line": "truncate_line_tokens",
+}
+_WARNED: set[str] = set()
+
+
+def warn_deprecated(old_key: str, new_key: str) -> None:
+    """Публичный обёрточный вызов для модулей вне config (rowview)."""
+    _warn_deprecated(old_key, new_key)
+
+
+def _warn_deprecated(old_key: str, new_key: str) -> None:
+    """Однократный warning в stderr: старый ключ задан явно."""
+    if old_key in _WARNED:
+        return
+    _WARNED.add(old_key)
+    print(f"multi-cli: config key {old_key!r} is deprecated, "
+          f"use {new_key!r} (tokens) instead", file=sys.stderr)
+
+
+def _int_or_none(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) \
+        else None
+
+
+def token_limit(cfg: dict, tokens_key: str, legacy_key: str,
+                default: int) -> int:
+    """Лимит в токенах: ``*_tokens`` приоритетнее устаревшего ключа.
+
+    Устаревшее значение задаётся в символах/байтах и пересчитывается в токены
+    делением на 4 (та же эвристика, что была раньше). Работает и для
+    per-plugin overrides: важен сам факт задания ключа, а не его положение.
+    """
+    cfg = cfg if isinstance(cfg, dict) else {}
+    tokens = _int_or_none(cfg.get(tokens_key))
+    if tokens is not None:
+        return max(0, tokens)
+    legacy = _int_or_none(cfg.get(legacy_key))
+    if legacy is not None:
+        _warn_deprecated(legacy_key, tokens_key)
+        return max(0, legacy // 4)
+    return max(0, int(default))
+
+
 def load_config(force: bool = False) -> dict:
     """Загрузить конфиг. Кешируется после первого вызова."""
     global _CONFIG_CACHE
@@ -131,6 +185,12 @@ def load_config(force: bool = False) -> dict:
                 cfg[key] = int(val)
             except (ValueError, TypeError):
                 pass
+    for key in ("truncate_line", "min_input_length"):
+        if isinstance(cfg.get(key), str):
+            try:
+                cfg[key] = int(cfg[key])
+            except ValueError:
+                cfg[key] = None
 
     _CONFIG_CACHE = cfg
     return cfg

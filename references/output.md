@@ -72,7 +72,7 @@
 
 ## Метрики и токен-бюджет
 
-- `tokens_est = bytes // 4`; `_meta.plugins` — агрегат по плагинам; `--gain` — `{raw_tokens, view_tokens, saved, pct}` и `usd` при `economics.tiers.default > 0`. Записи метрик не содержат текста вывода. Оценка приблизительна, не точный подсчёт токенов или стоимости.
+- Токены (план 19): `multi_cli/tokens.py` считает точно через `cl100k_base` (extra `multi-cli[tokens]`; без него — `bytes // 4`); в записях `tokens_count` (точно), `tokens_est` (`bytes // 4`, для истории), `tokens_source`. `_meta.plugins` — агрегат по плагинам (`count`, `tokens_est`, `tokens_count`, `tokens_saved`); `--gain` — `{raw_tokens, view_tokens, saved, pct, source}` и `usd` при `economics.tiers.default > 0`. Записи метрик не содержат текста вывода.
 - `max_output_tokens` = 0 (выключено) или ≥ 8: вывод ограничивается `min(max_output, max_output_tokens × 4)` байт через `emit_budget_jsonl` — целые head/tail строки, при нехватке места компактные `{id, status, exit}` и превью с маркером `… [omitted ~N tokens]`; полный вывод остаётся в spill. `--expand`, `--symbols` и сообщения об ошибках аргументов бюджетом не ограничены.
 
 ## Целостность и ошибки обработки
