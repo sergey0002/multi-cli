@@ -4,6 +4,11 @@ from multi_cli.plugins import Plugin
 
 class CargoTest(Plugin):
     name = "test/cargo-test"
+    on_empty = 'warn'
+    handles_failure = True
+    streams = "both"
+    answers = "verdict_failures"
+    caption = "cargo test failures and summary"
     argv_prefix = ("cargo", "test")
     always_view = True
     hint = "один тест: cargo test <name>; nocapture: cargo test -- --nocapture"

@@ -21,7 +21,7 @@ DEFAULT_DROP = [
     "view.applied",     "content_hash", "_explicit_view",
     "processing.plugin", "processing.applied", "processing.ratio",
     "processing.defaults_used",
-    "_mc_processed", "_mc_hint_attached",
+    "_mc_processed", "_mc_hint_attached", "_passthrough",
     "processing.state@applied", "processing.state@skipped_not_smaller",
     "filter_expr", "attrs", "filter.expr",
     "file", "offset", "limit", "symbols.offset", "symbols.limit",
@@ -234,7 +234,7 @@ def _shape_row(row: dict, settings: dict) -> dict:
         if not settings["keep_line_counts"] and isinstance(meta.get("lines"), int) \
                 and not isinstance(meta.get("lines"), bool):
             meta.pop("lines", None)
-        if settings["relative_paths"]:
+        if settings["relative_paths"] and meta.get("path"):
             meta["path"] = relative_path(meta.get("path"))
         if not inline_ok or channel not in INLINE_CHANNELS:
             continue
@@ -252,6 +252,13 @@ def _shape_row(row: dict, settings: dict) -> dict:
         out[channel] = item
         inlined.append(text)
 
+    ptext = out.pop("_passthrough_text", None)
+    out.pop("_passthrough", None)
+    if isinstance(ptext, str):
+        item = {"text": ptext}
+        if settings["bytes_with_text"]:
+            item["bytes"] = len(ptext.encode("utf-8", errors="replace"))
+        out["stdout"] = item
     view = out.get("view")
     if inline_ok and isinstance(view, dict) and view.get("path") \
             and 0 < int(view.get("bytes") or 0) <= settings["inline_max_bytes"]:
@@ -276,6 +283,8 @@ def _shape_row(row: dict, settings: dict) -> dict:
         groups["path"] = relative_path(groups["path"])
     if isinstance(out.get("processing"), dict) and not out["processing"]:
         out.pop("processing", None)
+    if out.get("hint") == "":
+        out.pop("hint", None)
     for key in ("stdout_text", "stderr_text", "read_text", "preview"):
         if key in out and not out[key]:
             out.pop(key, None)

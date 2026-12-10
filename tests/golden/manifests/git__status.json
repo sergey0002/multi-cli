@@ -13,10 +13,61 @@
       "view": "## (1)\n## main\n M (2)\n M a.py\n M b.py\n?? (1)\n?? c.py",
       "has_view": true,
       "applied": [
-        "plugin:git/status"
+        "plugin:git/status",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>"
+      "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>",
+      "answers": "change_set",
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/status",
+        "on_empty:ok"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>",
+      "answers": "change_set",
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n## main\n M a.py\n M b.py\n?? c.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "## (100)\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n## main\n M (200)\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n M a.py\n M b.py\n?? (100)\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py\n?? c.py",
+      "has_view": true,
+      "applied": [
+        "plugin:git/status",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>",
+      "answers": "change_set",
+      "expect_answer": null
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "verdict: failed\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: none\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "plugin:git/status",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "XY: ' M' modified, 'A ' staged, '??' untracked. Stage: git add <path>",
+      "answers": "change_set",
+      "expect_answer": "verdict: failed\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: none\nwhere: none"
     }
   ]
 }

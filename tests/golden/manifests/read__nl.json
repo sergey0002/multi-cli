@@ -12,10 +12,61 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:read/nl",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "окно: --read FILE +off lim"
+      "hint": "окно: --read FILE +off lim",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:read/nl",
+        "on_empty:ok"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "окно: --read FILE +off lim",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n… [250 lines omitted · 120+30 shown]. Full output: <spill>/2026-12-10/<id>.stdout\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta\n     1  alpha\n     2  beta",
+      "has_view": true,
+      "applied": [
+        "plugin:read/nl",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "окно: --read FILE +off lim",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nвсе ошибки всех прогонов: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
+      "has_view": true,
+      "applied": [
+        "plugin:read/nl",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "окно: --read FILE +off lim",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

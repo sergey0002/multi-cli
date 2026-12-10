@@ -3,7 +3,7 @@
   "plugin": "lint/mypy",
   "exit": 1,
   "max_view_bytes": 1500,
-  "expect_view": true,
+  "expect_view": false,
   "must_contain": [
     "src/order.py:4",
     "return-value",

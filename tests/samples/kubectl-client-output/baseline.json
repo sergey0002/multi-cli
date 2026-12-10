@@ -3,7 +3,7 @@
   "plugin": "docker/kubectl",
   "exit": 0,
   "max_view_bytes": 1000,
-  "expect_view": true,
+  "expect_view": false,
   "must_contain": [
     "api-abc",
     "1/1",

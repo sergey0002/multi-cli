@@ -21,10 +21,10 @@ class Answerer(Plugin):
 class Silent(Plugin):
     name = "test/silent"
     argv_prefix = ("sil",)
-    answers = "verdict_failures"
+    answers = "locations"
 
     def transform(self, doc):
-        return doc  # объявил вопрос, но не ответил
+        return doc  # объявил вопрос, но формат неоднозначен — отказ (6.24)
 
 
 @pytest.fixture(autouse=True)
@@ -95,14 +95,14 @@ def test_engine_skipped_no_answer(tmp_path):
     assert "answer unavailable" in result.get("hint", "")
 
 
-def test_answer_byte_gate_prefers_raw(tmp_path):
-    """Ответ больше исходника — view не публикуется (6.24, байтовый gate)."""
+def test_answer_larger_than_digest_keeps_digest(tmp_path):
+    """Ответ больше digest'а — публикуется digest (6.20: ответ не должен
+    проигрывать по содержанию); заменять более полный текст усечённым нельзя."""
     spill = tmp_path / "out.txt"
     spill.write_text("1 failed\n", encoding="utf-8")
     row = {"id": "a3", "cmd": "ans run", "status": "ok", "exit": 0,
            "stdout": {"path": str(spill)}, "attrs": {}}
     _pyplugin.register(Answerer)
     result = process(row, {})
-    assert result["processing"]["state"] == "skipped_not_smaller"
-    assert "answer_byte_gate" in result["processing"]["applied"]
-    assert "view" not in result
+    assert "answer_kept_digest" in result["processing"]["applied"]
+    assert (result.get("view") or {}).get("format") != "answer"

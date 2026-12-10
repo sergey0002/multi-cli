@@ -1,5 +1,15 @@
 # Changelog
 
+## Не выпущено — план 22: реализация P0–P4
+- **P0.1 pass-through 4.20**: ключи `passthrough.{enabled,max_bytes,single_position_only,keep_spill,ansi,safe_list}` (всего 31 ключ `DEFAULT_CONFIG`), валидация в `exec.py` (rc 2), одиночная короткая команда без digest публикуется inline (`stdout.text`, `processing.state=passthrough_inline`), spill сохраняется; `_inline_text` (NUL/UTF-8/secret guard), `ansi_strip`, safe-list; `--raw`/`--filter`/`--row full` отключают. Тесты `tests/test_passthrough.py`.
+- **P0.2**: `_meta.hint` больше не рекламирует `stdout.path`; подсказка `view_file` добавляется, только если осталась строка с путём без текста/view (6.37).
+- **P0.3**: `hint_ok` без пути у `build/curl`, `build/docker-build`, `build/npm-i`, `build/npm-install`, `gh/run-view`, `git/diff`; audit `6.37 hint-link` = 0.
+- **P1.1–P1.4**: `caption` у 50 плагинов (ASCII ≤80); golden `git___parent.json` удалён; `scripts/gen_plugin_golden.py --check/--update` (D6) — источник истины, пути/id нормализуются; golden расширен до ≥4 форм на плагин (успех/пусто/большой/провал), `expect_answer` для answer-кейсов.
+- **P2.1–P2.3**: контракт ответа 6.17–6.26 реализован централизованно (`multi_cli/plugins/_answers.py`): `verdict_failures`, `change_set`, `history`, `ref_list`, `push_result`, `commit_result`, `locations`, `inventory`, `http_result`; ответ строит движок по `raw_text`/`stderr_text`, отказ → `skipped_no_answer` (6.24). `answers` объявлен у 39 плагинов; `read/*`, `gh/api`, `search/*` — законные исключения (D4: content delivery / группы совпадений).
+- **6.23 уточнён**: ответ публикуется, если он не больше источника и не проигрывает digest'у по содержанию (усечение длинных путей/URL → остаётся digest).
+- **P4.1–P4.3**: явный `on_empty` у всех 50 плагинов, `handles_failure`/`streams` по матрице §4 плана 22.
+- Аудит: `scripts/audit_plugins.py --strict` = 0 (69 info: 11 `answers: none`, 50 `tests`-attr, 8 HF); ratchet-бейзлайны обновлены под answer-view (`expect_view: false` для маленьких выводов, где ответ больше источника).
+
 ## Не выпущено — аудит плагинов и план 22 (6.37)
 - Проведён строгий аудит 50 встроенных плагинов (`scripts/audit_plugins.py`, отчёт `doc/audit/2026-12-10-plugins.md`): `answers`/`expect_answer` отсутствуют у всех, `caption` — у всех, golden — 1 форма на плагин, 12 плагинов рекламируют `stdout.path` в подсказках, pass-through 4.20 не реализован.
 - Конституция: добавлено **6.37** «Ссылка на вывод — только по необходимости»: compact-проекция и подсказки не рекламируют `stdout.path`/`view.path`, если ответ самодостаточен; внутренний row хранит канал целиком (4.5).

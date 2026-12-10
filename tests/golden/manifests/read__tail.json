@@ -12,10 +12,61 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:read/tail",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "начало файла: head -n 100 FILE"
+      "hint": "начало файла: head -n 100 FILE",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:read/tail",
+        "on_empty:ok"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "начало файла: head -n 100 FILE",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "theta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "theta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\n… [249 lines omitted · 100+50 shown]. Full output: <spill>/2026-12-10/<id>.stdout\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa\ntheta\niota\nkappa",
+      "has_view": true,
+      "applied": [
+        "plugin:read/tail",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "начало файла: head -n 100 FILE",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nвсе ошибки всех прогонов: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
+      "has_view": true,
+      "applied": [
+        "plugin:read/tail",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "начало файла: head -n 100 FILE",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

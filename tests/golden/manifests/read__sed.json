@@ -12,10 +12,61 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:read/sed",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "смежное окно: --read FILE +A 100; контекст: sed -n 'A-10,B+10p'"
+      "hint": "смежное окно: --read FILE +A 100; контекст: sed -n 'A-10,B+10p'",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:read/sed",
+        "on_empty:ok"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "смежное окно: --read FILE +A 100; контекст: sed -n 'A-10,B+10p'",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "line 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "line 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\n… [250 lines omitted · 100+50 shown]. Full output: <spill>/2026-12-10/<id>.stdout\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second\nline 41: first\nline 42: second",
+      "has_view": true,
+      "applied": [
+        "plugin:read/sed",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "смежное окно: --read FILE +A 100; контекст: sed -n 'A-10,B+10p'",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nвсе ошибки всех прогонов: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
+      "has_view": true,
+      "applied": [
+        "plugin:read/sed",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "смежное окно: --read FILE +A 100; контекст: sed -n 'A-10,B+10p'",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

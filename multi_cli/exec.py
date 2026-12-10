@@ -190,6 +190,68 @@ def _parse_gates(values: dict, gates: dict) -> None:
         _add_expect(gates, target, "regex", value)
 
 
+def _needs_output_path(row: dict) -> bool:
+    """Нужен ли подсказке путь к файлу: нет ни inline-текста, ни view."""
+    if row.get("_passthrough") or row.get("view"):
+        return False
+    meta = row.get("stdout")
+    return (isinstance(meta, dict) and bool(meta.get("path"))
+            and not meta.get("text"))
+
+
+def _apply_passthrough(results: list[dict], cfg: dict, values: dict) -> None:
+    """4.20: одиночная короткая команда без digest — исходный текст inline.
+
+    digest приоритетнее: если плагин опубликовал view, pass-through не нужен.
+    Оригинал остаётся в spill (4.20.3), поэтому ``keep_spill=false`` не
+    применяется (иначе ``--expand`` потерял бы данные).
+    """
+    pt = cfg.get("passthrough")
+    if not isinstance(pt, dict) or not pt.get("enabled", True):
+        return
+    if not pt.get("keep_spill", True):
+        return
+    if values.get("--raw"):
+        return
+    if values.get("--filter") or cfg.get("_filter"):
+        return
+    if cfg.get("_detail", "meta") != "meta":
+        return
+    from . import rowview as _rv
+    if not _rv.compact_enabled(cfg):
+        return
+    if pt.get("single_position_only", True) and len(results) != 1:
+        return
+    from . import rowview
+    from .plugins import _engine, _generic
+    limit = int(pt.get("max_bytes", 1500) or 0)
+    for row in results:
+        if row.get("view") or row.get("source_error") or row.get("binary"):
+            continue
+        meta = row.get("stdout")
+        if not isinstance(meta, dict) or meta.get("text") or meta.get("dup_of"):
+            continue
+        size = int(meta.get("bytes") or 0)
+        if size <= 0 or size > limit or not meta.get("path"):
+            continue
+        text = rowview._inline_text(meta["path"], limit)
+        if text is None:
+            continue
+        if pt.get("ansi", True):
+            text = _generic.ansi_strip(text)
+        if pt.get("safe_list", True):
+            text, _ = _engine._safe_list_keep_rows(text)
+        row.pop("view", None)
+        row["_passthrough_text"] = text
+        row["hint"] = ""
+        proc = row.setdefault("processing", {})
+        proc["state"] = "passthrough_inline"
+        applied = proc.setdefault("applied", [])
+        if "passthrough_inline" not in applied:
+            applied.append("passthrough_inline")
+        row["_passthrough"] = True
+
+
 def _validate_gates(gates: dict, items: list[tuple[str, str, str]]) -> str | None:
     """Проверить ссылки и порядок до запуска любой позиции."""
     order = {id_: idx for idx, (_, id_, _) in enumerate(items)}
@@ -1228,6 +1290,15 @@ def main(argv: list[str]) -> int:
                             tool="exec")
     if "info_messages" in cfg and not isinstance(cfg["info_messages"], bool):
         return cli_mod.fail("info_messages must be a boolean", tool="exec")
+    pt = cfg.get("passthrough")
+    if pt is not None and (
+            not isinstance(pt, dict)
+            or not isinstance(pt.get("enabled", True), bool)
+            or not isinstance(pt.get("max_bytes", 1500), int)
+            or isinstance(pt.get("max_bytes", 1500), bool)
+            or int(pt.get("max_bytes", 1500)) < 0):
+        return cli_mod.fail("passthrough must be an object with a boolean enabled "
+                            "and a nonnegative integer max_bytes", tool="exec")
     tail_threshold = cfg.get("tail_lines_threshold", 3)
     if type(tail_threshold) is not int or tail_threshold < 0:
         return cli_mod.fail("tail_lines_threshold must be a nonnegative integer",
@@ -1514,10 +1585,16 @@ def main(argv: list[str]) -> int:
     meta["schema"] = rowview.schema_version(cfg)
     # Метрики и integrity-проверки уже посчитаны по полным rows; в вывод
     # уходит сокращённая проекция (служебные поля скрыты по умолчанию).
+    _apply_passthrough(results, cfg, values)
     published = ([rowview.project_row(r, cfg) for r in results]
                  if rowview.compact_enabled(cfg) else results)
     if values["--gain"]:
         meta["gain"].update(_mt.emitted_gain(results, published))
+    if failed == 0 and any(_needs_output_path(r) for r in published):
+        tip = hints.info_hint("view_file")
+        if tip:
+            hint = f"{hint} {tip}".strip()
+            meta["hint"] = hint
     meta = rowview.project_meta(meta, cfg)
     meta_bytes = len(json.dumps(meta, ensure_ascii=False))
     keep_defaults = not rowview.compact_enabled(cfg)

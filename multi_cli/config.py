@@ -43,6 +43,10 @@ DEFAULT_CONFIG = {
     # --- raw: --raw всегда обходит rewrite и дедуп; plugins=true возвращает
     # пост-обработку (view, critical/success-строки, errors-sidecar) ---
     "raw": {"plugins": False},
+    # --- pass-through одиночной короткой команды (конституция 4.20) ---
+    "passthrough": {"enabled": True, "max_bytes": 1500,
+                    "single_position_only": True, "keep_spill": True,
+                    "ansi": True, "safe_list": True},
     # --- info_messages: всегда показывать информационные сообщения
     # (хинты обёртки при успехе + success-диагностика в sidecar) ---
     "info_messages": False,
@@ -66,7 +70,7 @@ DEFAULT_CONFIG = {
             "filter_expr", "attrs", "filter.expr",
             "file", "offset", "limit", "symbols.offset", "symbols.limit",
             "_meta.plugins", "_meta.schema",
-            "_mc_processed", "_mc_hint_attached",
+            "_mc_processed", "_mc_hint_attached", "_passthrough",
         ],
         "keep": [],
         "omit_empty_channels": True,

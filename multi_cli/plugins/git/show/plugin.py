@@ -4,6 +4,9 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitShow(GitPlugin):
     name = "git/show"
+    on_empty = 'warn'
+    answers = "history"
+    caption = "git show head and tail"
     argv_prefix = ("git", "show")
     hint = "только имена файлов: git show --stat; конкретный файл: git show <rev>:<path>"
 

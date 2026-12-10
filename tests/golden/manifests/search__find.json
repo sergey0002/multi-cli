@@ -12,10 +12,60 @@
       "view": "",
       "has_view": false,
       "applied": [
+        "plugin:search/find",
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d"
+      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:search/find",
+        "on_empty:ok"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "src/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "src/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\n… [250 lines omitted · 120+30 shown]. Full output: <spill>/2026-12-10/<id>.stdout\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py",
+      "has_view": true,
+      "applied": [
+        "plugin:search/find",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "error: simulated failure\n",
+      "has_view": true,
+      "applied": [
+        "plugin:search/find"
+      ],
+      "state": "applied",
+      "hint": "critical match lines: <spill>/2026-12-10/<id>.errors по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "answers": null,
+      "expect_answer": null
     }
   ]
 }

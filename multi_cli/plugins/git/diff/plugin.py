@@ -4,8 +4,12 @@ from multi_cli.plugins.git._base import GitPlugin
 
 class GitDiff(GitPlugin):
     name = "git/diff"
+    on_empty = 'ok'
+    answers = "change_set"
+    caption = "git diff hunks with lockfile summary"
     argv_prefix = ("git", "diff")
     hint = "stat: git diff --stat; stage: git add -p; full: stdout.path"
+    hint_ok = "no changes — do NOT read stdout/view."
 
     def transform(self, doc):
         doc = doc.remove_lines(r"^index [0-9a-f]{6,}\.")

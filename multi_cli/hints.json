@@ -20,7 +20,7 @@
       "--expect": "\"ID=text\": вывод позиции обязан содержать подстроку, иначе status=error",
       "--expect-re": "\"ID=regex\": вывод обязан совпасть с regex, иначе status=error"
     },
-    "hint_success": "ok {ok}/{total}. Do NOT read stdout/stderr/view unless a row hint asks for it. Full out only if needed: stdout.path per id.",
+    "hint_success": "ok {ok}/{total}. Do NOT read stdout/stderr/view unless a row hint asks for it.",
     "hint_partial": "{ok} ok, {failed} fail/{total}. Read stderr.tail then stderr.path per failed id. Re-run ONLY failed ids.",
     "hint_all_failed": "all {failed}/{total} failed. Read stderr.tail + stderr.path per id. Check cmd syntax; retry a single id to isolate.",
     "hint_timeout": "id {id} hit timeout {timeout}s. Double it: --timeout {double} (or raise in config). Partial out: stdout.path. Or split cmd into smaller steps.",

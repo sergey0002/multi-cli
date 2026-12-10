@@ -10,14 +10,64 @@
       "input": "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n",
       "stderr": "",
       "exit": 0,
+      "view": "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n",
+      "has_view": true,
+      "applied": [
+        "plugin:git/diff",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "no changes — do NOT read stdout/view.",
+      "answers": "change_set",
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
       "view": "",
       "has_view": false,
       "applied": [
         "plugin:git/diff",
-        "ratio_gate"
+        "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "stat: git diff --stat; stage: git add -p; full: stdout.path"
+      "hint": "no changes — do NOT read stdout/view.",
+      "answers": "change_set",
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: added=0 modified=66 deleted=0 untracked=0\nitems: 66\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nwhere: full=<spill>/2026-12-10/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:git/diff",
+        "preview"
+      ],
+      "state": "applied",
+      "hint": "no changes — do NOT read stdout/view.",
+      "answers": "change_set",
+      "expect_answer": "verdict: ok\ncounts: added=0 modified=66 deleted=0 untracked=0\nitems: 66\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nitem: modified a.py\nwhere: full=<spill>/2026-12-10/<id>.stdout"
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "verdict: failed\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: none\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "plugin:git/diff",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "stat: git diff --stat; stage: git add -p; full: stdout.path",
+      "answers": "change_set",
+      "expect_answer": "verdict: failed\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: none\nwhere: none"
     }
   ]
 }

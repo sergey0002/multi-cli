@@ -13,10 +13,62 @@
       "has_view": true,
       "applied": [
         "plugin:test/jest",
+        "errors_section_skipped",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "паттерн: jest -t <name>; watch: jest --watch",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:test/jest",
+        "on_empty:warn"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "tests passed — do NOT read stdout/view; nothing to inspect.",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "large",
+      "input": "PASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\nPASS old.test.js\nFAIL order.test.js\n  Expected: 42\n  Received: 41\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 3\nitem: FAIL order.test.js\nitem: Expected: 42\nitem: Received: 41\nwhere: full=<spill>/2026-12-10/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:test/jest",
+        "preview",
         "errors_section_skipped"
       ],
       "state": "applied",
-      "hint": "паттерн: jest -t <name>; watch: jest --watch"
+      "hint": "паттерн: jest -t <name>; watch: jest --watch",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 3\nitem: FAIL order.test.js\nitem: Expected: 42\nitem: Received: 41\nwhere: full=<spill>/2026-12-10/<id>.stdout"
+    },
+    {
+      "name": "failure",
+      "input": "",
+      "stderr": "error: simulated failure\n",
+      "exit": 1,
+      "view": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "plugin:test/jest",
+        "errors_section"
+      ],
+      "state": "applied",
+      "hint": "паттерн: jest -t <name>; watch: jest --watch",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
     }
   ]
 }

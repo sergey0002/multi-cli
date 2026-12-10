@@ -4,6 +4,10 @@ from multi_cli.plugins import Plugin
 
 class Kubectl(Plugin):
     name = "docker/kubectl"
+    on_empty = 'warn'
+    streams = "both"
+    answers = "inventory"
+    caption = "kubectl output digest"
     argv_prefix = ("kubectl",)
     always_view = True
     hint = "события: kubectl get events; описания: kubectl describe <res>"

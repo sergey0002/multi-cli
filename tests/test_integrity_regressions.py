@@ -1308,7 +1308,10 @@ def test_processing_ratio_uses_final_view_including_error_summary():
                    'stdout':store.spill('ratio-error','stdout',text),
                    'stderr':store.spill('ratio-error','stderr',
                                         'ERROR: serious failure\n')}, {})
-    assert 'errors_section' in row['processing']['applied']
+    # Ответ плагина уже содержит critical-строку stderr (6.20/6.22):
+    # отдельная errors-секция не нужна.
+    assert ('errors_section' in row['processing']['applied']
+            or 'ERROR: serious failure' in Path(row['view']['path']).read_text())
     assert row['processing']['ratio'] == round(row['view']['bytes'] / row['stdout']['bytes'], 3)
 
 

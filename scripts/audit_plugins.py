@@ -35,9 +35,15 @@ GOLDEN = ROOT / "tests" / "golden" / "manifests"
 ANSWERS_CLOSED = {
     "verdict_failures", "change_set", "history", "locations",
     "inventory", "script_result",
+    "ref_list", "push_result", "commit_result", "http_result",   # D3
 }
 ANSWER_EXEMPT = {"read/cat", "read/head", "read/tail", "read/sed", "read/nl",
-                 "gh/api"}          # D4: content delivery / generic JSON
+                 "gh/api",          # D4: content delivery / generic JSON
+                 # D4 (расширение): search/* отдаёт совпадения с группами
+                 # (byte-range groups) — это content delivery, answer-only
+                 # обрезал бы совпадения.
+                 "search/grep", "search/rg", "search/find", "search/ls",
+                 "search/tree"}
 DOMAIN_ANSWERS = {
     "test": "verdict_failures", "lint": "verdict_failures",
     "build": "verdict_failures", "pkg": "verdict_failures",
@@ -91,10 +97,13 @@ def audit(entries=None) -> list[dict]:
             problems.append({"plugin": name, "rule": "6.18 answers",
                              "severity": "error",
                              "message": f"неизвестный answers: {answers!r}"})
-        elif ".answer(" not in src:
-            problems.append({"plugin": name, "rule": "6.19 answer()",
-                             "severity": "error",
-                             "message": "answers объявлен, но transform не вызывает doc.answer()"})
+        else:
+            # 6.19: ответ строит движок (_answers.build) либо сам transform.
+            from multi_cli.plugins import _answers
+            if ".answer(" not in src and answers not in _answers.SLUGS:
+                problems.append({"plugin": name, "rule": "6.19 answer()",
+                                 "severity": "error",
+                                 "message": "answers объявлен, но ответ никто не строит"})
 
         caption = getattr(cls, "caption", None)
         if not caption:
@@ -106,7 +115,7 @@ def audit(entries=None) -> list[dict]:
                              "message": f"caption не ASCII/длиннее 80: {caption!r}"})
 
         on_empty = getattr(cls, "on_empty", None)
-        if on_empty in (None, "warn"):
+        if on_empty is None:
             problems.append({"plugin": name, "rule": "6.34 on_empty",
                              "severity": "info",
                              "message": "политика не задана явно (default warn)"})

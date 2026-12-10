@@ -3,7 +3,7 @@
   "plugin": "docker/ps",
   "exit": 0,
   "max_view_bytes": 1000,
-  "expect_view": true,
+  "expect_view": false,
   "must_contain": [
     "a1b2c3",
     "app:1.0",

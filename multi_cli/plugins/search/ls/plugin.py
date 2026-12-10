@@ -4,6 +4,9 @@ from multi_cli.plugins import Plugin
 
 class SearchLs(Plugin):
     name = "search/ls"
+    on_empty = 'ok'
+    streams = "both"
+    caption = "directory listing preview"
     argv_prefix = ("ls",)
     preview_min_lines = 150
     preview_head = 120

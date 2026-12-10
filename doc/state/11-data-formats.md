@@ -232,6 +232,8 @@ sha256}}`; `range` — байтовые смещения в исходном spi
 | `view_format` | `lines`\|`json`\|`answer`\|`tree` |
 | `children` | кортеж `{name, when, plugin, default}` — вложенные плагины (§2.10.1) |
 | `hint`, `hint_ok` | текстовые подсказки (failure / success) |
+| `answers` | slug вопроса из 6.18 (`verdict_failures`, `change_set`, `history`, `ref_list`, `push_result`, `commit_result`, `locations`, `inventory`, `http_result`); ответ строит движок (`_answers.py`) по `raw_text`/`stderr_text` |
+| `on_empty` | `ok\|warn\|error\|original` или `{policy: message, message: ...}` — политика пустого вывода (6.34) |
 | `tests` | `[{name, input, expected, exit?, stderr?, cmd?}]` — golden |
 | `preview_min_lines/preview_head/preview_tail` | переопределяют preview |
 | `min_input_length`, `ratio_gate`, `recover_critical_lines` | переопределяют пороги |

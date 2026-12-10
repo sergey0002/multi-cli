@@ -4,6 +4,11 @@ from multi_cli.plugins import Plugin
 
 class PytestModule(Plugin):
     name = "test/pytest-module"
+    on_empty = 'warn'
+    handles_failure = True
+    streams = "both"
+    answers = "verdict_failures"
+    caption = "python -m pytest digest"
     argv_prefix = ("*", "-m", "pytest")
     always_view = True
     hint = "re-run: pytest -k <name>; full: stdout.path; короткий трейс: pytest --tb=short"
