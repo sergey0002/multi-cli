@@ -294,3 +294,22 @@ def test_ab_rejects_raw_source_error_even_if_spills_later_verify(monkeypatch, tm
     report = bench_ab.run_ab([{'cmd':'x', 'must_preserve':['fact']}], cfg={})
     assert report['passed'] == report['raw_passed'] == 0
     assert not report['results'][0]['gates']['raw_integrity']
+
+
+def test_must_preserve_accepts_alternative_spellings(monkeypatch, tmp_path):
+    """Факт может быть кортежем написаний: сырая сводка или counts ответа."""
+    raw = row(tmp_path, 'raw', out=b'1 passed in 0.01s\n')
+    processed = row(tmp_path, 'with', out=b'1 passed in 0.01s\n',
+                    view=b'verdict: ok\ncounts: passed=1 failed=0\n')
+    queue = iter([raw, processed])
+    monkeypatch.setattr(bench_ab.exec_mod, '_run_cmd', lambda *a, **kw: next(queue))
+    report = bench_ab.run_ab(
+        [{'id': 'alt', 'cmd': 'x', 'must_preserve': [('1 passed', 'passed=1')]}], cfg={})
+    assert report['passed'] == 1 and not report['results'][0]['missing_view']
+
+
+def test_must_preserve_rejects_bad_alternatives():
+    from multi_cli import bench_validation
+    with pytest.raises(ValueError):
+        bench_validation.validate_tasks(
+            [{'id': 'bad', 'cmd': 'x', 'must_preserve': [('a', '')]}])

@@ -139,7 +139,7 @@ with tempfile.TemporaryDirectory(prefix='multi-bench-ab-') as directory:
         {'id':'read-window','cmd':'head -n 2 notes.txt','must_preserve':['target-fact']},
         {'id':'large-read','cmd':f'cat {shlex.quote(str(big))}','must_preserve':['start-fact','end-fact']},
         {'id':'test-pass','cmd':f'{python} -m pytest -q -p no:cacheprovider test_module.py',
-         'must_preserve':['1 passed']},
+         'must_preserve':[('1 passed', 'passed=1')]},
         {'id':'test-fail','cmd':f'{python} -m pytest -q -p no:cacheprovider failing_test.py',
          'must_preserve':['failure-fact'], 'expected_exit':1},
         {'id':'build-error','cmd':f'{python} -c "compile(open(\'bad.py\').read(), \'bad.py\', \'exec\')"',
@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory(prefix='multi-bench-ab-') as directory:
         {'id':'shell-error','cmd':'bash -c "mc_no_such_command__e4__"',
          'must_preserve':[], 'expected_exit':127},
         {'id':'edit-and-test','cmd':f'{python} -c "from pathlib import Path; Path(\'module.py\').write_text(\'def add(a, b):\\n    return a + b\\n\')" && {python} -m pytest -q -p no:cacheprovider test_module.py',
-         'must_preserve':['1 passed']},
+         'must_preserve':[('1 passed', 'passed=1')]},
     ]
     if args.diagnose_pytest_parity:
         # Only the known synthetic pytest commands are inspected, and only

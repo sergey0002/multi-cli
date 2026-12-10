@@ -20,5 +20,11 @@ def validate_tasks(tasks: list[dict]) -> None:
         if type(expected) is not int or not 0 <= expected <= 255:
             raise ValueError(f"task {i} expected_exit must be an integer from 0 to 255")
         must = task.get("must_preserve", [])
-        if not isinstance(must, list) or not all(isinstance(x, str) and x.strip() for x in must):
+        # Элемент — строка или кортеж альтернативных написаний одного факта.
+        def _fact_ok(item) -> bool:
+            if isinstance(item, str):
+                return bool(item.strip())
+            return (isinstance(item, (list, tuple)) and bool(item)
+                    and all(isinstance(x, str) and x.strip() for x in item))
+        if not isinstance(must, list) or not all(_fact_ok(x) for x in must):
             raise ValueError(f"task {i} must_preserve must be an array of nonblank strings")

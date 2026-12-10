@@ -769,6 +769,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                    if ln.strip() and ln not in text]
         if missing:
             block = "\n".join(missing)
+            if diagnostic.endswith("\n"):
+                block += "\n"
             if orig.strip() or text.strip():
                 text = text.rstrip("\n") + "\n[multi-cli] stderr:\n" + block
             else:
