@@ -5,21 +5,93 @@
 41 222 уникальных команды, 19 064 набора аргументов, 28 381 705 токенов),
 `benchmark/kilo-command-coverage.md` · **Зависимости:** [20](20-plugin-tools.md),
 [21](21-plugin-implementation.md), [22](22-plugin-hardening.md) (контракт
-6.17–6.37), [25](25-full-read-reduction.md).
+6.17–6.37), [25](25-full-read-reduction.md), `doc/constitution.md`.
 
 Сессии в статистике — старые: команды шли напрямую, минуя multi-cli. План
-строится по трём осям:
+строится по трём осям: **вывод команды** (что печатает, как флаги меняют
+формат, что извлекать), **аргументы** (какие наборы флагов агенты реально
+используют) и **обёртки** (`cd … && …`, `env`, `timeout`, `bash -c`, которые
+сейчас не матчатся по `argv_prefix`).
 
-- **вывод команды** — что именно печатает команда, как флаги меняют формат,
-  что из этого должен извлечь плагин, какие exit-коды считаются ошибкой;
-- **аргументы** — какие наборы флагов агенты реально используют (не только
-  `argv_prefix`, но и формы вывода внутри семейства);
-- **обёртки** — `cd … && …`, `env`, `timeout`, `bash -c`, которые сейчас не
-  матчатся по `argv_prefix` (31.8% токенов).
+## 0. Аудит плана по конституции и политикам
 
-## 0. Что показала история
+Первая версия плана (коммит `478dc39a`) нарушала действующий контракт ответа
+и принятые решения плана 22. Ниже — все найденные расхождения и исправления;
+исправленная версия учитывает их с самого начала.
 
-### 0.1. Объёмы и форма вывода
+| № | Правило | Что было в плане | Исправление |
+|---|---|---|---|
+| A1 | **6.17 vs D4** | План требовал `answers` у всех, но D4 (план 22 §0, каталог) разрешает `answers: none` для `read/*`, `gh/api`, `search/*` | Кодифицировать D4 в 6.17: перечень content-delivery доменов — единственное исключение; иначе 6.17 и каталог противоречат друг другу |
+| A2 | **D4 (read/\*)** | P3 предлагал `answers: inventory` для `read/sed`, `read/cat`, `read/head`, `read/tail` | Убрать: `read/*` — content delivery, digest остаётся основной формой; обогащать digest (окна, маркеры, EOF), а не answer |
+| A3 | **D4 (search/\*)** | P3 предлагал `answers: inventory` для `search/grep`, `rg`, `find`, `ls` | Убрать: `search/*` — совпадения с byte-range groups, answer-only обрезал бы содержимое. Исключение — уже принятый `search/ls-la` (`inventory`), его не трогаем |
+| A4 | **6.18 (домены)** | `read/wc` → `inventory`, `docker/exec` → `verdict_failures`, `sys/diff` → `change_set`, `docker/compose` → смешанные `verdict_failures`/`inventory` | Привести к доменам: `sys/wc` → `inventory`; `docker/exec` → `inventory`; `sys/diff` → `inventory`; `docker/compose` → `inventory` для всех подкоманд (у плагина ровно один `answers`) |
+| A5 | **6.18 + D4** | `git/grep` → `locations`, `git/ls-files` → `ref_list` | Оба — content/list delivery: добавить в D4-whitelist (`answers: none`), digest остаётся. `ref_list` требует items `<name> <sha|url>`, а `ls-files` отдаёт пути — slug не подходит |
+| A6 | **6.19 (канонический формат)** | В ответах фигурировали внутренние ключи: `per_file`, `stderr_tail`, `tracebacks_tail`, `stdout_key_lines`, `duration_ms` | Опубликованный ответ — только `verdict`, `counts`, `items`/`item`, `omitted`, `where`. Внутренние поля — реализация, наружу не выходят |
+| A7 | **6.19/6.21 (verdict)** | `verdict: warn` для permission denied | Допустимые значения: `ok|failed|empty|partial|unknown`. Ошибки доступа без потери результата — `partial`; пустой результат — `empty` |
+| A8 | **6.16/6.18/6.26/6.37 (hint)** | `Hint: «полный вывод: --expand ID; следующий шаг: исправить ошибку»` | Hint — статический справочник без директив и без данных из вывода; путь допустим в `hint` (не в `hint_ok`) и только как ссылка на артефакт |
+| A9 | **6.25 (golden)** | «Golden ≥4 форм» без упоминания `answers`/`expect_answer` | Для каждого не-exempt плагина golden обязан содержать `answers` и `expect_answer`; обязателен тест достаточности (ответ из view без `stdout`) |
+| A10 | **6.8 (реестр)** | Не указано, куда регистрировать плагины | Новый плагин = golden-манифест + `tests/ratchet_known_plugins.json` + сэмпл в `tests/samples/` + строка в `doc/state/06-plugin-catalog.md` |
+| A11 | **6.10/6.12 (applied)** | P0 добавлял разворачивание обёрток без документации | Новые `applied`-записи (`unwrap:cd`, `unwrap:env`, `unwrap:timeout`, `unwrap:shell`) описать в `doc/state/11-data-formats.md`; новых `status`/`state`/`format` не вводить (6.15) |
+| A12 | **6.2/6.6 (семантика команды)** | P0 предлагал «исполнять команду с сохранённым cwd/env/timeout» | Запрещено: разворачивание — только для матчинга и разбора вывода. Команда исполняется ровно в том виде, в котором пришла (shell сам применяет `cd`/`env`/`timeout`); exit/status не редактируются |
+| A13 | **6.23 (бюджет ответа)** | Не указано, что ответ может проиграть digest'у | Answer публикуется всегда, когда плагин может ответить, но если digest компактнее/полнее — публикуется digest (`answer_kept_digest`), а `verdict` всё равно попадает в `processing.verdict` |
+| A14 | **6.34 (пустота)** | `on_empty: ok` для `grep` без совпадений | Пустой вывод при exit ≠ 0 — это `status: error`, политика `on_empty` к нему не применяется. Для «нет совпадений» ответ обязан дать `verdict: empty` (или digest с явным `counts: 0`), а не полагаться на `on_empty` |
+| A15 | **6.29 (нет I/O)** | «Признак EOF» и «следующее окно» могли читаться из файла | Все признаки считаются из запрошенного диапазона и числа полученных строк; плагин не читает файлы и не ходит в сеть |
+| A16 | **6.18 (`script_result`)** | План использовал `script_result`, но в `_answers.SLUGS` его нет | Добавить slug и строитель в `_answers.py` (+ тесты); конституция 6.18 уже содержит `script_result`, правки конституции не нужно |
+| A17 | **6.24 (отказ)** | Для `git show REV:PATH` предлагалось «ветвление» ответов | У плагина один `answers`; для файловой формы нужен явный механизм «digest остаётся» (content-delivery fallback), иначе движок публикует `skipped_no_answer` и теряет окно. Отдельная правка движка + уточнение 6.24 |
+| A18 | **6.36/матчинг** | `("bash", "*.sh")`, `("pwsh", "-NoProfile")`, три префикса у одного класса | `*` в `argv_prefix` матчит ровно один токен, суффиксов и пропуска флагов нет; у класса один `argv_prefix`. Использовать `("bash", "*")` + guard в `transform`, синонимы — отдельные классы (как `pip`/`pip3`) |
+| A19 | **6.35 (caption)** | Caption не был указан для новых плагинов | Каждый плагин обязан объявить `caption` — ASCII English, ≤ 80 символов |
+| A20 | **4.20.5/2.6** | Формулировок «безопасно» в плане нет | Сохранить: ни обещаний безопасности, ни оценок в hint/view/items |
+
+**Итог аудита:** из 20 пунктов 6 требуют правки конституции/движка/документов
+(A1, A11, A12, A16, A17, A18), остальные — исправления в самом плане. Все
+исправления внесены ниже.
+
+## 1. Какие плагины добавляются
+
+### 1.1. Новые плагины (13)
+
+| # | Плагин | `argv_prefix` | `answers` | Доказательство (вызовов / токенов) |
+|---:|---|---|---|---:|
+| 1 | `script/python-file` | `("python3", "*")` | `script_result` | `python3 <script>` — 2 612 / 1 071 148 (3.77%) |
+| 2 | `script/bash-file` | `("bash", "*")` | `script_result` | `.sh` — 592 / 361 554 (1.27%) |
+| 3 | `script/pwsh-file` | `("pwsh", "*")` | `script_result` | `pwsh`+`powershell` — 547 / 199 185 (0.70%) |
+| 4 | `php` | `("php",)` | `script_result` | `php` — 480 / 178 989 (0.63%) |
+| 5 | `test/unittest` | `("*", "-m", "unittest")` | `verdict_failures` | 253 / 165 736 (0.58%) |
+| 6 | `git/grep` | `("git", "grep")` | none (D4) | 235 / 163 960 (0.58%) |
+| 7 | `docker/exec` | `("docker", "exec")` | `inventory` | 790 / 165 450 (0.58%) |
+| 8 | `sys/wc` | `("wc",)` | `inventory` | 272 / 159 001 (0.56%) |
+| 9 | `test/node-test` | `("node", "--test")` | `verdict_failures` | 87 / 84 804 (0.30%) |
+| 10 | `sys/ps` | `("ps",)` | `inventory` | 83 / 91 062 (0.32%) |
+| 11 | `docker/compose` | `("docker", "compose")` | `inventory` | 53 / 43 245 (0.15%) |
+| 12 | `sys/diff` | `("diff",)` | `inventory` | 28 / 40 944 (0.14%) |
+| 13 | `git/ls-files` | `("git", "ls-files")` | none (D4) | 61 / 10 202 (0.04%) |
+
+Синонимы (`python`, `.venv/bin/python`, `sh`, `powershell`, `phpunit`,
+`phpstan`) — отдельные классы с тем же `transform` (паттерн `pip`/`pip3`),
+добавляются по мере необходимости; в базовый объём не входят.
+
+### 1.2. Не плагины
+
+- **P0 — wrapper-aware dispatch** (движок): разворачивание `cd … && …`, `env`,
+  `timeout`, `bash -c` **только для матчинга и разбора вывода**; исполнение и
+  exit не меняются.
+- **P3 — обогащение digest** существующих `read/*` и `search/*`: окна, маркеры
+  усечения, контекст, группировка. `answers` они не объявляют (D4).
+- **Исправление дефекта `git/show`** для `REV:PATH` (A17) — отдельная задача,
+  не новый плагин.
+
+### 1.3. Отложено
+
+- `lint/phpstan`, `test/phpunit`: префикс не выражает формы вида
+  `php -d key=val tools/phpunit.php` (`*` матчит один токен, пропуск флагов
+  невозможен). Сначала generic `php` (script_result), специализация — после
+  решения о расширении матчинга или перечисления точных префиксов.
+- `docker/compose` с раздельными `answers` для `up`/`ps` — невозможно: один
+  класс, один `answers`.
+
+## 2. Контекст: что показала история
+
+### 2.1. Объёмы и форма вывода
 
 | Семейство | Вызовов | Уник. команд | Уник. атр. наборов | Токенов | Доля | p50 | p95 | max | Ошибки | Пустые |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -39,14 +111,10 @@
 Покрытие: **48.9%** токенов уже закрыто встроенными плагинами, **38.5%** —
 обёртки `cd … && …`, **12.6%** — не покрыто.
 
-Проектные скрипты (не в таблице выше, считались отдельно): `python3 <script>` —
-2 612 вызовов / 1 071 148 токенов (3.77%); `.sh` — 592 / 361 554 (1.27%);
-`pwsh`+`powershell` — 547 / 199 185 (0.70%); `php` — 480 / 178 989 (0.63%).
-
 Наблюдения по форме вывода:
 
 - `sed`/`cat` — длинные строки (p50 849/673 токенов): это чтение файлов,
-  плагин обязан отдавать **окно**, а не полный текст.
+  digest обязан отдавать **окно**, а не полный текст.
 - `grep`/`rg` — средние (p50 275/339), p95 1.7–2.4K: списки совпадений,
   группировка по файлам обязательна.
 - `git diff`/`git show` — p95 4.7K/3.3K: диффы и файлы на ревизии.
@@ -55,7 +123,7 @@
 - `docker exec`/`php` — p50 71/83: короткие статусы, но p95 до 1.2K.
 - `ps` — p50 167, но p95 **8 768**: редкие тяжёлые вызовы с полным `args`.
 
-### 0.2. Что внутри обёрток `cd … && …`
+### 2.2. Что внутри обёрток `cd … && …`
 
 | Внутренняя команда | Вызовов | Токенов |
 |---|---:|---:|
@@ -79,30 +147,9 @@
 что `cd … && …` не матчится по `argv_prefix`. Поэтому P0 — движок, а не
 новые плагины.
 
-## 1. Формат спецификации плагина
+## 3. Анализ вывода и атрибутов по семействам
 
-Каждый плагин в §4 описан одними и теми же полями, достаточными для
-реализации без дополнительных вопросов:
-
-| Поле | Смысл |
-|---|---|
-| `argv_prefix` | префикс токенов для матчинга (после P0 — по развёрнутому argv) |
-| `answers` | тип ответа из существующего словаря: `inventory`, `verdict_failures`, `change_set`, `history`, `ref_list`, `commit_result`, `push_result`, `http_result` |
-| `streams` | `stdout` \| `both` — читать ли stderr |
-| `handles_failure` | обрабатывать ли не-ok exit как штатный случай (не ронять ответ) |
-| `on_empty` | `ok` \| `warn` \| `error` — что делать при пустом выводе |
-| **Ответ** | ключи ответа (row + view), достаточные без чтения `stdout.path` |
-| **View** | форма компактного представления |
-| **Hint** | подсказка агенту (что делать дальше) |
-| **Golden** | ≥4 формы: small / large / empty / error / chained |
-| **Тесты** | unit + e2e, 100% coverage |
-| **Размер** | S (≤0.5 дня) / M (1–2 дня) / L (3–5 дней) |
-
-Новые типы ответов не вводятся (D10): везде переиспользуются существующие.
-
-## 2. Анализ вывода и атрибутов по семействам
-
-### 2.1. `sed` — чтение диапазона
+### 3.1. `sed` — чтение диапазона
 
 **Формы:** `sed -n 'A,Bp' FILE`, `sed -n 'A,$p'`, `sed -n '/start/,/end/p'`,
 `sed -n 'A,Bp;C,Dp'`, цепочки `sed -n …; echo ---; sed -n …`.
@@ -122,18 +169,16 @@
 **Вывод:** только выбранные строки, без имён файлов и номеров (если нет `=`
 или внешнего `nl`). Пустой вывод, если диапазон за пределами файла. Ошибка
 `sed: can't read FILE: No such file or directory` в stderr, **exit 2**.
-Бинарные файлы — без изменений, возможны NUL в строках.
 
-**Что извлекать:** границы запрошенного окна `{start, end}`, число
-полученных строк, признак «дошли до EOF» (строк меньше, чем просили),
-omitted-маркер, следующее окно. Плагин **не** должен пытаться считать общее
-число строк файла — `sed` его не сообщает.
+**Что извлекать в digest:** границы запрошенного окна, число полученных
+строк, маркер «до EOF» (строк меньше, чем просили), omitted, следующее окно.
+Плагин **не** читает файл и не считает общее число строк.
 
 **Edge cases:** `sed -n '1,200p'` на 50-строчном файле → 50 строк (EOF);
-диапазон `100,50` → пусто; chained-команда → ответ по каждому окну; очень
-длинные строки (>4K) — резать по маркеру; файл без завершающего `\n`.
+диапазон `100,50` → пусто; chained-команда → отдельные окна; строки >4K —
+резать по маркеру; файл без завершающего `\n`.
 
-### 2.2. `grep` — поиск с контекстом
+### 3.2. `grep` — поиск с контекстом
 
 **Формы:** `grep [-n] [-i] [-E] [-r] [-l] [-c] [-A N] [-B N] [-C N]
 [--include=GLOB] PATTERN [FILE…]`, `grep -rn PATTERN DIR`.
@@ -157,18 +202,17 @@ omitted-маркер, следующее окно. Плагин **не** дол�
 **Вывод:** `PATH:LINE:TEXT` при `-n` и нескольких файлах; `LINE:TEXT` для
 одного файла; `PATH:TEXT` без `-n`; контекстные строки — `PATH-LINE-TEXT`,
 разделитель `--`. **Exit 0** — есть совпадения, **1** — нет совпадений
-(пустой stdout), **2** — ошибка (нет файла, неверный regex) с сообщением в
-stderr. Бинарные файлы дают `Binary file PATH matches`.
+(пустой stdout), **2** — ошибка (нет файла, неверный regex) в stderr.
+Бинарные файлы дают `Binary file PATH matches`.
 
-**Что извлекать:** `{files, matches, per_file: {path: count}, truncated,
-context}`; для `-l` — список файлов; для `-c` — счётчики. Ответ должен
-показывать, что совпадений нет (exit 1 — **не** ошибка).
+**Что извлекать в digest:** группы по файлам, счётчики, контекст `-A/-B/-C`,
+явное «нет совпадений» (exit 1 — не ошибка). Answer не объявляется (D4).
 
-**Edge cases:** пустой результат (exit 1) → `on_empty: ok` + «нет
-совпадений»; бинарный файл; контекстные разделители; очень длинные строки;
-regex-ошибка (exit 2) → `verdict: failed` + причина.
+**Edge cases:** пустой результат (exit 1) → `status: error`, digest пуст,
+`hint` подсказывает `grep -c`/`--include`; бинарный файл; контекстные
+разделители; regex-ошибка (exit 2) → `verdict: failed` через `errors`.
 
-### 2.3. `rg` — поиск
+### 3.3. `rg` — поиск
 
 **Формы:** `rg [-n] [-i] [-l] [-c] [-A/-B/-C N] [--glob GLOB] [-g GLOB]
 PATTERN [PATH…]`.
@@ -184,17 +228,17 @@ PATTERN [PATH…]`.
 | head-лимиты `-20/-30/-40` | `\| head -N` | 105 / 98 / 99 |
 | `-40; -n` | цепочка | 24 |
 
-**Вывод:** как у `grep`, но цвета (ANSI) включаются при tty; в пайпе — без
+**Вывод:** как у `grep`, но ANSI-цвета включаются при tty; в пайпе — без
 цветов. Exit 0/1/2 аналогично `grep`. `--heading` агенты почти не используют.
 
-**Что извлекать:** `{files, matches, per_file, globs, truncated}` — та же
-семантика, что у `search/grep`.
+**Что извлекать в digest:** группы, счётчики, glob-фильтры. Answer не
+объявляется (D4).
 
-**Edge cases:** ANSI-коды (срезать до разбора), бинарные пропускаются по
-умолчанию, `.gitignore` уважается (совпадений может не быть там, где `grep`
-их находит).
+**Edge cases:** ANSI-коды (движок срезает до плагина), бинарные
+пропускаются, `.gitignore` уважается (совпадений может не быть там, где
+`grep` их находит).
 
-### 2.4. `ls` — листинг
+### 3.4. `ls` — листинг
 
 **Формы:** `ls`, `ls -l`, `ls -la`, `ls -1`, `ls -R`, `ls -d`, `ls DIR…`.
 
@@ -216,15 +260,14 @@ PATTERN [PATH…]`.
 `ls: cannot open directory 'X': Permission denied`,
 `ls: cannot access 'X': No such file or directory` в stderr, **exit 2**.
 
-**Что извлекать:** `{entries, dirs, files, links, hidden, bytes, blocks,
-truncated}` — как в `search/ls-la`; для простого `ls` — только имена и
-счётчики.
+**Что извлекать в digest:** записи, dirs/files/links, hidden, bytes, cap 200
+с маркером. `search/ls-la` уже делает это через `inventory`; для `search/ls`
+использовать тот же парсер в digest.
 
-**Edge cases:** >200 записей (cap + omitted); device-файлы (major, minor не
-считать байтами); цветовые ANSI-коды (в пайпе обычно нет); пустой каталог;
-`ls` нескольких каталогов — заголовки `DIR:`.
+**Edge cases:** >200 записей; device-файлы (major/minor не считать байтами);
+пустой каталог; `ls` нескольких каталогов — заголовки `DIR:`.
 
-### 2.5. `cat` — чтение файла
+### 3.5. `cat` — чтение файла
 
 **Формы:** `cat FILE`, `cat -n FILE`, `cat FILE1 FILE2`, `cat -`.
 
@@ -237,17 +280,17 @@ truncated}` — как в `search/ls-la`; для простого `ls` — то�
 | `-120`/`-60` | `\| head -N` (не флаг cat) | 7 / 18 |
 | `---; -n` | цепочка | 19 |
 
-**Вывод:** содержимое файла без изменений; `-n` добавляет номера с
-табуляцией (ширина — 6 знаков, затем TAB); несколько файлов склеиваются без
-разделителя. Ошибка `cat: FILE: No such file or directory`, **exit 1**.
+**Вывод:** содержимое без изменений; `-n` добавляет номера (6 знаков + TAB);
+несколько файлов склеиваются без разделителя. Ошибка
+`cat: FILE: No such file or directory`, **exit 1**.
 
-**Что извлекать:** `{lines, first_lines, last_lines, truncated, next_window}`;
-для `-n` — сохранить нумерацию.
+**Что извлекать в digest:** окно, первые/последние строки, маркер усечения,
+следующее окно; `-n` сохраняет нумерацию.
 
-**Edge cases:** бинарный файл (не резать по строкам), очень длинные строки,
-файл без завершающего перевода строки, несколько файлов.
+**Edge cases:** бинарный файл (не резать по строкам), длинные строки, файл
+без завершающего `\n`, несколько файлов.
 
-### 2.6. `head` / `tail` — окна
+### 3.6. `head` / `tail` — окна
 
 **Формы:** `head -n N FILE`, `head -N FILE`, `tail -n N FILE`, `tail -N FILE`,
 `tail -n +N FILE`, `tail -f` (следование — шум).
@@ -257,14 +300,14 @@ truncated}` — как в `search/ls-la`; для простого `ls` — то�
 | `-n N` | первые/последние N строк | 188 / 81 |
 | `-N` | то же | часть |
 | `-n +N` | с N-й строки до конца | часть |
-| `-f` | следование (не reading) — исключить | часть |
+| `-f` | следование (не чтение) — исключить | часть |
 
 **Вывод:** первые/последние N строк; для `tail -n +N` — от N до конца.
 Ошибка в stderr, **exit 1**.
 
-**Что извлекать:** `{direction: head|tail, lines, range}`; view — окно.
+**Что извлекать в digest:** направление и границы окна.
 
-### 2.7. `find` — поиск файлов
+### 3.7. `find` — поиск файлов
 
 **Формы:** `find [PATH…] [-name P] [-type f|d] [-maxdepth N] [-not -path P]
 [-exec …]`.
@@ -282,14 +325,13 @@ truncated}` — как в `search/ls-la`; для простого `ls` — то�
 `find: 'X': Permission denied` в stderr; **exit 0**, если все пути обработаны
 (даже с ошибками доступа), **1** — если были ошибки.
 
-**Что извлекать:** `{total, files, dirs, by_ext?, truncated, top_paths}`;
-cap 200 + omitted.
+**Что извлекать в digest:** total, files/dirs, cap 200 + omitted, топ путей.
+Answer не объявляется (D4).
 
 **Edge cases:** permission denied (не считать пустым результатом), `-exec`
-(не парсить как пути), огромные деревья, пути с пробелами (одна строка —
-один путь).
+(не парсить как пути), огромные деревья, пути с пробелами.
 
-### 2.8. `wc` — счётчики
+### 3.8. `wc` — счётчики
 
 **Формы:** `wc -l FILE…`, `wc -l`, `wc -c`, `wc -w`.
 
@@ -304,9 +346,10 @@ cap 200 + omitted.
 **Вывод:** `LINES WORDS BYTES FILE` (или `LINES FILE` с `-l`); для stdin —
 без имени. Ошибка `wc: FILE: No such file or directory`, **exit 1**.
 
-**Что извлекать:** `{files: [{path, lines, words, bytes}], total_lines}`.
+**Что извлекать:** `inventory`: `counts: files=N lines=M words=K bytes=B`,
+`items: file=<path> lines=N`.
 
-### 2.9. `git diff` — изменения
+### 3.9. `git diff` — изменения
 
 **Формы:** `git diff`, `git diff --stat`, `git diff --check`,
 `git diff -U0`, `git diff --unified=N`, `git diff -- PATHS`,
@@ -325,18 +368,17 @@ cap 200 + omitted.
 **Вывод:** `diff --git a/X b/X`, `index …`, `--- a/X`, `+++ b/X`,
 `@@ -A,B +C,D @@`, строки `+`/`-`/` `/`\ No newline at end of file`.
 `--stat` — `FILE | N +++---` и `N files changed, …`. `--check` —
-`FILE:LINE: trailing whitespace.`; **exit 1**, если найдены проблемы,
-иначе 0. Обычный `git diff` — exit 0 даже при наличии изменений (если нет
-`--exit-code`).
+`FILE:LINE: trailing whitespace.`; **exit 1**, если найдены проблемы.
+Обычный `git diff` — exit 0 даже при наличии изменений (без `--exit-code`).
 
-**Что извлекать:** `change_set` `{files, insertions, deletions, hunks,
-binary, renames, lockfile}`; для `--stat` — статистику; для `--check` —
-список ошибок whitespace.
+**Что извлекать:** `change_set`: counts added/modified/deleted/untracked,
+items `<kind> <path> +N -M`; для `--check` — items `<path>:<line> trailing
+whitespace`; verdict failed при exit 1.
 
-**Edge cases:** бинарные файлы (`Binary files … differ`), переименования,
-смена режима, lockfile-блоки, огромные диффы (p95 4.7K).
+**Edge cases:** бинарные файлы, переименования, смена режима, lockfile-блоки,
+огромные диффы (p95 4.7K).
 
-### 2.10. `git show` — ревизия/файл
+### 3.10. `git show` — ревизия/файл
 
 **Формы:** `git show REV:PATH`, `git show REV -- PATHS`, `git show REV`,
 `git show --stat REV`.
@@ -354,13 +396,14 @@ binary, renames, lockfile}`; для `--stat` — статистику; для `-
 `commit HASH`, `Author:`, `Date:`, сообщение, затем patch; `--stat` —
 статистика. Ошибка `fatal: invalid object name`, **exit 128**.
 
-**Что извлекать:** для `REV:PATH` — окно файла (не история!); для коммита —
-`history` `{hash, author, date, subject, files}`; `--stat` — статистику.
+**Что извлекать:** для коммита — `history` (counts commits, items
+`<sha> <author> <subject>`); для `REV:PATH` — digest-окно файла, **не**
+history. Ответ `commits=0` для файла — дефект (A17).
 
 **Edge cases:** бинарный файл, отсутствие ревизии/пути, большой файл
 (p95 3.3K), `| sed -n` в цепочке.
 
-### 2.11. `git log` — история
+### 3.11. `git log` — история
 
 **Формы:** `git log`, `--oneline`, `-n N`, `--stat`, `-L A,B:FILE`,
 `--format=…`, `--graph`, `A..B`.
@@ -377,22 +420,22 @@ binary, renames, lockfile}`; для `--stat` — статистику; для `-
 
 **Вывод:** `commit HASH`, `Author:`, `Date:`, сообщение; `--oneline` —
 одна строка на коммит; `-L` — коммиты с диффами по строкам. Пейджер
-отключается `GIT_PAGER=cat` (уже есть в плагине).
+отключается `GIT_PAGER=cat` (уже есть).
 
-**Что извлекать:** `history` `{commits, authors, range, files}`; для `-L` —
-историю строк с диффами.
+**Что извлекать:** `history`: counts commits, items `<sha> <subject>`;
+`-L` — те же items + маркер диапазона.
 
-### 2.12. `git grep` и `git ls-files`
+### 3.12. `git grep` и `git ls-files`
 
-| Команда | Вывод | Exit | Что извлекать |
+| Команда | Вывод | Exit | Форма |
 |---|---|---:|---|
-| `git grep -n [-E] [-i] [-o] PAT [REV] [-- PATHS]` | `PATH:LINE:TEXT` | 0/1 | `inventory` `{files, matches, per_file}` |
-| `git ls-files [--modified\|--others\|--stage]` | пути по одному | 0 | `ref_list` `{files, count}` |
+| `git grep -n [-E] [-i] [-o] PAT [REV] [-- PATHS]` | `PATH:LINE:TEXT` | 0/1 | digest по файлам (D4, без answer) |
+| `git ls-files [--modified\|--others\|--stage]` | пути по одному | 0 | digest-список (D4, без answer) |
 
 Аргументы `git grep`: `-- -nE` (37), `-- -E -n` (56), `-- -40 -n` (10).
 Аргументы `git ls-files`: без фильтров (61 вызов / 10 202 токена).
 
-### 2.13. Тесты: `unittest` и `node --test`
+### 3.13. Тесты: `unittest` и `node --test`
 
 **`python3 -m unittest discover -s DIR -p 'test_*.py' -v`** (60 вызовов),
 `-m -p -s -v` (35), `-q -s` (16). Вывод:
@@ -405,48 +448,45 @@ binary, renames, lockfile}`; для `--stat` — статистику; для `-
 `duration_ms`, план `1..N`, summary `# tests N`, `# pass N`, `# fail N`,
 `# duration_ms …`; **exit 0/1**.
 
-**Что извлекать:** `verdict_failures` `{ran, passed, failed, errors, skipped,
-duration, failed_tests, tracebacks_tail}`.
+**Что извлекать:** `verdict_failures`: counts passed/failed/skipped/errors,
+items — только FAIL/ERROR/`not ok` строки + первые строки traceback.
 
-### 2.14. `php` — PHP-инструменты
+### 3.14. `php` — PHP-инструменты
 
 | Форма | Вывод | Exit |
 |---|---|---:|
 | `php -d key=val script.php args` | stdout/stderr скрипта | код скрипта |
-| `php vendor/bin/phpstan analyse -c phpstan.neon …` | таблица ошибок `LINE  error  message` + summary | 0/1 |
+| `php vendor/bin/phpstan analyse -c phpstan.neon …` | таблица ошибок + summary | 0/1 |
 | `php tools/phpunit.php --core --filter '…'` | PHPUnit: `OK (N tests, M assertions)` / `FAILURES!` | 0/1 |
 | `php vendor/bin/codecept run …` | Codeception: `OK`/`FAIL` | 0/1 |
 | `php bin/debug.php …` | произвольный вывод | код скрипта |
 
-Аргументы: `-c -d` (8), `--core --fail-on-empty-test-suite --filter -d` (34),
-`--error-format -c -d` (3).
+**Что извлекать:** generic `script_result` (counts lines/errors, items —
+строки ошибок). Специализации phpstan/phpunit отложены (§1.3).
 
-**Что извлекать:** `verdict_failures` для phpstan/phpunit/codecept;
-generic — для остальных.
-
-### 2.15. `docker exec` и `docker compose`
+### 3.15. `docker exec` и `docker compose`
 
 | Команда | Вывод | Exit | Что извлекать |
 |---|---|---:|---|
-| `docker exec [-i] CONTAINER sh -lc '…'` | stdout/stderr внутренней команды | код внутренней команды | `verdict_failures` `{exit, stderr_tail, stdout_tail}` |
-| `docker compose up -d` | `Container … Started` / `Running` / `Healthy` | 0/1 | `verdict_failures` `{services, started, failed}` |
-| `docker compose ps` | таблица контейнеров | 0 | `inventory` `{containers, states}` |
-| `docker compose logs` | логи сервисов | 0 | `inventory`/preview |
+| `docker exec [-i] CONTAINER sh -lc '…'` | stdout/stderr внутренней команды | код внутренней команды | `inventory`: `container=…`, `exit=…`, строки ошибок |
+| `docker compose up -d` | `Container … Started` / `Running` / `Healthy` | 0/1 | `inventory`: `service=… state=…` |
+| `docker compose ps` | таблица контейнеров | 0 | `inventory`: counts containers |
+| `docker compose logs` | логи сервисов | 0 | digest + inventory |
 
 Аргументы `docker exec`: `sh -lc '…'` (158), `sh -c '…'` (81), `-i -lc` (2),
 `-n` (14). `docker compose` — 53 вызова / 43 245 токенов, чаще `up -d`.
 
-### 2.16. `ps` — процессы
+### 3.16. `ps` — процессы
 
 **Формы:** `ps -eo pid,ppid,stat,comm,%cpu,%mem,args --sort=-%cpu`, `ps aux`.
 
 **Вывод:** заголовок `PID COMMAND …`, затем строки; в пайпе — без цветов.
 **Exit 0**. Аргументы: `--sort -eo` (4), `-eo` (4), `--cols --sort -eo` (2).
 
-**Что извлекать:** `inventory` `{processes, count, top_cpu, top_mem,
-headers}`; cap 50 строк.
+**Что извлекать:** `inventory`: counts processes, items
+`pid=<pid> cpu=<%> mem=<%> cmd=<…>` (top 20); digest cap 50 строк.
 
-### 2.17. `pwsh` / `powershell` — проектные скрипты
+### 3.17. `pwsh` / `powershell` — проектные скрипты
 
 **Формы:** `pwsh -NoProfile -ExecutionPolicy Bypass -File script.ps1
 -Action … -TaskNumber …`, `powershell -NoProfile … -File …`.
@@ -454,20 +494,20 @@ headers}`; cap 50 строк.
 **Вывод:** stdout/stderr скрипта (часто JSON или таблицы), **exit** код
 скрипта. Ошибки PowerShell — в stderr.
 
-**Что извлекать:** generic `verdict_failures` `{exit, duration, stderr_tail,
-key_lines}`; аргументы `-Action/-TaskNumber/...` → `attrs`.
+**Что извлекать:** `script_result`: counts lines/errors, items — строки
+ошибок; атрибуты `-Action/-TaskNumber/...` отражаются в `applied` (`attr:…`).
 
-### 2.18. `python3 <script>` и `.sh` — проектные скрипты
+### 3.18. `python3 <script>` и `.sh` — проектные скрипты
 
 **Формы:** `python3 script.py args`, `python3 -m module`,
 `.venv/bin/python script.py`, `bash script.sh`, `sh -lc '…'`, `./script.sh`.
 
 **Вывод:** произвольный stdout/stderr; **exit** код. Ошибки — в stderr.
 
-**Что извлекать:** generic `verdict_failures` `{exit, duration, stderr_tail,
-key_lines}`; для `--help` — секции help.
+**Что извлекать:** `script_result`: counts lines/errors, items — только
+строки ошибок; полный stdout не публикуется.
 
-### 2.19. Обёртки `cd` / `env` / `timeout` / `bash -c`
+### 3.19. Обёртки `cd` / `env` / `timeout` / `bash -c`
 
 | Обёртка | Пример | Что делает с выводом |
 |---|---|---|
@@ -478,312 +518,375 @@ key_lines}`; для `--help` — секции help.
 | `nohup`/`nice` | `nohup CMD` | вывод CMD |
 
 **Проблема:** `_dispatch.tokenize` видит `['cd', 'proj', '&&', 'sed', …]` и
-не матчит `read/sed`. P0 (§4.0) разворачивает обёртки до матчинга.
+не матчит `read/sed`. P0 (§5.1) разворачивает обёртки **для матчинга**.
 
-## 3. Пробелы в существующих плагинах (по аргументам)
+## 4. Матрица ответов по 6.18
 
-| Плагин | Что реально используют | Что делает сейчас | Что добавить |
+Публикованный ответ — канонический `view.format: answer` (6.19): только
+`verdict`, `counts`, `items`/`item`, `omitted`, `where`; value ≤ 120, строка
+≤ 200, ≤ 20 items (list-like ≤ 200), view ≤ 40 строк (list-like ≤ 250).
+Внутренние поля (`per_file`, `stderr_tail`, `tracebacks_tail`) в ответ не
+выходят.
+
+| Плагин | `answers` | Обязательные counts | items (формат) |
 |---|---|---|---|
-| `read/sed` | `-n 'A,Bp'`, цепочки `---;`, окна `-20/-30/-40` | `truncate_lines(300)`, hint | `answers: inventory`: границы окна, число строк, omitted, следующее окно |
-| `search/grep` | `-n`, `-A/-B/-C`, `--include`, `-rn`, `-v`, `-E`, head-лимиты | группы + `truncate_lines(300)` | `answers: inventory`: файлы, счётчики, контекст `-A/-B/-C`, «больше нет» |
-| `search/rg` | `-n`, `--glob`, `-l`, `-g`, head-лимиты | группы + `truncate_lines(300)` | `answers: inventory`: файлы/счётчики, glob-фильтры |
-| `read/cat` | `[]`, `-n`, `-120/-60` | окно 100+20 | `answers: inventory`: диапазон, число строк, следующее окно |
-| `read/head` / `read/tail` | `-N` | окно 100 / хвост | `answers: inventory`: границы и направление |
-| `search/find` | `-name`, `-type`, `-maxdepth` | preview 120+30 | `answers: inventory`: счётчики по типам, топ путей |
-| `search/ls` | `-la`, `-l`, `[]` | preview 120+30 | `answers: inventory`: dirs/files/links/hidden/bytes (как `ls-la`) |
-| `git/diff` | `--stat`, `--check`, `-U0`, `-- <paths>` | `change_set`, удаление `index …` | ответы под `--stat`/`--check`/`-U0` |
-| `git/show` | `<rev>:<path>`, `--`, `-ba` | `history` | ответ «файл на ревизии»: окно/диапазон, а не история |
-| `git/log` | `-L A,B:file`, `--oneline`, `--stat` | `history`, дефолт `-n 10` | ответ `-L` (история строк), `--stat` |
+| `script/python-file` | `script_result` | `lines`, `errors` | только строки ошибок |
+| `script/bash-file` | `script_result` | `lines`, `errors` | только строки ошибок |
+| `script/pwsh-file` | `script_result` | `lines`, `errors` | только строки ошибок |
+| `php` | `script_result` | `lines`, `errors` | только строки ошибок |
+| `test/unittest` | `verdict_failures` | `passed`, `failed`, `skipped`, `errors` | FAIL/ERROR + traceback |
+| `git/grep` | none (D4) | — | digest по файлам |
+| `docker/exec` | `inventory` | `exit`, `lines`, `errors` | `container=…`, строки ошибок |
+| `sys/wc` | `inventory` | `files`, `lines`, `words`, `bytes` | `file=<path> lines=N` |
+| `test/node-test` | `verdict_failures` | `passed`, `failed`, `skipped`, `errors` | `not ok` + traceback |
+| `sys/ps` | `inventory` | `processes` | `pid=… cpu=… mem=… cmd=…` |
+| `docker/compose` | `inventory` | `services`, `started`, `failed` | `service=… state=…` |
+| `sys/diff` | `inventory` | `hunks`, `added`, `deleted` | `hunk=<n> added=<a> deleted=<d>` |
+| `git/ls-files` | none (D4) | — | digest-список |
 
-## 4. Спецификации плагинов
+Правила для всех:
 
-### 4.0. P0 — wrapper-aware dispatch (движок, не плагин)
+- **6.20:** `verdict` однозначный; counts полные; items — всё, что меняет
+  решение (ошибки/падения первыми, затем по убыванию счётчика, при равенстве
+  по path); `where` — только при усечении/большом источнике (6.37).
+- **6.21:** пустота явная: `counts: none`/`0`, `verdict: empty` — «команда
+  отработала, значимого вывода нет».
+- **6.23:** answer публикуется всегда, когда ответ построен; если digest
+  компактнее/полнее — публикуется digest (`answer_kept_digest`), а
+  `processing.verdict` всё равно заполняется.
+- **6.24:** не может ответить — `skipped_no_answer` + статический hint с
+  самым дешёвым способом получить данные.
+- **6.26:** items/where — только факты и указатели, без директив и оценок.
+
+## 5. Спецификации плагинов
+
+### 5.0. P0 — wrapper-aware dispatch (движок, не плагин)
 
 **Файлы:** `multi_cli/plugins/_dispatch.py`, `_pyplugin.py`, `_engine.py`.
 
 **Зачем:** 31.8% токенов — `cd … && …`; внутри — существующие плагины. Без
-разворачивания обёрток они не матчатся, даже если агент пустит команду через
-multi-exec.
+разворачивания обёрток они не матчатся.
 
-**Алгоритм:**
+**Алгоритм (только матчинг и разбор):**
 
-1. `unwrap_wrappers(tokens) -> (argv, cwd, env, timeout)`:
-   - `cd DIR && …` → `cwd=DIR`, продолжить с остатка;
-   - `env A=B … CMD` → `env[A]=B`, продолжить;
-   - `timeout N CMD` → `timeout=N`, продолжить;
+1. `unwrap_wrappers(tokens) -> (argv, wrappers)`:
+   - `cd DIR && …` → снять `cd DIR &&`, запомнить `cwd` как метаданные;
+   - `env A=B … CMD` → снять `env`-присваивания, запомнить `env`;
+   - `timeout N CMD` → снять `timeout N`, запомнить `timeout`;
    - `bash -c '…'` / `sh -lc '…'` → токенизировать внутреннюю строку;
    - `nohup`/`nice`/`exec` → снять.
-2. `match(argv)` использует развёрнутый `argv`; `row.cmd` сохраняет исходную
-   команду; `row.argv` — развёрнутый.
-3. `_engine` исполняет команду с `cwd`/`env`/`timeout` (не терять рабочую
-   папку и переменные).
-4. Если обёртка не распознана — поведение как сейчас (без регрессии).
+2. `match(argv)` использует развёрнутый `argv`; `row.cmd` остаётся исходной
+   командой; `row.argv` **не перезаписывается** (внутренний `match_argv`).
+3. Исполнение команды не меняется: shell сам применяет `cd`/`env`/`timeout`;
+   exit/status/timeout приходят из subprocess и не редактируются (6.2).
+4. Нераспознанная обёртка — поведение как сейчас (без регрессии).
+5. Новые `applied`-записи: `unwrap:cd`, `unwrap:env`, `unwrap:timeout`,
+   `unwrap:shell` — описать в `doc/state/11-data-formats.md` (6.12). Новых
+   `status`/`state`/`format` не вводить (6.15).
+
+**Сопутствующие правки движка (обязательные):**
+
+- **Refuse-safe answers (6.27):** если `transform` вернул `doc.refuse(...)`,
+  движок не строит answer и не публикует `skipped_no_answer`; публикуется
+  `original` (форма `refuse`), `applied: refuse:<reason>`. Иначе широкий
+  префикс (`python3 --version`) теряет вывод.
+- **Content-delivery fallback (6.24):** если плагин объявил `answers`, но
+  инвокация — content delivery (`git show REV:PATH`), digest остаётся,
+  `applied: answer_kept_digest`, `state: applied`; это не отказ. Требует
+  уточнения 6.24 (см. §7).
 
 **Тесты:** все обёртки по отдельности и в комбинации (`cd X && env A=B
-timeout 10 sh -lc 'sed …'`); отсутствие обёртки; команда с `&&`, где вторая
-часть — не команда (`cd X && echo done`); сохранение exit-кода (в т.ч. 124
-от `timeout`); 100% coverage.
+timeout 10 sh -lc 'sed …'`); отсутствие обёртки; `cd X && echo done`;
+сохранение exit (в т.ч. 124 от `timeout`); `row.argv` не изменился; 100%
+coverage.
 
-**Golden:** 4 формы — `cd … && sed`, `env … python3`, `timeout … python3`,
-`bash -c 'grep …'`.
+**Golden:** `cd … && sed`, `env … python3`, `timeout … python3`,
+`bash -c 'grep …'`, `python3 --version` (refuse), `git show rev:path`
+(content-delivery fallback).
 
 **Критерий:** `cd X && sed -n '1,10p' f` → `read/sed`; `cd X && grep -n p f`
-→ `search/grep`; `cd X && git status` → `git/status`; покрытие 100%;
-`audit_sufficiency --strict` = 0; поведение без обёрток не изменилось
-(byte-for-byte golden).
+→ `search/grep`; `cd X && git status` → `git/status`; поведение без обёрток
+не изменилось (byte-for-byte golden); `audit_sufficiency --strict` = 0.
 
 **Размер:** M.
 
-### 4.1. `script/python-file` — `python3 <script>`
+### 5.1. `script/python-file` — `python3 <script>.py`
 
-- **`argv_prefix`:** `("python3", "*")` с проверкой, что второй токен — путь
-  к `.py` (или `.venv/bin/python <script>`); исключить `-c` (уже
-  `script/python`) и `-m pytest` (уже `test/pytest-module`).
-- **`answers`:** `verdict_failures`; **`streams`:** `both`;
+- **`argv_prefix`:** `("python3", "*")`; `exclude_argv=("-c", "-m")`; guard:
+  если `argv[1]` начинается с `-` или не заканчивается на `.py` —
+  `doc.refuse("not a script file")` (оригинал сохраняется).
+- **`answers`:** `script_result`; **`streams`:** `both`;
   **`handles_failure`:** `True`; **`on_empty`:** `warn`.
-- **Ответ:** `{exit, duration_ms, stderr_tail, stdout_key_lines, failed,
-  error_lines}`; без полного stdout.
-- **View:** первые/последние строки stdout + stderr tail, маркер omitted.
-- **Hint:** «полный вывод: --expand ID; следующий шаг: исправить ошибку».
-- **Golden:** small / large / empty / error (exit 1) / `--help`.
-- **Тесты:** exit 0/1, traceback в stderr, пустой stdout, очень длинный
-  вывод, ANSI.
+- **Ответ:** `verdict`, `counts: lines=N errors=M`, `items` — только строки
+  ошибок, `where` при усечении.
+- **Digest:** окно stdout + stderr tail, маркер omitted; полный stdout не
+  публикуется.
+- **Hint:** `полный вывод: stdout.path; traceback: stderr.path`;
+  **hint_ok:** `script finished; output summarized`.
+- **Golden:** small / large / empty / error (exit 1) / traceback /
+  `--version` (refuse) — с `answers`/`expect_answer`.
+- **Тесты:** exit 0/1, traceback, пустой stdout, длинный вывод, ANSI.
+- **Caption:** `python script output summary`.
 - **Размер:** M.
 
-### 4.2. `script/shell-file` — `bash|sh <script>.sh`
+### 5.2. `script/bash-file` — `bash <script>.sh`
 
-- **`argv_prefix`:** `("bash", "*.sh")`, `("sh", "*.sh")`, `("./*.sh")`;
-  исключить `bash -c` (это обёртка, P0).
-- **`answers`:** `verdict_failures`; **`streams`:** `both`;
-  **`handles_failure`:** `True`; **`on_empty`:** `warn`.
-- **Ответ:** как в 4.1, плюс `script` (имя файла).
-- **Golden:** 4 формы; **Тесты:** exit 0/1, `set -e`, stderr.
+- **`argv_prefix`:** `("bash", "*")`; `exclude_argv=("-c",)`; guard: суффикс
+  `.sh`/`.bash`, иначе `doc.refuse("not a script file")`.
+- **Контракт:** как 5.1 (`script_result`, both, handles_failure, warn).
+- **Ответ:** `counts: lines=N errors=M`, items — строки ошибок, `script=…`.
+- **Golden:** 4 формы + refuse (`bash -c`).
+- **Caption:** `bash script output summary`.
 - **Размер:** S.
 
-### 4.3. `script/powershell-file` — `pwsh|powershell -File …`
+### 5.3. `script/pwsh-file` — `pwsh -File <script>.ps1`
 
-- **`argv_prefix`:** `("pwsh", "-NoProfile")`, `("powershell", "-NoProfile")`
-  с обязательным `-File`.
-- **`answers`:** `verdict_failures`; **`attrs`:** `-Action`, `-TaskNumber`,
-  `-ReleaseBranch`, `-TaskBranch`, `-ConfigPath` (из наблюдаемых).
-- **Ответ:** `{exit, duration_ms, stderr_tail, stdout_key_lines, action,
-  task_number}`.
-- **Golden:** 4 формы; **Тесты:** exit 0/1, `-File` отсутствует (не матчить),
-  JSON-вывод.
+- **`argv_prefix`:** `("pwsh", "*")`; guard: наличие `-File`, иначе
+  `doc.refuse("not a script file")`. Синоним `powershell` — отдельный класс
+  (P1.1b, по объёму).
+- **`answers`:** `script_result`; **`attributes`:** `-Action`, `-TaskNumber`,
+  `-ReleaseBranch`, `-TaskBranch`, `-ConfigPath` (отражаются в `applied`
+  как `attr:<KEY>`).
+- **Ответ:** `counts: lines=N errors=M`, items — строки ошибок,
+  `action=… task=…`.
+- **Golden:** 4 формы + refuse (`pwsh -Command`).
+- **Caption:** `powershell script output summary`.
 - **Размер:** M.
 
-### 4.4. `php` — generic + phpstan/phpunit
+### 5.4. `php` — generic PHP-скрипты
 
-- **`argv_prefix`:** `("php",)`; специализации по подкоманде: `phpstan`
-  (tier-b `lint/phpstan`), `phpunit` (tier-b `test/phpunit`), `codecept`,
-  `debug.php` → generic.
-- **`answers`:** `verdict_failures` для phpstan/phpunit/codecept; generic —
-  для остальных.
-- **Ответ:** `{exit, errors, failures, tests, assertions, duration_ms,
-  stderr_tail, key_lines}`.
-- **Golden:** phpstan-ошибка, phpunit-OK, phpunit-FAIL, generic script.
-- **Тесты:** парсинг таблицы phpstan, summary PHPUnit, exit-коды.
-- **Размер:** M.
-
-### 4.5. `test/unittest` — `python -m unittest`
-
-- **`argv_prefix`:** `("python", "-m", "unittest")`,
-  `("python3", "-m", "unittest")`; исключить `pytest`.
-- **`answers`:** `verdict_failures`; **`streams`:** `both`;
-  **`handles_failure`:** `True`.
-- **Ответ:** `{ran, passed, failed, errors, skipped, duration_ms,
-  failed_tests, tracebacks_tail}`.
-- **View:** summary + список падений; полный traceback — в view по усечению.
-- **Golden:** OK / FAIL / ERROR / discovery-error / `-q`.
-- **Тесты:** `Ran N tests`, `FAILED (failures=N, errors=N)`, import error,
-  пустой discovery.
+- **`argv_prefix`:** `("php",)`; guard: `argv[1]` — путь к скрипту, иначе
+  `doc.refuse("not a script file")` (`php -v`, `php -m`, `php --ini`).
+- **`answers`:** `script_result`; **`streams`:** `both`;
+  **`handles_failure`:** `True`; **`on_empty`:** `warn`.
+- **Ответ:** `counts: lines=N errors=M`, items — строки ошибок.
+- **Golden:** ok / error / empty / `php -v` (refuse) / `tools/phpunit.php`
+  (generic, без специализации).
+- **Caption:** `php script output summary`.
 - **Размер:** S–M.
 
-### 4.6. `git/grep` — `git grep`
+### 5.5. `test/unittest` — `python -m unittest`
+
+- **`argv_prefix`:** `("*", "-m", "unittest")` (покрывает `python`/`python3`);
+  `exclude_argv` не нужен.
+- **`answers`:** `verdict_failures`; **`streams`:** `both`;
+  **`handles_failure`:** `True`; **`on_empty`:** `warn`.
+- **Ответ:** `counts: passed=N failed=N skipped=N errors=N`; items —
+  `FAIL:`/`ERROR:` строки + первые строки traceback; `where` при усечении.
+- **Парсинг:** `Ran N tests in X.XXXs`; `OK` → passed=N; `FAILED
+  (failures=F, errors=E)`; `skipped=N`; без итоговой строки — по заголовкам
+  `FAIL`/`ERROR`.
+- **Golden:** OK / FAIL / ERROR / import-error / `-q` / пустой discovery.
+- **Caption:** `unittest summary and failures`.
+- **Размер:** S–M.
+
+### 5.6. `git/grep` — `git grep`
 
 - **`argv_prefix`:** `("git", "grep")`.
-- **`answers`:** `inventory`; **`streams`:** `both`.
-- **Ответ:** `{files, matches, per_file, truncated}`.
-- **Golden:** совпадения / нет совпадений (exit 1) / rev / ошибка.
+- **`answers`:** none (D4, content delivery); **`streams`:** `both`;
+  **`handles_failure`:** `True` (exit 1 = нет совпадений, не сбой).
+- **Digest:** группы по файлам (`PATH:LINE:TEXT`), счётчики в заголовке
+  группы, cap + маркер; без совпадений — пустой digest + hint (`grep -c`,
+  `--include`).
+- **Golden:** совпадения / нет совпадений (exit 1) / rev / ошибка (exit 2).
+- **Caption:** `git grep matches grouped by file`.
 - **Размер:** S.
 
-### 4.7. `docker/exec` — `docker exec`
+### 5.7. `docker/exec` — `docker exec`
 
 - **`argv_prefix`:** `("docker", "exec")`.
-- **`answers`:** `verdict_failures`; **`streams`:** `both`;
-  **`handles_failure`:** `True`.
-- **Ответ:** `{exit, stderr_tail, stdout_tail, container, inner_command}`.
+- **`answers`:** `inventory`; **`streams`:** `both`;
+  **`handles_failure`:** `True`; **`on_empty`:** `warn`.
+- **Ответ:** `counts: exit=N lines=M errors=K`; items —
+  `container=<name>`, строки ошибок внутренней команды.
+- **Digest:** stdout tail + stderr tail, маркер omitted; `-i`/pipes — как
+  есть.
 - **Golden:** ok / inner-error / container-not-running / `-i` + pipes.
+- **Caption:** `docker exec result and errors`.
 - **Размер:** S–M.
 
-### 4.8. `read/wc` — `wc`
+### 5.8. `sys/wc` — `wc`
 
-- **`argv_prefix`:** `("wc",)`.
+- **`argv_prefix`:** `("wc",)`; домен `sys` (inventory), не `read`.
 - **`answers`:** `inventory`; **`streams`:** `both`;
-  **`handles_failure`:** `True`.
-- **Ответ:** `{files: [{path, lines, words, bytes}], total_lines}`.
+  **`handles_failure`:** `True`; **`on_empty`:** `warn`.
+- **Ответ:** `counts: files=N lines=M words=K bytes=B`; items —
+  `file=<path> lines=N words=… bytes=…`.
 - **Golden:** один файл / несколько / stdin / missing (exit 1).
+- **Caption:** `wc line word byte counts`.
 - **Размер:** S.
 
-### 4.9. `test/node-test` — `node --test`
+### 5.9. `test/node-test` — `node --test`
 
 - **`argv_prefix`:** `("node", "--test")`.
 - **`answers`:** `verdict_failures`; **`streams`:** `both`;
-  **`handles_failure`:** `True`.
-- **Ответ:** `{tests, pass, fail, duration_ms, failed_tests, reporter}`.
+  **`handles_failure`:** `True`; **`on_empty`:** `warn`.
+- **Ответ:** `counts: passed=N failed=N skipped=N errors=N`; items —
+  `not ok` строки + первые строки diagnostic.
+- **Парсинг:** TAP (`# pass/# fail/# skipped`), spec (`✔`/`✖`), dot —
+  fallback к итоговым `# tests/# pass/# fail`.
 - **Golden:** TAP / spec / dot / fail.
+- **Caption:** `node test summary and failures`.
 - **Размер:** S.
 
-### 4.10. `sys/ps` — `ps`
+### 5.10. `sys/ps` — `ps`
 
 - **`argv_prefix`:** `("ps",)`.
-- **`answers`:** `inventory`; **`streams`:** `both`.
-- **Ответ:** `{processes, count, top_cpu, top_mem, headers}`; cap 50.
+- **`answers`:** `inventory`; **`streams`:** `both`;
+  **`handles_failure`:** `False`; **`on_empty`:** `warn`.
+- **Ответ:** `counts: processes=N`; items — top-20
+  `pid=<pid> cpu=<%> mem=<%> cmd=<…>`; `where` при усечении.
+- **Digest:** таблица, cap 50 строк, маркер omitted.
 - **Golden:** `-eo` / `--sort` / `aux` / пусто.
+- **Caption:** `ps process table and top cpu`.
 - **Размер:** S.
 
-### 4.11. `docker/compose` — `docker compose`
+### 5.11. `docker/compose` — `docker compose`
 
 - **`argv_prefix`:** `("docker", "compose")`.
-- **`answers`:** `verdict_failures` (up/down) / `inventory` (ps/logs).
-- **Ответ:** `{services, started, failed, state}`.
-- **Golden:** up / down / ps / error.
+- **`answers`:** `inventory` (все подкоманды); **`streams`:** `both`;
+  **`handles_failure`:** `True`; **`on_empty`:** `warn`.
+- **Ответ:** `counts: services=N started=M failed=K`; items —
+  `service=<name> state=<state>`.
+- **Golden:** up / down / ps / logs / error.
+- **Caption:** `docker compose service states`.
 - **Размер:** S–M.
 
-### 4.12. `sys/diff` — `diff`
+### 5.12. `sys/diff` — `diff`
 
 - **`argv_prefix`:** `("diff",)`.
-- **`answers`:** `change_set`; **`streams`:** `both`.
-- **Ответ:** `{files, insertions, deletions, hunks}`.
-- **Golden:** различия / одинаковы / missing.
+- **`answers`:** `inventory`; **`streams`:** `both`;
+  **`handles_failure`:** `False` (exit 1 — норма, recovery не нужен);
+  **`on_empty`:** `warn`.
+- **Важно:** `diff` возвращает **1 при наличии различий** — это не ошибка;
+  `verdict: ok`/`partial` с counts. **2** — ошибка (нет файла), `verdict:
+  failed`.
+- **Ответ:** `counts: hunks=N added=M deleted=K`; items —
+  `hunk=<n> added=<a> deleted=<d>`; при `-u` — file headers.
+- **Golden:** различия (exit 1) / одинаковы (exit 0) / missing (exit 2).
+- **Caption:** `diff hunk and line counts`.
 - **Размер:** S.
 
-### 4.13. `git/ls-files` — `git ls-files`
+### 5.13. `git/ls-files` — `git ls-files`
 
 - **`argv_prefix`:** `("git", "ls-files")`.
-- **`answers`:** `ref_list`; **`streams`:** `both`.
-- **Ответ:** `{files, count, modified?, others?}`.
+- **`answers`:** none (D4, list delivery); **`streams`:** `both`;
+  **`handles_failure`:** `False`; **`on_empty`:** `warn`.
+- **Digest:** путь на строку, cap + маркер; `--modified`/`--others` —
+  заголовки секций.
 - **Golden:** все / `--modified` / `--others` / пусто.
+- **Caption:** `git ls-files path list`.
 - **Размер:** S.
 
-### 4.14. `read/sed` (upgrade)
+### 5.14. `read/sed` (upgrade, без answers)
 
-- **Сейчас:** `truncate_lines(300)`, hint; нет `answers`.
-- **Добавить:** `answers: inventory`; `{start, end, lines, eof, omitted,
-  next_window}`; для chained — `{windows: [...]}`.
-- **Golden:** `1,200p` / `1,$p` / `/pat/,/pat/` / EOF / missing (exit 2).
+- **Сейчас:** `truncate_lines(300)`, hint.
+- **Добавить в digest:** границы окна `{start,end}`, число строк, маркер
+  «до EOF», omitted, следующее окно; chained `---;` — отдельные окна.
+- **Golden:** `1,200p` / `1,$p` / `/pat/,/pat/` / EOF / missing (exit 2) —
+  byte-for-byte обновление явным коммитом.
 - **Размер:** S–M.
 
-### 4.15. `search/grep` (upgrade)
+### 5.15. `search/grep`, `search/rg` (upgrade, без answers)
 
 - **Сейчас:** группы + `truncate_lines(300)`.
-- **Добавить:** `answers: inventory`; `{files, matches, per_file, context,
-  truncated}`; обрабатывать `-A/-B/-C` (контекст), `-l`, `-c`, `--include`.
+- **Добавить в digest:** заголовок группы с числом совпадений, контекст
+  `-A/-B/-C` с разделителями `--`, ANSI-strip (движок), cap + omitted.
 - **Golden:** `-n` / `-A 3` / `-l` / `-c` / no-match (exit 1) / error
   (exit 2).
 - **Размер:** M.
 
-### 4.16. `search/rg` (upgrade)
+### 5.16. `read/cat`, `read/head`, `read/tail` (upgrade, без answers)
 
-- **Добавить:** `answers: inventory`; `{files, matches, per_file, globs,
-  truncated}`; ANSI-strip; `--glob`, `-l`, `-c`.
-- **Golden:** как grep + `--glob`.
-- **Размер:** M.
-
-### 4.17. `read/cat` (upgrade)
-
-- **Сейчас:** окно 100+20.
-- **Добавить:** `answers: inventory`; `{lines, first_lines, last_lines,
-  truncated, next_window}`; `-n` сохраняет нумерацию.
+- **Добавить в digest:** окно, первые/последние строки, маркер усечения,
+  следующее окно; `-n` сохраняет нумерацию; `tail -f` — исключить.
 - **Golden:** small / large / binary / `-n` / missing.
 - **Размер:** S.
 
-### 4.18. `read/head`, `read/tail` (upgrade)
+### 5.17. `search/find`, `search/ls` (upgrade, без answers)
 
-- **Добавить:** `answers: inventory`; `{direction, lines, range}`;
-  `tail -f` — исключить (noise).
-- **Golden:** head / tail / `tail -n +N` / missing.
-- **Размер:** S.
-
-### 4.19. `search/find` (upgrade)
-
-- **Сейчас:** preview 120+30.
-- **Добавить:** `answers: inventory`; `{total, files, dirs, truncated,
-  top_paths}`; `-name/-type/-maxdepth`; permission denied → `verdict: warn`.
-- **Golden:** `-name` / `-type` / `-maxdepth` / permission / huge.
+- **find:** digest с total/files/dirs, cap 200 + omitted, permission denied
+  → `verdict: partial` (через errors), не пустой результат.
+- **ls:** парсер `ls-la` для `-l`/`-la` в digest (dirs/files/links/hidden/
+  bytes); для простого `ls` — имена + счётчики.
+- **Golden:** `-name` / `-type` / `-maxdepth` / permission; plain / `-l` /
+  `-la` / empty.
 - **Размер:** M.
 
-### 4.20. `search/ls` (upgrade)
+### 5.18. `git/diff`, `git/log` (upgrade, answers уже объявлены)
 
-- **Сейчас:** preview 120+30; `search/ls-la` уже даёт inventory.
-- **Добавить:** `answers: inventory` для простого `ls`/`-l`:
-  `{entries, dirs, files, links, hidden, bytes}`; использовать парсер
-  `ls-la` для `-l`/`-la`.
-- **Golden:** plain / `-l` / `-la` / empty / permission.
-- **Размер:** S–M.
-
-### 4.21. `git/diff` (upgrade)
-
-- **Сейчас:** `change_set`, удаление `index …`.
-- **Добавить:** ответы под `--stat` (статистика), `--check` (whitespace-
-  ошибки, exit 1), `-U0`; `{files, insertions, deletions, hunks, binary,
-  lockfile}`.
-- **Golden:** обычный / `--stat` / `--check` / `-U0` / binary.
+- **git/diff:** обработка `--stat` (counts по файлам), `--check` (items
+  `<path>:<line> trailing whitespace`, verdict failed при exit 1), `-U0`;
+  lockfile-блоки как сейчас.
+- **git/log:** `-L A,B:FILE` — items с диапазоном; `--stat` — файлы в items.
+- **Golden:** обычный / `--stat` / `--check` / `-U0` / binary; `--oneline` /
+  `-L` / `--stat` / пусто.
 - **Размер:** M.
 
-### 4.22. `git/show` (upgrade)
+### 5.19. `git/show` — исправление дефекта `REV:PATH` (A17)
 
-- **Сейчас:** `history` — неверно для `REV:PATH`.
-- **Добавить:** ветвление: `REV:PATH` → `inventory` (окно файла);
-  коммит → `history`; `--stat` → статистика.
-- **Golden:** `rev:path` / commit / `--stat` / missing (exit 128).
-- **Размер:** M.
+- **Дефект:** `_history` для файловой формы не находит `commit`-строк и
+  строит ответ `verdict: ok counts: commits=0 items: none`, который меньше
+  digest и **заменяет окно файла** (6.20 нарушен).
+- **Исправление:** content-delivery fallback (5.0): для `REV:PATH` digest
+  остаётся, `applied: answer_kept_digest`, `state: applied`; ответ не
+  строится. Отдельный golden на `rev:path`.
+- **Размер:** S (в рамках P0).
 
-### 4.23. `git/log` (upgrade)
+## 6. Правки конституции, движка и документов
 
-- **Сейчас:** `history`, дефолт `-n 10`.
-- **Добавить:** `-L A,B:FILE` → история строк с диффами; `--stat` → файлы;
-  `{commits, authors, range, files}`.
-- **Golden:** `--oneline` / `-L` / `--stat` / пусто.
-- **Размер:** M.
+| Объект | Правка | Основание |
+|---|---|---|
+| `doc/constitution.md` 6.17 | Кодифицировать D4: перечислить content-delivery домены (`read/*`, `gh/api`, `search/*`, `git/grep`, `git/ls-files`) как единственное исключение `answers: none`; для остальных — обязательный `answers` | A1 |
+| `doc/constitution.md` 6.24 | Уточнить: content-delivery инвокация (digest — основная форма) — не отказ; `skipped_no_answer` применяется, только когда ответ невозможен и digest не является формой ответа | A17 |
+| `multi_cli/plugins/_answers.py` | Добавить `script_result` в `SLUGS` и строитель (counts lines/errors, items — строки ошибок) | A16 |
+| `multi_cli/plugins/_engine.py` | Refuse-safe answers (6.27) и content-delivery fallback (6.24) | A17, A18 |
+| `scripts/audit_plugins.py` | `ANSWER_EXEMPT` += `git/grep`, `git/ls-files`; проверять `answers` по доменам 6.18 | A4, A5 |
+| `doc/state/06-plugin-catalog.md` | +13 строк новых плагинов, разделы script/sys; отметить D4-исключения | 6.8 |
+| `doc/state/11-data-formats.md` | Описать `unwrap:cd/env/timeout/shell`, `refuse:<reason>`, `answer_kept_digest` | 6.12 |
+| `tests/ratchet_known_plugins.json` | +13 имён | 6.8 |
+| `tests/samples/` | +13 сэмплов с непустыми фактами во view/sidecar | ratchet |
+| `tests/golden/manifests/*.json` | +13 файлов, ≥4 формы, `answers`/`expect_answer` (кроме exempt) | 6.25 |
 
-## 5. Порядок реализации
+## 7. Порядок реализации
 
 | Этап | Что | Доказательство | Эффект |
 |---|---|---|---|
-| **P0** | wrapper-aware dispatch (4.0) | 31.8% токенов — обёртки | существующие плагины матчатся на `cd … && …` |
-| **P1** | `script/python-file`, `script/shell-file`, `script/powershell-file`, `php` (4.1–4.4) | 6.4% токенов проектных скриптов | generic-ответ вместо полных чтений |
-| **P2** | `test/unittest`, `git/grep`, `docker/exec`, `read/wc`, `test/node-test`, `sys/ps`, `docker/compose`, `sys/diff`, `git/ls-files` (4.5–4.13) | 0.04–0.58% на семейство | точечные плагины по объёму |
-| **P3** | answers для read/search/git-плагинов (4.14–4.23) | 16.1 + 9.7 + 5.3 + 3.2 + 3.5 + 2.8 + 2.2% | закрывает аргументы, которые сейчас теряются |
+| **P0** | wrapper-aware dispatch + refuse-safe + content-delivery fallback (5.0, 5.19) | 31.8% токенов — обёртки | существующие плагины матчатся на `cd … && …` |
+| **P1** | `script/python-file`, `script/bash-file`, `script/pwsh-file`, `php` (5.1–5.4) | 6.4% токенов проектных скриптов | generic-ответ вместо полных чтений |
+| **P2** | `test/unittest`, `git/grep`, `docker/exec`, `sys/wc`, `test/node-test`, `sys/ps`, `docker/compose`, `sys/diff`, `git/ls-files` (5.5–5.13) | 0.04–0.58% на семейство | точечные плагины по объёму |
+| **P3** | digest-обогащение `read/*` и `search/*` (5.14–5.18) | 16.1 + 9.7 + 5.3 + 3.2 + 3.5% | окна/контекст/группировка без answer-only |
 | **P4** | повторный замер | — | сравнение покрытия, `F`, `realized` |
 
 Внутри P2 порядок — по токенам; `test/unittest` и `git/grep` уже есть в
 реестре как tier-a/b, их реализация дешевле новых семей.
 
-Внутри P3 приоритет — по токенам: `sed` (16.1%), `grep` (9.7%), `rg` (5.3%),
-`ls` (3.5%), `cat` (3.2%), `git diff` (2.8%), `git show` (2.2%).
-
-## 6. Чего не делать
+## 8. Чего не делать
 
 - **Не делать плагины на `echo`, `cd`, `for`, `rm`, `cp`, `umask`, `sleep`** —
   тривиальный shell, pass-through/generic.
 - **Не делать отдельный плагин на каждый проектный скрипт** — только
   generic-ответ (D10).
+- **Не объявлять `answers` у `read/*` и `search/*`** — D4: answer-only
+  обрежет содержимое; исключение — уже принятый `search/ls-la`.
 - **Не ломать byte-for-byte golden**: любое изменение view/hint — новый
-  golden явным коммитом.
+  golden явным коммитом через `scripts/gen_plugin_golden.py --update`.
 - **Не ослаблять гейты**: `error_cases ≥ 0`, `audit_plugins --strict`,
   `audit_sufficiency --strict`, coverage 100%.
+- **Не менять исполнение команды** при разворачивании обёрток (6.2/6.6).
 
-## 7. Приёмка этапа
+## 9. Приёмка этапа
 
 1. P0: обёртки `cd/env/timeout/bash -c` матчатся существующими плагинами;
-   тесты и golden зелёные; регрессии нет.
+   исполнение и exit не изменились; `row.argv` исходный; refuse-safe и
+   content-delivery fallback покрыты тестами; регрессии нет.
 2. P1: generic-ответ покрывает ≥80% вызовов `python3 <script>` на выборке;
    `audit_sufficiency --strict` = 0.
-3. P2: каждый новый плагин — golden ≥4 форм, `audit_plugins --strict` = 0,
+3. P2: каждый новый плагин — golden ≥4 форм, `answers`/`expect_answer`
+   (кроме D4), сэмпл и запись в ratchet-реестре; `audit_plugins --strict` = 0,
    `audit_sufficiency --strict` = 0.
-4. P3: у read/search/git-плагинов есть `answers` под наблюдаемые аргументы;
-   ответ достаточен без `stdout.path` (6.20).
+4. P3: digest `read/*`/`search/*` обогащён без ответов; ответ/окно
+   самодостаточны; golden обновлён явными коммитами.
 5. Итог: доля токенов, закрываемых плагинами (без обёрток), выросла;
    `F` и `realized` измерены на новом окне; `benchmark/kilo-command-coverage.md`
    обновлён.
