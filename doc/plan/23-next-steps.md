@@ -46,7 +46,11 @@
 `jq`, `shellcheck` и др. Каждый новый плагин — по контракту 6.17–6.37:
 `answers`, golden ≥4 форм, кейс в `audit_sufficiency.py`, `caption`, `on_empty`.
 Порядок — по `priority` из `benchmark/assortment-v0.md`; после E5 пересобрать
-v1 на реальных частотах.
+v1 на реальных частотах. Полный срез по всем проектам и всему времени —
+`benchmark/kilo-command-coverage.md`: 48.9% токенов уже покрыто встроенными
+плагинами, 38.5% идут через обёртки `cd … && …` вне multi-cli, реальные
+кандидаты — `test/unittest`, `git/grep`, `docker/compose`, `sys/diff`,
+`git/ls-files`, новые семьи — `php`, `docker exec`, `wc`, `pwsh`/`powershell`.
 
 ### 2.4. Остатки планов 01–18
 

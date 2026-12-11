@@ -19,6 +19,8 @@
 | [audits/](audits/README.md) | отчёты аудитов: справочник, команды, границы, grep-матрица (64/64 PASS), интеграции, сводка багов |
 | [multicli_usage_report.py](multicli_usage_report.py) | реальное использование multi-cli по истории сессий Kilo (`kilo.db`): команда, вывод, reasoning, чтения spill-файлов, доля без чтения, оценка экономии |
 | [multicli-usage-report.md](multicli-usage-report.md) / [.json](multicli-usage-report.json) / [.jsonl](multicli-usage-invocations.jsonl) | сгенерированные отчёт, сводка и список вызовов для навигации |
+| [kilo-history-stats.md](kilo-history-stats.md) / [.json](kilo-history-stats.json) | статистика уникальных команд, семей и наборов атрибутов по всей истории Kilo (все проекты, всё время): 47 869 вызовов, 701 семейство |
+| [kilo-command-coverage.md](kilo-command-coverage.md) | разбор покрытия: какие семьи команд уже закрыты плагинами (48.9% токенов), что идёт через обёртки `cd … && …` (38.5%), реальные пробелы и кандидаты |
 
 ## Методология
 
