@@ -92,7 +92,7 @@ int-счётчики `lines`, `bytes` рядом с `text`, `timeout: false`, `e
 `expect_failed`), `_meta.total` и ненулевые счётчики.
 
 Пути — относительные от CWD (вне CWD — абсолютные), префикс CWD вырезается из
-`hint`. Каналы ≤ `row.inline_max_bytes` публикуются как `{"text"}` (spill
+`hint`. Каналы ≤ `row.inline_max_tokens` (50 токенов) публикуются как `{"text"}` (spill
 пишется; guard: NUL, не-UTF-8, секреты, `skipped_protected`, `source_error`;
 не применяется при `--detail != meta`); `view` инлайнится, если отличается от
 инлайненного канала, иначе опускается; у дубля остаётся только `dup_of`
