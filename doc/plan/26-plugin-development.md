@@ -620,8 +620,10 @@ coverage.
   **`handles_failure`:** `True`; **`on_empty`:** `warn`.
 - **Ответ:** `verdict`, `counts: lines=N errors=M`, `items` — только строки
   ошибок, `where` при усечении.
-- **Digest:** окно stdout + stderr tail, маркер omitted; полный stdout не
-  публикуется.
+- **Digest:** первая строка `lines: N errors: M`, окно stdout + stderr tail,
+  маркер omitted; полный stdout не публикуется.
+- **Content delivery:** при exit 0 и непустом stdout answer не строится —
+  digest остаётся (6.20/6.24), иначе `ok lines=N` заменил бы результат.
 - **Hint:** `полный вывод: stdout.path; traceback: stderr.path`;
   **hint_ok:** `script finished; output summarized`.
 - **Golden:** small / large / empty / error (exit 1) / traceback /
@@ -700,6 +702,8 @@ coverage.
   **`handles_failure`:** `True`; **`on_empty`:** `warn`.
 - **Ответ:** `counts: exit=N lines=M errors=K`; items —
   `container=<name>`, строки ошибок внутренней команды.
+- **Content delivery:** при exit 0 и непустом stdout answer не строится —
+  digest остаётся; stdout внутренней команды — сам результат.
 - **Digest:** stdout tail + stderr tail, маркер omitted; `-i`/pipes — как
   есть.
 - **Golden:** ok / inner-error / container-not-running / `-i` + pipes.
@@ -764,6 +768,8 @@ coverage.
   failed`.
 - **Ответ:** `counts: hunks=N added=M deleted=K`; items —
   `hunk=<n> added=<a> deleted=<d>`; при `-u` — file headers.
+- **Content delivery:** при наличии различий (exit 1) digest остаётся,
+  answer не строится; содержимое diff — сам результат.
 - **Golden:** различия (exit 1) / одинаковы (exit 0) / missing (exit 2).
 - **Caption:** `diff hunk and line counts`.
 - **Размер:** S.

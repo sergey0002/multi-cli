@@ -42,6 +42,55 @@ ratchet-сэмпл, тесты и команды приёмки. Нумерац�
 10. Гейты: `audit_plugins.py --strict` = 0, `audit_sufficiency.py --strict` = 0,
     `gen_plugin_golden.py --check` = ok.
 
+### 0.1. Инварианты: не оставить агента без вывода
+
+Аудит каждой задачи обязан проверять пять сценариев. «Тупик» — агент видел
+команду, но не получил ни содержимого, ни ответа, ни ссылки на оригинал.
+
+| Сценарий | Что обязано быть в row | Запрет |
+|---|---|---|
+| **Успех, вывод пустой** | `verdict: empty` или `on_empty`-сообщение; hint | молчаливое пустое view без hint (6.21, 6.34) |
+| **Успех, вывод есть** | digest-окно **или** answer, содержащий все решающие факты; при усечении — `omitted` + `where`/hint с `stdout.path` | answer `ok lines=N items:none`, заменяющий digest и теряющий stdout (6.20, 6.23) |
+| **Падение** | `verdict: failed`, строки ошибок в `items` или errors-sidecar; `where`/hint | «failed» без причины; потеря stderr (6.20, 6.22) |
+| **Отказ плагина** | `doc.refuse` → original (6.27); либо `skipped_no_answer` + hint с самым дешёвым способом (`--read`, `--expand`, `stdout.path`) | `skipped_no_answer` без hint и без original (6.24, 6.37) |
+| **Усечение** | маркер `… [N lines omitted]` / `omitted: N` + `where` | молчаливое обрезание (6.31) |
+
+**Правило content-delivery:** если stdout команды — сам результат (скрипт,
+`diff`, файл на ревизии, `docker exec`), digest остаётся, а answer строится
+только для падения/пустоты. Это не отказ: `applied: answer_kept_digest`,
+`state: applied`, `processing.verdict` по exit (6.20, 6.24).
+
+**Правило экономии:** экономия ≥20% (ratchet) достигается только за счёт
+служебного шума и дублирования; `must_contain` обязан включать все факты,
+меняющие решение, `check_fact_recall: true`. «Экономия» удалением нужных
+строк — дефект, а не оптимизация (6.20, 6.31).
+
+**Правило ссылки:** `hint_ok` не содержит путей к выводу; `hint` может
+содержать `stdout.path`/`--expand`/`--read` только при усечении, отказе или
+ошибке (6.37). Если ответ самодостаточен, ссылка не публикуется.
+
+### 0.2. Сводный аудит тупиков по задачам
+
+| Задача | Успех с выводом | Падение | Пусто | Усечение | Оригинал |
+|---|---|---|---|---|---|
+| T01–T04 (script) | digest 100+20; answer не подменяет | answer: `errors` + строки | `verdict: empty` | `omitted` + маркер | `stdout.path` в `hint` |
+| T05, T09 (tests) | answer: counts passed/failed | answer: `FAIL:`/`not ok` + traceback | `verdict: empty` | `where` | stderr-sidecar |
+| T06 (`git grep`) | digest-группы; answer нет (D4) | digest + stderr | пусто + hint (`-c`) | маркер + `stdout.path` | `stdout.path` |
+| T07 (`docker exec`) | digest (content_delivery) | answer: `container=` + errors | `verdict: empty` | `omitted` | `stdout.path` |
+| T08 (`wc`) | answer: все файлы (≤20) | `verdict: failed` + stderr | `verdict: empty` | `omitted` + `where` | `where.full` |
+| T10 (`ps`) | answer: top-20 + counts | — (exit 0) | `verdict: empty` | `where` (proc > 20) | `where.full` |
+| T11 (`compose`) | answer: states (≤20) | `verdict: failed` + stderr | `verdict: empty` | `omitted` + `where` | `where.full` |
+| T12 (`diff`) | digest (content_delivery) | `verdict: failed` (exit 2) | `verdict: empty` | маркер | `stdout.path` |
+| T13 (`ls-files`) | digest-список; answer нет (D4) | digest + stderr | `verdict: empty` | маркер + `stdout.path` | `stdout.path` |
+| T20–T25 (upgrades) | digest с маркерами окна | stderr + hint | `verdict: empty` | `omitted`/`next` | `stdout.path` |
+
+**Проверка на «тупик»:** для каждого golden-кейса с непустым `input` и
+`exit=0` в `view` обязана быть хотя бы одна содержательная строка (не только
+`verdict`/`counts`), либо `hint` с путём. Кейсы, где view пуст, обязаны
+содержать `on_empty`-политику и hint. Это добавляется в
+`tests/test_audit_plugins.py` как отдельная проверка (T00.5).
+
+
 ## 1. Общие задачи (обязательные до плагинов)
 
 ### T00.1. `script_result` в движке ответов
@@ -65,6 +114,11 @@ def _script_result(doc: OutputDoc) -> bool:
     text = _raw(doc)
     lines = [ln for ln in text.splitlines() if ln.strip()]
     errors = _error_lines(text)
+    if not errors and doc.exit_code == 0 and lines:
+        # Успешный вывод — сам результат команды: digest остаётся,
+        # answer не должен заменять его строкой «ok lines=N» (6.20).
+        doc.provenance["content_delivery"] = True
+        return False
     verdict = ("failed" if doc.exit_code != 0 or errors else
                ("empty" if not lines else "ok"))
     _finish(doc, verdict, {"lines": len(lines), "errors": len(errors)},
@@ -74,7 +128,13 @@ def _script_result(doc: OutputDoc) -> bool:
 _BUILDERS["script_result"] = _script_result
 ```
 
-**Тесты:** ok / error / empty / traceback / exit≠0 без stderr / длинный вывод.
+**Тесты:** ok с непустым stdout → digest остаётся, `content_delivery`;
+error → answer с ошибками; empty → `verdict: empty`; traceback; exit≠0 без
+stderr; длинный вывод.
+
+**Тупик и экономия:** builder не строит answer на успешный непустой stdout
+(иначе `ok lines=N` заменил бы digest и лишил агента результата); на failure
+— строки ошибок в items; на empty — `verdict: empty`.
 **Приёмка:** `PYTHONPATH=$PWD python3 -m pytest -q tests/test_answers.py tests/test_plugin_answers.py --no-cov`.
 
 ### T00.2. Wrapper-aware dispatch (P0)
@@ -122,6 +182,11 @@ exit 124 от `timeout` сохранён; без обёрток — byte-for-byt
 `bash -c 'grep …'`, `python3 --version` (refuse), `git show rev:path`
 (content-delivery fallback).
 
+**Тупик и экономия:** разворачивание не должно «съесть» вывод: если плагин
+не может разобрать команду, остаётся digest; если transform отказался —
+original (T00.3); `skipped_no_answer` без hint запрещён. Экономия — на
+служебных строках, не на содержимом.
+
 **Приёмка:** `pytest tests/test_dispatch_unwrap.py tests/test_plugin_answers.py`;
 `cd X && sed -n '1,10p' f` → `read/sed`; `cd X && git status` → `git/status`;
 `row.argv` исходный; golden без обёрток не изменился.
@@ -152,6 +217,10 @@ REV:PATH`, где digest — правильная форма, а `history`-от�
 `git show HEAD:README.md` → digest-окно, без `commits=0`;
 `git show HEAD` → `history`-ответ как раньше.
 
+**Тупик и экономия:** refuse → original (не пустой row); content-delivery →
+digest; `skipped_no_answer` → только вместе с hint, содержащим `--read`/`--expand`/
+`stdout.path`. Это главный предохранитель от «команда была, вывода нет».
+
 **Приёмка:** `pytest tests/test_plugin_answers.py tests/test_git_plugins.py`;
 `audit_sufficiency --strict` = 0; `git show rev:path` не теряет окно.
 
@@ -170,6 +239,10 @@ REV:PATH`, где digest — правильная форма, а `history`-от�
    не является отказом; `skipped_no_answer` применяется только когда ответ
    невозможен и digest не является формой ответа.
 
+**Тупик и экономия:** D4-whitelist не расширяется на произвольные плагины;
+уточнение 6.24 гарантирует digest при content delivery, а `skipped_no_answer`
+без hint остаётся запрещённым.
+
 **Приёмка:** `verify_docs` ok; `audit_plugins.py --strict` = 0; текст согласован
 с `doc/state/06-plugin-catalog.md`.
 
@@ -187,6 +260,9 @@ REV:PATH`, где digest — правильная форма, а `history`-от�
 **Тесты:** `tests/test_audit_plugins.py` — новый плагин с неверным slug даёт
 ошибку; exempt-плагин — info.
 
+**Тупик и экономия:** аудит проверяет не только slug, но и «пустой view без
+hint» (6.20/6.21) и рекламу пути в `hint_ok` (6.37).
+
 **Приёмка:** `python3 scripts/audit_plugins.py --strict` = 0 на текущем
 наборе; новый тест на неверный домен — красный до исправления.
 
@@ -202,11 +278,16 @@ REV:PATH`, где digest — правильная форма, а `history`-от�
    (`input`, `stderr`, `exit`; `view`/`state`/`hint`/`applied` заполняет
    генератор).
 4. Создать `tests/samples/<slug>/{input.txt,baseline.json}`; `cmd` в baseline
-   обязан матчиться новым плагином; `must_contain` — непустые факты; экономия
-   ≥20% (`len(view)*5 <= len(raw)*4`).
+   обязан матчиться новым плагином; `must_contain` — непустые факты, включая
+   решающие строки вывода; `check_fact_recall: true`; экономия ≥20%
+   (`len(view)*5 <= len(raw)*4`) и `view.bytes <= source.bytes` (6.23).
 5. Добавить строку в `doc/state/06-plugin-catalog.md` в раздел домена.
 6. `python3 scripts/gen_plugin_golden.py --update`; проверить diff вручную.
 7. Прогнать гейты (см. §4).
+
+**Тупик и экономия:** сэмпл обязан проверять `must_contain` и
+`check_fact_recall`; экономия ≥20% не должна достигаться удалением фактов —
+иначе ratchet-тест красный.
 
 ## 2. Карточки плагинов
 
@@ -243,12 +324,22 @@ class ScriptPythonFile(Plugin):
 
 1. Guard: `argv[1]` начинается с `-` или не заканчивается на `.py` →
    `return doc.refuse("not a script file")` (T00.3).
-2. Digest: `doc.head_tail(100, 20)`; если stderr непуст — добавить
-   `== stderr ==` + последние 20 строк; `truncate_lines(300)`.
-3. Ответ строит `_answers._script_result` (T00.1) по `raw_text` + stderr:
-   `counts: lines=N errors=M`, `items` — только строки ошибок (6.18).
+2. Digest: первая строка-факт `lines: N errors: M`, затем `doc.head_tail(100, 20)`;
+   если stderr непуст — `== stderr ==` + последние 20 строк; `truncate_lines(300)`.
+   Заголовок нужен, чтобы ratchet-сэмпл проверял счётчики, а не только хвост.
+3. Ответ строит `_answers._script_result` (T00.1). При exit 0 и непустом
+   stdout builder ставит `content_delivery` и **не** строит answer — digest
+   остаётся (6.20). При ошибке — answer с `counts lines/errors` и строками
+   ошибок; при пустом stdout — `verdict: empty`.
 
-**Ответ:** `_script_result`: counts `lines=N errors=M`; items — только строки ошибок; `where` при усечении.
+**Ответ:** `_script_result`: counts `lines=N errors=M`; items — только строки
+ошибок; `where` при усечении. Успех с выводом — digest, не answer.
+
+**Тупик и экономия:** успех с выводом → digest 100+20 (середина — с маркером
+omitted), полный вывод доступен по `stdout.path` из `hint`; падение → answer
+с ошибками и `stderr.path`; пусто → `verdict: empty`. Экономия >20% — за счёт
+служебного шума и хвоста, `must_contain` — `lines=`, `errors=` и ключевые
+строки stdout из head/tail.
 
 **Golden (≥6):** small (10 строк, exit 0) / large (500 строк, exit 0) /
 empty (exit 0) / error (exit 1 + traceback) / `--version` (refuse) /
@@ -273,12 +364,19 @@ empty (exit 0) / error (exit 1 + traceback) / `--version` (refuse) /
 
 **Атрибуты:** `argv_prefix=("bash","*")`, `exclude_argv=("-c",)`,
 `answers="script_result"`, `streams="both"`, `handles_failure=True`,
-`on_empty="warn"`, `caption="bash script output summary"`.
+`on_empty="warn"`, `caption="bash script output summary"`,
+`hint="полный вывод: stdout.path; stderr: stderr.path"`,
+`hint_ok="script finished; output summarized"`.
 
 **transform:** guard — `argv[1]` заканчивается на `.sh`/`.bash`, иначе
-`doc.refuse("not a script file")`; далее как T01 (digest 100+20, stderr tail).
+`doc.refuse("not a script file")`; далее как T01 (digest 100+20, stderr tail;
+успех с выводом → digest, answer только при ошибке/пустоте).
 
 **Ответ:** `_script_result`: counts `lines=N errors=M`; items — строки ошибок.
+
+**Тупик и экономия:** успех с выводом → digest + `stdout.path` в `hint`;
+падение → answer с ошибками; пусто → `verdict: empty`. `must_contain` —
+`lines=`, `errors=`, ключевые строки stdout.
 
 **Golden:** ok / error / empty / `bash -c` (не матчится) / `.sh` без вывода.
 
@@ -297,13 +395,21 @@ empty (exit 0) / error (exit 1 + traceback) / `--version` (refuse) /
 **Атрибуты:** `argv_prefix=("pwsh","*")`, `answers="script_result"`,
 `streams="both"`, `handles_failure=True`, `on_empty="warn"`,
 `caption="powershell script output summary"`,
-`attributes={"action": "Action", "task": "TaskNumber", "branch": "ReleaseBranch"}`.
+`attributes={"action": "Action", "task": "TaskNumber", "branch": "ReleaseBranch"}`,
+`hint="полный вывод: stdout.path; stderr: stderr.path"`,
+`hint_ok="script finished; output summarized"`.
 
 **transform:** guard — наличие `-File`, иначе `doc.refuse("not a script file")`;
-дigest 100+20 + stderr tail; ответ `_script_result`; `attrs` отражаются в
-`applied` как `attr:action`, `attr:task`, `attr:branch` (6.12).
+digest 100+20 + stderr tail; ответ `_script_result` (успех с выводом → digest,
+answer только при ошибке/пустоте); `attrs` отражаются в `applied` как
+`attr:action`, `attr:task`, `attr:branch` (6.12).
 
-**Ответ:** `_script_result`: counts `lines=N errors=M`; items — строки ошибок; attrs — в `applied`.
+**Ответ:** `_script_result`: counts `lines=N errors=M`; items — строки ошибок;
+attrs — в `applied`.
+
+**Тупик и экономия:** успех с выводом → digest + `stdout.path`; падение →
+answer с ошибками; пусто → `verdict: empty`. `must_contain` — `lines=`,
+`errors=`, ключевые строки stdout, `attr:action`.
 
 **Golden:** ok / error / empty / `-Command` (refuse) / JSON-вывод.
 
@@ -321,13 +427,20 @@ empty (exit 0) / error (exit 1 + traceback) / `--version` (refuse) /
 
 **Атрибуты:** `argv_prefix=("php",)`, `answers="script_result"`,
 `streams="both"`, `handles_failure=True`, `on_empty="warn"`,
-`caption="php script output summary"`.
+`caption="php script output summary"`,
+`hint="полный вывод: stdout.path; stderr: stderr.path"`,
+`hint_ok="script finished; output summarized"`.
 
 **transform:** guard — `argv[1]` существует, не начинается с `-` и содержит
 `.php` или `/`; иначе `doc.refuse("not a script file")` (`php -v`, `-m`,
-`--ini`). Digest 100+20 + stderr tail; ответ `_script_result`.
+`--ini`). Digest 100+20 + stderr tail; ответ `_script_result` (успех с
+выводом → digest, answer только при ошибке/пустоте).
 
 **Ответ:** `_script_result`: counts `lines=N errors=M`; items — строки ошибок.
+
+**Тупик и экономия:** успех с выводом → digest + `stdout.path`; падение →
+answer с ошибками; пусто → `verdict: empty`. `must_contain` — `lines=`,
+`errors=`, ключевые строки stdout.
 
 **Golden:** ok / error / empty / `php -v` (refuse) / `tools/phpunit.php`
 (generic, без разбора тестов).
@@ -346,7 +459,9 @@ empty (exit 0) / error (exit 1 + traceback) / `--version` (refuse) /
 
 **Атрибуты:** `argv_prefix=("*","-m","unittest")`,
 `answers="verdict_failures"`, `streams="both"`, `handles_failure=True`,
-`on_empty="warn"`, `caption="unittest summary and failures"`.
+`on_empty="warn"`, `caption="unittest summary and failures"`,
+`hint="подробно: -v; один тест: python -m unittest module.Class.test"`,
+`hint_ok="tests passed; no output to inspect"`.
 
 **transform:** digest — сохранить `Ran N tests`, `OK`/`FAILED`, блоки
 `FAIL:`/`ERROR:` и первые строки traceback; убрать точки прогресса.
@@ -359,6 +474,10 @@ traceback head.
 **Golden:** OK / FAIL / ERROR / import-error / `-q` / пустой discovery.
 **Ratchet:** 300+ тестов с 20 падениями; `must_contain`: `passed=`, `failed=`,
 `FAIL:`.
+**Тупик и экономия:** успех → answer `passed=N failed=0` (результата теста
+достаточно, digest можно заменить); падение → answer с `FAIL:`/`ERROR:` и
+traceback head, `where` при усечении; пусто → `verdict: empty`; stderr не
+теряется (`handles_failure`). Экономия — на прогресс-строках, не на падениях.
 **Приёмка:** общие гейты + `audit_sufficiency --strict`.
 
 ### T06. `git/grep` — `git grep`
@@ -372,7 +491,9 @@ traceback head.
 
 **Атрибуты:** `argv_prefix=("git","grep")`, `answers=None`,
 `streams="both"`, `handles_failure=True`, `on_empty="warn"`,
-`caption="git grep matches grouped by file"`.
+`caption="git grep matches grouped by file"`,
+`hint="полный список: stdout.path; счётчик: git grep -c"`,
+`hint_ok="matches grouped by file; nothing else to read"`.
 
 **transform:** `doc.group_by_lines(r"^([^:]+):")`, `truncate_lines(300)`;
 заголовок группы — `path (N)`; при пустом выводе — digest пуст, hint
@@ -382,6 +503,10 @@ traceback head.
 
 **Golden:** совпадения / нет совпадений (exit 1) / rev / ошибка (exit 2).
 **Ratchet:** 300+ совпадений в 40 файлах; `must_contain`: `path`, `(`.
+**Тупик и экономия:** нет совпадений (exit 1, пусто) → пустой digest + hint
+(`git grep -c`, `--include`), читать нечего; совпадения → digest-группы, при
+усечении — маркер и `stdout.path` в `hint`; ошибка (exit 2) → digest с stderr.
+Ответ не строится (D4), поэтому digest обязан сохранить все группы до cap.
 **Приёмка:** общие гейты; golden без `expect_answer` (exempt).
 
 ### T07. `docker/exec` — `docker exec`
@@ -395,15 +520,20 @@ traceback head.
 
 **Атрибуты:** `argv_prefix=("docker","exec")`, `answers="inventory"`,
 `streams="both"`, `handles_failure=True`, `on_empty="warn"`,
-`caption="docker exec result and errors"`.
+`caption="docker exec result and errors"`,
+`hint="полный вывод: stdout.path; stderr: stderr.path"`,
+`hint_ok="inner command finished; output summarized"`.
 
-**transform:** контейнер — первый не-флаг после `exec`; digest — stdout tail
-80+20 + stderr tail 20; ответ:
+**transform:** контейнер — первый не-флаг после `exec`; digest — первая строка
+`container=<name> exit=<code> lines=<N> errors=<M>`, затем stdout tail 80+20 +
+stderr tail 20. При exit 0 и непустом stdout — `content_delivery=True`
+(digest остаётся, answer не строится: stdout внутренней команды — сам
+результат). При ошибке/пустоте — answer:
 
 ```python
 counts = {"exit": doc.exit_code, "lines": <non-empty stdout>, "errors": <error lines>}
 items = [f"container={name}"] + error_lines[:10] + key_stdout_lines[:10]
-doc.answer("ok" if doc.exit_code == 0 else "failed", counts, items, where)
+doc.answer("failed" if doc.exit_code else "empty", counts, items, where)
 ```
 
 **Ответ:** `inventory`: counts `exit=N lines=M errors=K`; items — `container=…`, строки ошибок, ключевые строки stdout.
@@ -411,6 +541,10 @@ doc.answer("ok" if doc.exit_code == 0 else "failed", counts, items, where)
 **Golden:** ok / inner-error / container-not-running / `-i` + pipes.
 **Ratchet:** 300+ строк внутренней команды; `must_contain`: `container=`,
 `exit=`.
+**Тупик и экономия:** успех с выводом → digest + `stdout.path` (не answer
+`exit=0 lines=N`); падение → answer с `container=`, строками ошибок и
+ключевым stdout; пусто → `verdict: empty`. Экономия — на хвосте, не на
+ошибках.
 **Приёмка:** общие гейты.
 
 ### T08. `sys/wc` — `wc`
@@ -423,7 +557,9 @@ doc.answer("ok" if doc.exit_code == 0 else "failed", counts, items, where)
 сэмпл `wc-many-files/`, реестр/каталог.
 
 **Атрибуты:** `argv_prefix=("wc",)`, `answers="inventory"`, `streams="both"`,
-`handles_failure=True`, `on_empty="warn"`, `caption="wc line word byte counts"`.
+`handles_failure=True`, `on_empty="warn"`, `caption="wc line word byte counts"`,
+`hint="полный список: stdout.path; только итог: wc -l --total=only"`,
+`hint_ok="counts complete; nothing else to read"`.
 
 **transform:** parse `LINES WORDS BYTES FILE` / `LINES FILE`; stdin — без имени;
 counts `files/lines/words/bytes`; items `file=<path> lines=N words=… bytes=…`.
@@ -432,6 +568,9 @@ counts `files/lines/words/bytes`; items `file=<path> lines=N words=… bytes=…
 
 **Golden:** один файл / несколько / stdin / missing (exit 1).
 **Ratchet:** 200 файлов; `must_contain`: `files=`, `lines=`.
+**Тупик и экономия:** ≤20 файлов → answer содержит все строки; >20 →
+`omitted` + `where` (полный список доступен); missing → `verdict: failed` +
+stderr. Экономия — на повторяющихся путях, не на счётчиках.
 **Приёмка:** общие гейты.
 
 ### T09. `test/node-test` — `node --test`
@@ -445,19 +584,23 @@ counts `files/lines/words/bytes`; items `file=<path> lines=N words=… bytes=…
 
 **Атрибуты:** `argv_prefix=("node","--test")`, `answers="verdict_failures"`,
 `streams="both"`, `handles_failure=True`, `on_empty="warn"`,
-`caption="node test summary and failures"`.
+`caption="node test summary and failures"`,
+`hint="полный отчёт: stdout.path; один тест: --test-name-pattern"`,
+`hint_ok="tests passed; no output to inspect"`.
 
 **transform:** сохранить `# tests/# pass/# fail/# skipped`, `not ok` строки,
 diagnostic; убрать dot-прогресс.
 
 **Ответ:** `_answers._failures`, ветка `kind="node-test"`: TAP summary,
-fallback к `ok`/`not ok`; items — `not ok` + diagnostic.
-
-**Ответ:** `verdict_failures`: counts `passed/failed/skipped/errors`; items — `not ok` + diagnostic.
+fallback к `ok`/`not ok`; counts `passed/failed/skipped/errors`; items —
+`not ok` + diagnostic.
 
 **Golden:** TAP / spec / dot / fail.
 **Ratchet:** 300+ тестов с 15 падениями; `must_contain`: `pass=`, `fail=`,
 `not ok`.
+**Тупик и экономия:** успех → counts (результата достаточно); падение →
+`not ok` + diagnostic, `where` при усечении; пусто → `verdict: empty`.
+Экономия — на dot-прогрессе, не на падениях.
 **Приёмка:** общие гейты.
 
 ### T10. `sys/ps` — `ps`
@@ -471,7 +614,9 @@ fallback к `ok`/`not ok`; items — `not ok` + diagnostic.
 
 **Атрибуты:** `argv_prefix=("ps",)`, `answers="inventory"`, `streams="both"`,
 `handles_failure=False`, `on_empty="warn"`,
-`caption="ps process table and top cpu"`.
+`caption="ps process table and top cpu"`,
+`hint="полная таблица: stdout.path; конкретный pid: ps -p <pid>"`,
+`hint_ok="processes listed; top rows included"`.
 
 **transform:** заголовок → колонки; digest cap 50 + маркер; ответ:
 `counts: processes=N`; items top-20 `pid=… cpu=… mem=… cmd=…`; `where` при
@@ -481,6 +626,9 @@ fallback к `ok`/`not ok`; items — `not ok` + diagnostic.
 
 **Golden:** `-eo` / `--sort` / `aux` / пусто.
 **Ratchet:** 200+ процессов; `must_contain`: `processes=`, `pid=`.
+**Тупик и экономия:** ≤20 процессов → answer содержит все; >20 → `where`
+(полный список в digest/spill), top-CPU/MEM — в items. Пусто →
+`verdict: empty`. Экономия — на «прочих» процессах, не на топе.
 **Приёмка:** общие гейты.
 
 ### T11. `docker/compose` — `docker compose`
@@ -494,7 +642,9 @@ fallback к `ok`/`not ok`; items — `not ok` + diagnostic.
 
 **Атрибуты:** `argv_prefix=("docker","compose")`, `answers="inventory"`,
 `streams="both"`, `handles_failure=True`, `on_empty="warn"`,
-`caption="docker compose service states"`.
+`caption="docker compose service states"`,
+`hint="логи: docker compose logs; состояние: docker compose ps"`,
+`hint_ok="service states listed; nothing else to read"`.
 
 **transform:** parse `Container <name> <State>`, `Running`, `Healthy`,
 `Exited`; counts `services/started/failed`; items
@@ -504,6 +654,9 @@ fallback к `ok`/`not ok`; items — `not ok` + diagnostic.
 
 **Golden:** up / down / ps / logs / error.
 **Ratchet:** 30+ сервисов; `must_contain`: `services=`, `service=`.
+**Тупик и экономия:** ≤20 сервисов → answer содержит все состояния; >20 →
+`omitted` + `where`; ошибка → `verdict: failed` + строки stderr. Экономия —
+на повторяющихся `Container …` строках.
 **Приёмка:** общие гейты.
 
 ### T12. `sys/diff` — `diff`
@@ -517,15 +670,24 @@ fallback к `ok`/`not ok`; items — `not ok` + diagnostic.
 
 **Атрибуты:** `argv_prefix=("diff",)`, `answers="inventory"`, `streams="both"`,
 `handles_failure=False` (exit 1 — норма), `on_empty="warn"`,
-`caption="diff hunk and line counts"`.
+`caption="diff hunk and line counts"`,
+`hint="полный diff: stdout.path; без контекста: diff -U0"`,
+`hint_ok="diff summarized; changes preserved"`.
 
-**transform:** parse `NcN`, `NaN,N`, `NdN`, `<`/`>`; counts `hunks/added/deleted`;
-items `hunk=<n> added=<a> deleted=<d>`; exit 2 → `verdict: failed`.
+**transform:** parse `NcN`, `NaN,N`, `NdN`, `<`/`>`; counts `hunks/added/deleted`.
+Digest начинается строкой `hunks=N added=M deleted=K`, затем сам diff (cap +
+маркер). При наличии различий (exit 1) и непустом diff — `content_delivery=True`:
+digest остаётся, answer не строится (содержимое diff — сам результат).
+Answer — только для пустого diff (exit 0) и ошибки (exit 2):
+`items` — `hunk=<n> added=<a> deleted=<d>` или строки ошибки.
 
 **Ответ:** `inventory`: counts `hunks=N added=M deleted=K`; items — `hunk=<n> added=<a> deleted=<d>`.
 
 **Golden:** различия (exit 1) / одинаковы (exit 0) / missing (exit 2).
 **Ratchet:** 200+ строк diff; `must_contain`: `hunks=`, `added=`.
+**Тупик и экономия:** различия → digest + `stdout.path` (не answer только со
+счётчиками); одинаковы → `verdict: empty`; missing → `verdict: failed` +
+stderr. Экономия — на служебных строках, не на изменениях.
 **Приёмка:** общие гейты.
 
 ### T13. `git/ls-files` — `git ls-files`
@@ -539,7 +701,9 @@ items `hunk=<n> added=<a> deleted=<d>`; exit 2 → `verdict: failed`.
 
 **Атрибуты:** `argv_prefix=("git","ls-files")`, `answers=None`,
 `streams="both"`, `handles_failure=False`, `on_empty="warn"`,
-`caption="git ls-files path list"`.
+`caption="git ls-files path list"`,
+`hint="полный список: stdout.path; изменённые: git ls-files --modified"`,
+`hint_ok="paths listed; nothing else to read"`.
 
 **transform:** путь на строку, `truncate_lines(300)`, маркер omitted;
 `--modified`/`--others` — заголовки секций.
@@ -548,6 +712,9 @@ items `hunk=<n> added=<a> deleted=<d>`; exit 2 → `verdict: failed`.
 
 **Golden:** все / `--modified` / `--others` / пусто.
 **Ratchet:** 500+ путей; `must_contain`: `src/`, `tests/`.
+**Тупик и экономия:** ≤300 путей → digest полный; >300 → маркер omitted +
+`stdout.path` в `hint`; пусто → `verdict: empty`. Ответ не строится (D4),
+поэтому digest обязан сохранить пути до cap.
 **Приёмка:** общие гейты; golden без `expect_answer`.
 
 ## 3. P3 — digest-апгрейды существующих плагинов
@@ -563,6 +730,11 @@ byte-for-byte обновления golden явным коммитом.
 `window 1`, `window 2`. **Golden:** `1,200p`, `1,$p`, `/pat/,/pat/`, EOF,
 missing (exit 2). **Оценка:** S–M.
 
+**Тупик и экономия:** digest сохраняет окно целиком; при усечении —
+`omitted` + `next:` и `stdout.path` в `hint`; EOF явный (`eof: yes`);
+missing (exit 2) — ошибка в stderr, не пустое окно. Answer не строится
+(D4), поэтому окно не может быть заменено на `counts`.
+
 **Приёмка:** golden обновлён явно (`gen_plugin_golden.py --update`),
 `test_manifest_golden.py` зелёной; окно в digest содержит `window:` и `lines:`.
 
@@ -573,6 +745,11 @@ missing (exit 2). **Оценка:** S–M.
 cap + omitted; без answer. **Golden:** `-n`, `-A 3`, `-l`, `-c`, no-match
 (exit 1), error (exit 2). **Оценка:** M.
 
+**Тупик и экономия:** нет совпадений → пустой digest + hint (`grep -c`),
+читать нечего; совпадения — группы и контекст сохраняются до cap, при
+усечении — маркер и `stdout.path`; ошибка regex (exit 2) — stderr в digest.
+Answer не строится (D4).
+
 **Приёмка:** golden обновлён явно; `search/grep`/`rg` не объявляют `answers`
 (D4); `audit_sufficiency --strict` = 0.
 
@@ -581,6 +758,10 @@ cap + omitted; без answer. **Golden:** `-n`, `-A 3`, `-l`, `-c`, no-match
 **Файлы:** соответствующие `plugin.py`, golden.
 **Что сделать:** маркеры окна, `-n` сохраняет нумерацию, `tail -f` исключить.
 **Golden:** small / large / binary / `-n` / missing. **Оценка:** S.
+
+**Тупик и экономия:** окно и маркеры усечения в digest; `-n` сохраняет
+номера; binary не режется по строкам (иначе теряются данные); missing —
+ошибка stderr + hint `--read`; полный файл доступен по `stdout.path`.
 
 **Приёмка:** golden обновлён явно; `-n` сохраняет нумерацию; binary не
 режется по строкам.
@@ -593,6 +774,10 @@ cap + omitted; без answer. **Golden:** `-n`, `-A 3`, `-l`, `-c`, no-match
 **Golden:** `-name`, `-type`, `-maxdepth`, permission; plain, `-l`, `-la`,
 empty. **Оценка:** M.
 
+**Тупик и экономия:** пути сохраняются до cap 200, дальше `omitted` +
+`stdout.path`; permission denied — `verdict: partial` и строка stderr, а не
+пустой список; `ls -la` отдаёт inventory, обычный `ls` — имена + счётчики.
+
 **Приёмка:** golden обновлён явно; permission denied даёт `verdict: partial`,
 а не пустой результат.
 
@@ -604,6 +789,11 @@ empty. **Оценка:** M.
 items с диапазоном. **Golden:** обычный / `--stat` / `--check` / `-U0` /
 binary; `--oneline` / `-L` / `--stat` / пусто. **Оценка:** M.
 
+**Тупик и экономия:** содержимое diff остаётся в digest; answer `change_set`
+публикуется только если не проигрывает digest (6.23), иначе `where` указывает
+на полный diff; `--check` при exit 1 — `verdict: failed` + path:line;
+`-L` сохраняет диапазон. Потеря строк diff без `where` — дефект.
+
 **Приёмка:** golden обновлён явно; `--check` при exit 1 даёт `verdict: failed`
 и items с путём/строкой.
 
@@ -613,6 +803,10 @@ binary; `--oneline` / `-L` / `--stat` / пусто. **Оценка:** M.
 **Что сделать:** для `REV:PATH` ставить `doc.provenance["content_delivery"]=True`;
 digest-окно остаётся, ответ `history` не строится. **Golden:** `rev:path` /
 commit / `--stat` / missing (exit 128). **Оценка:** S.
+
+**Тупик и экономия:** `rev:path` — digest-окно файла (не `commits=0`);
+полный файл — `stdout.path`; commit-форма — `history`-ответ как раньше;
+missing (exit 128) — stderr + hint. Answer не подменяет содержимое.
 
 **Приёмка:** golden обновлён явно; `rev:path` сохраняет digest-окно;
 ответ `history` не появляется для файловой формы.
