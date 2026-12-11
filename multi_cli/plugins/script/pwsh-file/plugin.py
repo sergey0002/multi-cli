@@ -13,10 +13,10 @@ class ScriptPwshFile(Plugin):
     caption = "powershell script output summary"
     attributes = {"action": "Action", "task": "TaskNumber",
                   "branch": "ReleaseBranch"}
-    hint = "полный вывод: stdout.path; stderr: stderr.path"
-    hint_ok = "script finished; output summarized"
+    hint = "full output: stdout.path; stderr: stderr.path"
+    hint_ok = "status: ok; answer: view"
 
     def transform(self, doc):
-        if "-File" not in (doc.argv or ()):
+        if not any(tok.lower() == "-file" for tok in (doc.argv or ())):
             return doc.refuse("not a script file")
         return doc.replace(script_digest(doc))

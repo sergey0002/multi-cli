@@ -106,11 +106,14 @@ class TestInfoMessages:
         assert rows[0]["errors"]["count"] == 1
 
     def test_success_diagnostics_hidden_by_default(self, capsys, cfg_factory):
+        # §2.5: sidecar индексируется всегда; на успехе без info_messages
+        # SUMMARY в публикуемый вывод не впрыскивается (диагностика скрыта в view).
         cfg_factory({})
         code = exec_mod.main(["--cmd", "id=im3 :: printf 'collected 2 failed\\n'"])
         rows, _ = _parse(capsys)
         assert code == 0
-        assert "errors" not in rows[0]
+        assert rows[0]["errors"]["count"] == 1
+        assert "SUMMARY" not in rows[0]["stdout"].get("text", "")
 
 
 class TestTailLinesThreshold:

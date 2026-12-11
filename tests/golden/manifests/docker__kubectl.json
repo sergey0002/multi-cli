@@ -16,9 +16,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "события: kubectl get events; описания: kubectl describe <res>",
+      "hint": "events: kubectl get events; descriptions: kubectl describe <res>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -26,31 +27,34 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:docker/kubectl",
-        "on_empty:warn"
+        "on_empty:warn",
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "события: kubectl get events; описания: kubectl describe <res>",
+      "state": "applied",
+      "hint": "events: kubectl get events; descriptions: kubectl describe <res>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
       "input": "NAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\nNAME READY STATUS\napi-abc 1/1 Running\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: ok\ncounts: objects=400\nitems: 3\nitem: NAME READY STATUS\nitem: api-abc 1/1 Running\nitem: ... 280 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "view": "verdict: ok\ncounts: objects=399\nitems: 2\nitem: api-abc 1/1 Running\nitem: NAME READY STATUS\nomitted: 279\nwhere: full=<spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:docker/kubectl",
         "preview"
       ],
       "state": "applied",
-      "hint": "события: kubectl get events; описания: kubectl describe <res>",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout events: kubectl get events; descriptions: kubectl describe <res>",
       "answers": "inventory",
-      "expect_answer": "verdict: ok\ncounts: objects=400\nitems: 3\nitem: NAME READY STATUS\nitem: api-abc 1/1 Running\nitem: ... 280 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: objects=399\nitems: 2\nitem: api-abc 1/1 Running\nitem: NAME READY STATUS\nomitted: 279\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -65,9 +69,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "события: kubectl get events; описания: kubectl describe <res>",
+      "hint": "events: kubectl get events; descriptions: kubectl describe <res>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

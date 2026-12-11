@@ -440,7 +440,7 @@ def test_validate_accepts_absent_and_valid():
 def test_cli_compact_by_default(capsys):
     assert exec_mod.main(["--cmd", "id=a :: echo hi"]) == 0
     rows, meta = _parse_stdout(capsys)
-    assert rows[0]["stdout"] == {"text": "hi\n"}
+    assert rows[0]["stdout"] == {"text": "hi\n", "bytes": 3}
     assert set(rows[0]) == {"id", "cmd", "status", "stdout", "processing"}
     assert rows[0]["processing"] == {"state": "passthrough_inline"}
     assert set(meta) == {"total", "hint"}
@@ -495,7 +495,7 @@ def test_cli_gain_reports_emitted_and_net(capsys):
 def test_cli_expand_works_after_inline_output(capsys):
     assert exec_mod.main(["--cmd", "id=rv :: echo hi"]) == 0
     rows, _ = _parse_stdout(capsys)
-    assert rows[0]["stdout"] == {"text": "hi\n"}
+    assert rows[0]["stdout"] == {"text": "hi\n", "bytes": 3}
     assert exec_mod.main(["--expand", "rv", "--text"]) == 0
     assert capsys.readouterr().out.strip() == "hi"
 
@@ -601,3 +601,25 @@ def test_hook_summary_keeps_applied_in_full_mode(capsys, monkeypatch):
     summary = _hook_post(capsys, monkeypatch)
     assert isinstance(summary["applied"], list)
     assert summary["plugin"]
+
+
+def test_row_hint_only_on_failure_keeps_nondefault_state_hint():
+    row = {"id": "x", "status": "ok", "processing": {"state": "skipped_no_answer"}, "hint": "h"}
+    out = rowview.project_row(row, {"row": {"compact": True, "row_hint_only_on_failure": True}})
+    assert out.get("hint") == "h"
+
+
+def test_none_channel_kept_when_omit_disabled():
+    row = {"id": "x", "status": "error", "stdout": None}
+    out = rowview.project_row(row, {"row": {"compact": True, "omit_empty_channels": False}})
+    assert out["stdout"] is None
+
+
+def test_project_meta_success_hint_hidden():
+    out = rowview.project_meta({"total": 1, "hint": "h"}, {"row": {"compact": True, "success_hint": False}})
+    assert "hint" not in out
+
+
+def test_order_row_non_dict_passthrough():
+    assert rowview.order_row("x") == "x"
+    assert rowview.order_row([1, 2]) == [1, 2]

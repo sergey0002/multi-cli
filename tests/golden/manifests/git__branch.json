@@ -17,9 +17,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "создать: git switch -c <name>; удалить: git branch -d <name>",
+      "hint": "create: git switch -c <name>; delete: git branch -d <name>",
       "answers": "ref_list",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -33,25 +34,27 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "создать: git switch -c <name>; удалить: git branch -d <name>",
+      "hint": "create: git switch -c <name>; delete: git branch -d <name>",
       "answers": "ref_list",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
       "input": "* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n* main\n  feature/order\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: ok\ncounts: refs=400\nitems: 3\nitem: * main\nitem: feature/order\nitem: ... 280 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "view": "verdict: ok\ncounts: refs=400\nitems: 2\nitem: * main\nitem: feature/order\nomitted: 280\nwhere: full=<spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:git/branch",
         "preview"
       ],
       "state": "applied",
-      "hint": "создать: git switch -c <name>; удалить: git branch -d <name>",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout create: git switch -c <name>; delete: git branch -d <name>",
       "answers": "ref_list",
-      "expect_answer": "verdict: ok\ncounts: refs=400\nitems: 3\nitem: * main\nitem: feature/order\nitem: ... 280 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: refs=400\nitems: 2\nitem: * main\nitem: feature/order\nomitted: 280\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -65,9 +68,10 @@
         "errors_section"
       ],
       "state": "applied",
-      "hint": "создать: git switch -c <name>; удалить: git branch -d <name>",
+      "hint": "create: git switch -c <name>; delete: git branch -d <name>",
       "answers": "ref_list",
-      "expect_answer": "verdict: failed\ncounts: refs=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: refs=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "expect_verdict": "failed"
     }
   ]
 }

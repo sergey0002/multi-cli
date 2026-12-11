@@ -9,4 +9,4 @@ class GitBlame(GitPlugin):
     caption = "git blame lines"
     argv_prefix = ("git", "blame")
     truncate = 200
-    hint = "автор одной строки: git blame -L N,N <file>"
+    hint = "single line author: git blame -L N,N <file>"

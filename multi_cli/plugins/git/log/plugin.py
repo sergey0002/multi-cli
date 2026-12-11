@@ -10,7 +10,7 @@ class GitLog(GitPlugin):
     argv_prefix = ("git", "log")
     defaults = {"args": ["-n", "10"], "skip_if_present": ["-n", "--max-count"]}
     env = {"GIT_PAGER": "cat"}
-    hint = "граф: git log --graph; полный диапазон: git log -n 50"
+    hint = "graph: git log --graph; full range: git log -n 50"
 
     def transform(self, doc):
         doc = doc.strip_lines("^$")

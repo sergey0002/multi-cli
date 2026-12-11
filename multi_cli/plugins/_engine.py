@@ -154,7 +154,7 @@ def _write_view(row: dict, text: str, plugin: str, fmt: str,
                 based_on: str, applied: list[str]) -> dict:
     # 6.31: усечённый view обязан оставить ссылку на полный вывод —
     # маркер читается из текста, а не из applied (плагин мог добавить его сам).
-    if "… [" in text or "omitted:" in text:
+    if "… [" in text or "omitted:" in text or "…[cut]" in text:
         row["_view_truncated"] = True
     meta = store.spill(row["id"], "view", text)
     return {
@@ -179,12 +179,9 @@ def _errors_sidecar(row: dict, out_text: str, err_text: str,
     # (иначе строки теряются молча — ни во view, ни в sidecar).
     # treegroup (doc/plan/18-treegroup.md) схлопывает строки в счётчики по той же причине.
     preserve_matches = force_all_critical or plugin.startswith("search/")
-    success = row.get("status") == "ok" and row.get("exit") == 0
-    # show_info (info_messages): успешный прогон не должен прятать диагностику
-    # за узким префиксным regex — собираем critical-строки как при ошибке.
-    out_crit = (_critical.find_critical(out_text)
-                if (preserve_matches or show_info or not success)
-                else _critical.find_success_diagnostics(out_text))
+    # §2.5: sidecar всегда индексирует полный набор критичных строк обоих
+    # каналов; SUMMARY в view не дублирует уже представленные (см. injection).
+    out_crit = _critical.find_critical(out_text)
     crit = out_crit + _critical.find_critical(err_text)
     # Keep each distinct line and the number of exact repetitions.
     counts: dict[str, int] = {}
@@ -211,9 +208,9 @@ def _errors_sidecar(row: dict, out_text: str, err_text: str,
     section = ["", f"SUMMARY: {len(uniq)} error line(s)"]
     section.extend(f"[{i + 1}] {ln}" for i, ln in enumerate(inline))
     if more > 0:
-        section.append(f"… ещё {more} → {meta['path']}")
+        section.append(f"… {more} more → {meta['path']}")
     section.append(
-        f"все ошибки всех прогонов: multi-search --results \"error\" "
+        f"all run errors: multi-search --results \"error\" "
         f"--root {store._root()} --include \"*.errors\""
     )
     row.setdefault("_errors_section", "\n".join(section))
@@ -243,9 +240,12 @@ def _process_read(row: dict, cfg: dict) -> dict:
     below = max(0, total - (above + shown))
     span = f"{off}-{off + shown - 1}" if shown else "none"
     header = (f"[view by read | lines {span} "
-              f"of {total} · omitted {above} above / {below} below]")
+              f"of {total}; omitted {above} above / {below} below]")
     body = text
     pcfg = _settings(cfg, "read")
+    _errors_sidecar(row, text, "",
+                    int((pcfg.get("errors") or {}).get("max_inline", 10)))
+    row.pop("_errors_section", None)
     filt = cfg.get("_filter") or pcfg.get("filter") or ""
     applied = ["read_window"]
     if pcfg.get("lossless"):
@@ -259,6 +259,7 @@ def _process_read(row: dict, cfg: dict) -> dict:
             pv = _generic.preview(body, pcfg)
             if pv is not None:
                 body = pv
+                applied.append("preview")
         view_text = header + "\n" + body
     # Read views are agent-facing too. Neutralize known markers without
     # dropping the surrounding source line; the byte-exact read spill remains
@@ -288,7 +289,7 @@ def _process_read(row: dict, cfg: dict) -> dict:
         entry = shlex.quote(f"id=NEXT :: {window_spec}")
         row["hint"] = (row.get("hint", "") +
                        f" next window: --read {window_spec} (spec only); "
-                       f"command: multi-exec --read {entry} (replace NEXT)").strip()
+                       f"command example: multi-exec --read {entry} (id=NEXT placeholder)").strip()
     proc = row.setdefault(
         "processing",
         {"plugin": "read", "applied": [], "defaults_used": False,
@@ -364,7 +365,11 @@ def _attach_plugin_hint(row: dict) -> dict:
     if cls is None:
         _append_truncated_path(row)
         return row
-    ok = (row.get("status") == "ok" and row.get("exit", 0) == 0
+    proc_state = (row.get("processing") or {}).get("state")
+    ok = (proc_state not in ("skipped_no_answer", "failed_fail_open",
+                             "empty_error", "skipped_requirement")
+          and row.get("status") == "ok" and row.get("exit", 0) == 0
+          and (row.get("processing") or {}).get("verdict") != "failed"
           and not row.get("timeout")
           and not any(str(a).startswith("refuse:")
                       for a in ((row.get("processing") or {}).get("applied") or []))
@@ -373,11 +378,10 @@ def _attach_plugin_hint(row: dict) -> dict:
           and not int((row.get("errors") or {}).get("count") or 0))
     text = getattr(cls, "hint_ok", None) if ok else None
     text = text or getattr(cls, "hint", None) or ""
+    # 4.12: диагностика движка (усечённый view) идёт до подсказки плагина.
+    _append_truncated_path(row)
     if isinstance(text, str) and text.strip():
         row["hint"] = (row.get("hint", "") + " " + text.strip()).strip()
-    # 6.31/6.37: усечённый view без ссылки в hint получает stdout.path —
-    # иначе агент видит «… [N omitted]» и не знает, где взять остаток.
-    _append_truncated_path(row)
     return row
 
 
@@ -390,11 +394,18 @@ def _append_truncated_path(row: dict) -> None:
     if not row.get("_view_truncated"):
         return
     if any(marker in row.get("hint", "")
-           for marker in ("stdout.path", "--read", "--expand", "stderr.path")):
+           for marker in ("stdout.path", "--read", "--expand", "stderr.path", "failures:")):
         return
+    parts = []
+    errors_file = (row.get("errors") or {}).get("file", "")
+    if errors_file:
+        # Усечённый view: ближайший полный список — failures-sidecar, плюс полный stdout.
+        parts.append(f"failures: {errors_file}")
     path = (row.get("stdout") or {}).get("path", "")
     if path:
-        row["hint"] = (row.get("hint", "") + f" полный вывод: {path}").strip()
+        parts.append(f"full output: {path}")
+    if parts:
+        row["hint"] = (row.get("hint", "") + " " + " ".join(parts)).strip()
 
 
 def _process_impl(row: dict, cfg: dict) -> dict:
@@ -535,11 +546,11 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     if "\x00" in orig and not filt:
         applied.append("nul_stdout_passthrough")
         proc["state"] = "skipped_nul_stdout"
-        _errors_sidecar(row, "", err_text, 0,
+        _errors_sidecar(row, orig.replace("\x00", "\n"), err_text, 0,
                         show_info=cfg.get("info_messages") is True)
         row.pop("_errors_section", None)
         row["hint"] = (row.get("hint", "") +
-                       " NUL-delimited stdout: use stdout.path or --expand --bytes").strip()
+                       " NUL-delimited stdout: stdout.path, --expand --bytes").strip()
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row
 
@@ -698,6 +709,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         _match_argv, _wraps = _dispatch.unwrap_wrappers(_tokens)
         for _wrap in _wraps:
             applied.append(f"unwrap:{_wrap}")
+        _applied_before = len(applied)
         plugin_doc = _pyplugin.apply(
             _pyplugin.build_doc(row, text, orig, err_text, cfg, pcfg,
                                 match_argv=tuple(_match_argv)),
@@ -706,6 +718,11 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             text = plugin_doc.text
             proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
             applied.extend(plugin_doc.provenance.get("markers", []))
+            if pcfg.get("budget_tokens"):
+                fitted = plugin_doc.fit(text)
+                if fitted != text:
+                    text = fitted
+                    applied.append("budget_fit")
             # on_empty (6.2, 6.34): пустой stdout при успехе — политика плагина.
             policy, message = _on_empty_policy(
                 plugin_doc.provenance.get("on_empty"))
@@ -737,6 +754,28 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                 row["_explicit_view"] = True
             if plugin_doc.original is not None:
                 row["original"] = _original_meta(row, plugin_doc)
+        elif any(a.startswith("plugin_error:") for a in applied[_applied_before:]):
+            # §6.9: падение transform — журнал + явное состояние, текст generic.
+            errlog.log("engine", "plugin_error",
+                       str(applied[_applied_before:]), id=row.get("id"),
+                       plugin=proc.get("plugin"))
+            proc["state"] = "failed_fail_open"
+        elif any(a == "skipped_plugin_input" for a in applied[_applied_before:]):
+            # §6.24: плагин не смог ответить из-за лимита входа — явный отказ.
+            proc["state"] = "skipped_no_answer"
+            row["hint"] = (row.get("hint", "")
+                           + " answer unavailable: options: --detail preview, --read <stdout.path>").strip()
+            _finish(row, proc, applied, ratio=1.0, view=None)
+            return row
+    elif (preserve_list_rows or summarized_diff is not None) and cls is not None and getattr(cls, "answers", None):
+        # preserve-rows: digest строк — форма ответа, но verdict (§6.20) строим.
+        from . import _answers as _answers_mod
+        from . import _pyplugin
+        _bdoc = _pyplugin.build_doc(row, text, orig, err_text, cfg, pcfg,
+                                    match_argv=tuple(_match_argv))
+        if _answers_mod.build(str(cls.answers), _bdoc, str(cls.name)):
+            proc["verdict"] = _bdoc.verdict
+            proc["counts"] = _bdoc.answer_counts
 
     # --- filter (C1.12) ---
     if filt:
@@ -767,7 +806,7 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
 
     # --- safe-list ---
     if json_passthrough:
-        text, hit = text, False
+        text, hit = _safe_list_keep_rows(text)
     elif preserve_list_rows:
         text, hit = _safe_list_keep_rows(text)
     else:
@@ -871,8 +910,16 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     # would cause callers to fall back to unfiltered stdout.
     if (not text.strip() and not filt and not hit and not unsafe_source
             and proc["state"] != "empty_error"
-            and not (plugin_doc is not None and plugin_doc.kind == "refuse")):
+            and not (plugin_doc is not None and plugin_doc.kind == "refuse")
+            and not (plugin_doc is not None and plugin_doc.verdict == "failed"
+                     and plugin_doc.items)
+            and not any(a == "on_empty:warn" for a in applied)
+            and not (plugin_doc is not None and plugin_doc.original is not None)):
         proc["state"] = "skipped_not_smaller"
+        if plugin_doc is not None and plugin_doc.verdict is not None:
+            proc["verdict"] = plugin_doc.verdict
+            if isinstance(plugin_doc.answer_counts, dict):
+                proc["counts"] = plugin_doc.answer_counts
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row
 
@@ -901,35 +948,53 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             answer_cfg = pcfg.get("answer") or {}
             # Списочные slug: items — и есть ответ, поэтому лимит выше
             # (усечение помечается omitted + where, 6.19–6.23).
-            slug = plugin_doc.provenance.get("answers")
-            list_like = slug in {"change_set", "history", "ref_list",
-                                 "push_result", "commit_result", "locations",
-                                 "inventory"}
             digest_text = text
+            _sidecar = (row.get("errors") or {}).get("file")
+            if _sidecar and plugin_doc.where_refs and "errors" in plugin_doc.where_refs:
+                plugin_doc.where_refs["errors"] = _sidecar
             answer_text = plugin_doc.render_answer(
-                max_items=int(answer_cfg.get("max_items", 200 if list_like else 20) or 20),
-                max_lines=int(answer_cfg.get("max_lines", 250 if list_like else 40) or 40))
+                max_items=int(answer_cfg.get("max_items", 20) or 20),
+                max_lines=int(answer_cfg.get("max_lines", 40) or 40))
             # 6.20/6.23: ответ не должен проигрывать digest'у по содержанию.
             # Если digest компактнее (группировка, полные пути), публикуем его:
             # больший ответ заменил бы более полный текст усечённым.
             # 6.19 ограничивает строку 200 символами: длинный факт (путь,
             # URL) был бы усечён — тогда digest полнее ответа.
-            loses_facts = any(len(str(item)) > 200
-                              for item in (plugin_doc.items or []))
+            loses_facts = (any(len(str(item)) > 120
+                               for item in (plugin_doc.items or []))
+                           or any(re.search(r"(?i)\b(error|fatal|panic|exception|traceback)\b", ln)
+                                  and "AssertionError" not in ln
+                                  and "could not compile" not in ln
+                                  and "Traceback (most recent call last)" not in ln
+                                  and not ln.strip().startswith(
+                                      ("SUMMARY:", "[", "all run errors:"))
+                                  and not re.match(r"^.+ \(\d+\)$", ln.strip())
+                                  and not ("generated" in ln and "warning" in ln)
+                                  and ln.strip() not in answer_text
+                                  for ln in _critical.find_critical(digest_text)))
             if (not loses_facts
                     and len(answer_text.encode("utf-8", errors="replace")) <= len(
                         digest_text.encode("utf-8", errors="replace"))):
-                text = answer_text
+                text, _ = _safe_list_keep_rows(answer_text)
                 fmt = "answer"
             else:
                 applied.append("answer_kept_digest")
             # Вердикт — всегда в row: даже когда digest компактнее ответа,
-            # агент видит решение без чтения view (6.20).
-            proc["verdict"] = plugin_doc.verdict
+            # агент видит решение без чтения view (6.20), кроме on_empty:error.
+            if proc["state"] != "empty_error":
+                proc["verdict"] = plugin_doc.verdict
+            if isinstance(plugin_doc.answer_counts, dict):
+                proc["counts"] = plugin_doc.answer_counts
+        elif plugin_doc.verdict is not None:
+            # digest после replace() или on_empty-сообщение: вердикт — в row (§6.20).
+            if proc["state"] != "empty_error":
+                proc["verdict"] = plugin_doc.verdict
+            if isinstance(plugin_doc.answer_counts, dict):
+                proc["counts"] = plugin_doc.answer_counts
         elif plugin_doc.kind == "refuse":
             # Явный отказ (6.27): публикуется original, answer не строится.
             applied.append("refuse:" + str(getattr(plugin_doc, "refuse_reason", "")))
-            proc["state"] = "applied"
+            proc["state"] = "skipped_no_answer"
             _finish(row, proc, applied, ratio=1.0, view=None)
             return row
         elif (plugin_doc.verdict is None
@@ -937,12 +1002,14 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             # Digest — форма ответа для content delivery (6.24): не отказ.
             applied.append("answer_kept_digest")
             proc["verdict"] = "ok" if row.get("exit", 0) == 0 else "failed"
+            if isinstance(plugin_doc.answer_counts, dict):
+                proc["counts"] = plugin_doc.answer_counts
         elif plugin_doc.verdict is None and plugin_doc.provenance.get("answers"):
             # Плагин объявил вопрос, но не ответил — view не публикуется (6.24).
             proc["state"] = "skipped_no_answer"
             row["hint"] = (
                 row.get("hint", "")
-                + " answer unavailable: use --detail preview or --read <stdout.path>"
+                + " answer unavailable: options: --detail preview, --read <stdout.path>"
             ).strip()
             _finish(row, proc, applied, ratio=1.0, view=None)
             return row
@@ -964,6 +1031,9 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         applied.append("answer_byte_gate" if fmt == "answer" else "plugin_byte_gate")
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row
+    if (plugin_doc is not None and plugin_doc.original is not None
+            and not text.strip()):
+        proc["state"] = "original_only"
     view_meta = _write_view(row, text, proc["plugin"], fmt,
                             based_on, list(applied))
     row["view"] = view_meta
@@ -1003,9 +1073,10 @@ def pre_rewrite(cmd: str, cfg: dict) -> dict:
     pre_plugin = None
     defaults = getattr(cls, "defaults", None) if cls is not None else None
     env = getattr(cls, "env", None) if cls is not None else None
-    if defaults or env:
+    inject = getattr(cls, "inject", None) if cls is not None else None
+    if defaults or env or inject:
         pre_plugin = {"name": cls.name, "defaults": defaults or {},
-                      "env": env or {}}
+                      "env": env or {}, "inject": inject or {}}
     dated_cmd = cmd
     date_applied = []
     dates = cfg.get("_date_epochs") or {}

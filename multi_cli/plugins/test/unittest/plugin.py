@@ -10,8 +10,8 @@ class TestUnittest(Plugin):
     handles_failure = True
     on_empty = "warn"
     caption = "unittest summary and failures"
-    hint = "подробно: -v; один тест: python -m unittest module.Class.test"
-    hint_ok = "tests passed; no output to inspect"
+    hint = "verbose: -v; single test: python -m unittest module.Class.test"
+    hint_ok = "status: ok; answer: view; tests: passed"
 
     def transform(self, doc):
         # Падения: блоки FAIL:/ERROR: + traceback head + итог (Ran/FAILED).

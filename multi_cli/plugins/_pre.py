@@ -86,6 +86,10 @@ def rewrite(cmd: str, plugin: dict | None) -> tuple[str, list[str]]:
     reason = deny_reason(cmd)
     if reason:
         return cmd, [f"skipped_rewrite:{reason}"]
+    if re.search(r"(?:^|[\s;&|])(?:[^\s/]+/)?(?:bash|sh|zsh|dash|ksh)\s+-[A-Za-z]*c\s+['\"]", cmd):
+        # Defaults дописываются в конец строки: у shell-обёрток (-c '…')
+        # они оказались бы вне кавычек — семантику не меняем (§2.2).
+        return cmd, ["skipped_rewrite:quoted"]
 
     out = cmd
     if plugin:
@@ -140,8 +144,9 @@ def rewrite(cmd: str, plugin: dict | None) -> tuple[str, list[str]]:
         # env-префиксы плагина (C2.1): GIT_PAGER=cat git log …
         env = plugin.get("env") or {}
         if isinstance(env, dict) and env:
+            import shlex
             pairs = [f"{k}={v}" for k, v in sorted(env.items())]
-            out = " ".join(pairs) + " " + out
+            out = " ".join(shlex.quote(p) for p in pairs) + " " + out
             applied.append("env:" + ",".join(pairs))
 
     if out != cmd:

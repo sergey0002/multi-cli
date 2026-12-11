@@ -11,12 +11,12 @@ class PhpScript(Plugin):
     handles_failure = True
     on_empty = "warn"
     caption = "php script output summary"
-    hint = "полный вывод: stdout.path; stderr: stderr.path"
-    hint_ok = "script finished; output summarized"
+    hint = "full output: stdout.path; stderr: stderr.path"
+    hint_ok = "status: ok; answer: view"
 
     def transform(self, doc):
         argv = list(doc.argv or ())
-        if (len(argv) < 2 or argv[1].startswith("-")
-                or not (".php" in argv[1] or "/" in argv[1])):
+        candidate = next((tok for tok in argv[1:] if not tok.startswith("-")), "")
+        if not candidate or not (".php" in candidate or "/" in candidate):
             return doc.refuse("not a script file")
         return doc.replace(script_digest(doc))

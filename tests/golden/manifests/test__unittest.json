@@ -20,16 +20,17 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "tests passed; no output to inspect",
+      "hint": "status: ok; answer: view; tests: passed",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "failures",
       "input": "test_x (m.T) ... FAIL\n\nFAIL: test_x (m.T)\nAssertionError: 1 != 2\n\nRan 1 test in 0.001s\n\nFAILED (failures=1)\n",
       "stderr": "",
       "exit": 1,
-      "view": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=0\nitems: 2\nitem: FAIL: test_x (m.T)\nitem: AssertionError: 1 != 2\nwhere: none",
+      "view": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=0\nitems: 1\nitem: FAIL: test_x (m.T): AssertionError: 1 != 2\nwhere: none",
       "has_view": true,
       "applied": [
         "noise_filter",
@@ -38,9 +39,10 @@
         "errors_section_skipped"
       ],
       "state": "applied",
-      "hint": "подробно: -v; один тест: python -m unittest module.Class.test",
+      "hint": "verbose: -v; single test: python -m unittest module.Class.test",
       "answers": "verdict_failures",
-      "expect_answer": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=0\nitems: 2\nitem: FAIL: test_x (m.T)\nitem: AssertionError: 1 != 2\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=0\nitems: 1\nitem: FAIL: test_x (m.T): AssertionError: 1 != 2\nwhere: none",
+      "expect_verdict": "failed"
     },
     {
       "name": "errors",
@@ -56,9 +58,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "подробно: -v; один тест: python -m unittest module.Class.test",
+      "hint": "verbose: -v; single test: python -m unittest module.Class.test",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "import error",
@@ -72,9 +75,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "подробно: -v; один тест: python -m unittest module.Class.test",
+      "hint": "verbose: -v; single test: python -m unittest module.Class.test",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "quiet",
@@ -89,9 +93,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "tests passed; no output to inspect",
+      "hint": "status: ok; answer: view; tests: passed",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty discovery",
@@ -106,9 +111,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "подробно: -v; один тест: python -m unittest module.Class.test",
+      "hint": "verbose: -v; single test: python -m unittest module.Class.test",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

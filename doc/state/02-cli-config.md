@@ -242,3 +242,52 @@ PY
 grep -n "def parse_argv\|def emit_jsonl\|def emit_budget_jsonl\|def fail\|def truncate\|def tail_lines" multi_cli/cli.py
 grep -n "DEFAULT_CONFIG\|def load_config\|def load_settings\|def deep_merge" multi_cli/config.py
 ```
+
+### Подключи DEFAULT_CONFIG (проверяется verify_docs.py)
+
+| Ключ | Дефолт |
+|---|---|
+| `dedup.enabled` | `True` |
+| `dedup.range_refs` | `True` |
+| `dedup.ttl_hours` | `0.5` |
+| `economics.tiers` | `{}` |
+| `errors.max_inline` | `10` |
+| `metrics.enabled` | `True` |
+| `metrics.keep_days` | `30` |
+| `passthrough.ansi` | `True` |
+| `passthrough.enabled` | `True` |
+| `passthrough.keep_spill` | `True` |
+| `passthrough.max_bytes` | `1500` |
+| `passthrough.safe_list` | `True` |
+| `passthrough.single_position_only` | `True` |
+| `raw.plugins` | `False` |
+| `row.bytes_with_text` | `False` |
+| `row.cmd_executed_when_differs` | `True` |
+| `row.compact` | `True` |
+| `row.drop` | `['stdout.sha256', 'stderr.sha256', 'read.sha256', 'binary...` |
+| `row.dup_channels_minimal` | `True` |
+| `row.errors_only_when_found` | `True` |
+| `row.exit_only_when_nonzero` | `True` |
+| `row.inline_max_tokens` | `50` |
+| `row.inline_only_when_detail_meta` | `True` |
+| `row.keep` | `[]` |
+| `row.keep_line_counts` | `False` |
+| `row.meta_only_nonzero` | `True` |
+| `row.ms_threshold_ms` | `500` |
+| `row.omit_empty_channels` | `True` |
+| `row.raw_tokens_only_when_nonzero` | `True` |
+| `row.relative_paths` | `True` |
+| `row.row_hint_only_on_failure` | `False` |
+| `row.schema` | `3` |
+| `row.success_hint` | `True` |
+| `row.timeout_only_when_true` | `True` |
+| `row.truncated_only_when_true` | `True` |
+| `treegroup.max_levels` | `4` |
+| `treegroup.max_lines` | `3` |
+| `treegroup.max_nodes` | `20` |
+| `treegroup.max_pattern_len` | `512` |
+
+### Ключи hints.json (проверяется verify_docs.py)
+
+Ключи: `exec.args.--attr`, `exec.args.--bytes`, `exec.args.--cmd`, `exec.args.--detail`, `exec.args.--expand`, `exec.args.--expect`, `exec.args.--expect-re`, `exec.args.--filter`, `exec.args.--gain`, `exec.args.--input`, `exec.args.--mode`, `exec.args.--raw`, `exec.args.--read`, `exec.args.--require`, `exec.args.--since`, `exec.args.--stop-on-error`, `exec.args.--text`, `exec.args.--timeout`, `exec.errors.bad_detail`, `exec.errors.bad_gate`, `exec.errors.bad_input`, `exec.errors.bad_int`, `exec.errors.bad_mode`, `exec.errors.dep_missing`, `exec.errors.duplicate_id`, `exec.errors.empty_batch`, `exec.errors.expand_missing`, `exec.errors.gate_format`, `exec.errors.gate_parallel`, `exec.errors.missing_value`, `exec.errors.parallel_denied`, `exec.errors.unknown_flag`, `exec.hint_all_failed`, `exec.hint_empty`, `exec.hint_partial`, `exec.hint_success`, `exec.hint_timeout`, `info.view_file`, `search.args.--context`, `search.args.--flat`, `search.args.--include`, `search.args.--max-per-file`, `search.args.--max-total`, `search.args.--output`, `search.args.--pattern`, `search.args.--rank`, `search.args.--root`, `search.args.--tokenizer`, `search.args.--top-score`, `search.args.--truncate`, `search.errors.bad_int`, `search.errors.bad_rank`, `search.errors.bad_tokenizer`, `search.errors.missing_pattern`, `search.errors.missing_root`, `search.errors.missing_value`, `search.errors.neither_engine`, `search.errors.repo_root_no_include`, `search.errors.root_not_found`, `search.errors.unknown_flag`, `search.hint_empty`, `search.hint_flat`, `search.hint_tree`, `search.hint_tree_overflow`
+

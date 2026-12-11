@@ -18,9 +18,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "counts complete; nothing else to read",
+      "hint": "status: ok; answer: view; counts complete",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "several",
@@ -34,9 +35,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "counts complete; nothing else to read",
+      "hint": "status: ok; answer: view; counts complete",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "stdin",
@@ -49,9 +51,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "counts complete; nothing else to read",
+      "hint": "status: ok; answer: view; counts complete",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "missing",
@@ -65,9 +68,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный список: stdout.path; только итог: wc -l --total=only",
+      "hint": "full list: stdout.path; total only: wc -l --total=only",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

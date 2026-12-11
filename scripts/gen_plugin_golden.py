@@ -74,6 +74,7 @@ def _compute(data):
             "hint": out.get("hint", ""),
             "answers": answers,
             "expect_answer": view if fmt == "answer" else None,
+            "expect_verdict": (out.get("processing") or {}).get("verdict"),
         })
     return {**data, "cases": cases}
 
@@ -92,7 +93,7 @@ def main(argv=None):
         old = {c["name"]: c for c in data["cases"]}
         for case in updated["cases"]:
             before = old[case["name"]]
-            for key in ("view", "state", "hint"):
+            for key in ("view", "state", "hint", "expect_answer", "expect_verdict"):
                 if before.get(key) != case.get(key):
                     failures.append(f"{path.name}:{case['name']}: {key}")
         if args.update:

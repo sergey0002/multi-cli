@@ -15,9 +15,10 @@
         "json_compact"
       ],
       "state": "applied",
-      "hint": "request completed — do NOT read stdout; use -w '%{http_code}' for status.",
+      "hint": "status: ok; answer: view; http_code: curl -w '%{http_code}'",
       "answers": "http_result",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "empty",
@@ -25,47 +26,51 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:build/curl",
-        "on_empty:warn"
+        "on_empty:warn",
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "request completed — do NOT read stdout; use -w '%{http_code}' for status.",
+      "state": "applied",
+      "hint": "status: ok; answer: view; http_code: curl -w '%{http_code}'",
       "answers": "http_result",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "unknown"
     },
     {
       "name": "large",
       "input": "{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n{\n  \"ok\": true\n}\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: ok\ncounts: http_code=0 bytes=2261\nitems: 4\nitem: {\nitem:   \"ok\": true\nitem: }\nitem: ... 369 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "view": "verdict: unknown\ncounts: http_code=0 bytes=2260\nitems: 3\nitem: {\nitem:   \"ok\": true\nitem: }\nomitted: 379\nwhere: full=<spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:build/curl",
         "preview"
       ],
       "state": "applied",
-      "hint": "request completed — do NOT read stdout; use -w '%{http_code}' for status.",
+      "hint": "failures: <spill>/2026-12-11/<id>.errors full output: <spill>/2026-12-11/<id>.stdout status: ok; answer: view; http_code: curl -w '%{http_code}'",
       "answers": "http_result",
-      "expect_answer": "verdict: ok\ncounts: http_code=0 bytes=2261\nitems: 4\nitem: {\nitem:   \"ok\": true\nitem: }\nitem: ... 369 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: unknown\ncounts: http_code=0 bytes=2260\nitems: 3\nitem: {\nitem:   \"ok\": true\nitem: }\nomitted: 379\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "unknown"
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "verdict: failed\ncounts: http_code=0 bytes=25\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "view": "verdict: failed\ncounts: http_code=0 bytes=0\nitems: none\nwhere: none",
       "has_view": true,
       "applied": [
         "plugin:build/curl",
         "errors_section"
       ],
       "state": "applied",
-      "hint": "HTTP-статус: curl -w '%{http_code}'; полный вывод: stdout.path",
+      "hint": "http status: curl -w '%{http_code}'; full output: stdout.path",
       "answers": "http_result",
-      "expect_answer": "verdict: failed\ncounts: http_code=0 bytes=25\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: http_code=0 bytes=0\nitems: none\nwhere: none",
+      "expect_verdict": "failed"
     }
   ]
 }

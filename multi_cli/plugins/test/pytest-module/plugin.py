@@ -11,9 +11,8 @@ class PytestModule(Plugin):
     caption = "python -m pytest digest"
     argv_prefix = ("*", "-m", "pytest")
     always_view = True
-    hint = "re-run: pytest -k <name>; full: stdout.path; короткий трейс: pytest --tb=short"
-    hint_ok = ("tests passed — do NOT read stdout/view; nothing to inspect. "
-               "Re-run only after code changes.")
+    hint = "single test: pytest -k <name>; full output: stdout.path; short traceback: pytest --tb=short"
+    hint_ok = "status: ok; answer: view; tests: passed"
 
     def transform(self, doc):
         if doc.has(r"^=+ FAILURES =+"):

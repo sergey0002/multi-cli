@@ -20,9 +20,10 @@
         "plugin_byte_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "script finished; output summarized",
+      "hint": "status: ok; answer: view",
       "answers": "script_result",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large output truncated",
@@ -36,9 +37,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "script finished; output summarized полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout status: ok; answer: view",
       "answers": "script_result",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty output",
@@ -52,9 +54,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "script finished; output summarized",
+      "hint": "status: ok; answer: view",
       "answers": "script_result",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "empty"
     },
     {
       "name": "error",
@@ -70,9 +73,10 @@
         "plugin_byte_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "полный вывод: stdout.path; stderr: stderr.path",
+      "hint": "full output: stdout.path; stderr: stderr.path",
       "answers": "script_result",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

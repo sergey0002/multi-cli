@@ -11,7 +11,7 @@ class SearchTree(Plugin):
     preview_min_lines = 150
     preview_head = 120
     preview_tail = 30
-    hint = "по содержимому: multi-search PATTERN --root DIR"
+    hint = "by content: multi-search PATTERN --root DIR"
 
     def transform(self, doc):
         return doc.truncate_lines(240)

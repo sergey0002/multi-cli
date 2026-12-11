@@ -56,7 +56,8 @@ def _plugin_classes(module: Any) -> list[type]:
 
 def _import_file(path: Path) -> list[type]:
     """Импортировать ``plugin.py`` и вернуть классы-наследники Plugin."""
-    mod_name = f"multi_cli_plugin_{abs(hash(str(path)))}"
+    import hashlib
+    mod_name = f"multi_cli_plugin_{hashlib.sha256(str(path.resolve()).encode()).hexdigest()[:12]}"
     spec = importlib.util.spec_from_file_location(mod_name, path)
     if spec is None or spec.loader is None:
         return []
@@ -85,6 +86,8 @@ def load_plugins(force: bool = False) -> dict:
     """
     from . import _pyplugin
 
+    if force:
+        _pyplugin.PLUGINS.clear()
     report: dict[str, Any] = {"loaded": {}, "shadowed": [], "errors": []}
     seen: set[str] = set()
     for origin, root in candidate_dirs():

@@ -56,5 +56,9 @@ def test_main_reports_problems_and_exits_nonzero(monkeypatch, capsys):
     monkeypatch.setattr(verify_docs, "config_key_problems", lambda: [])
     monkeypatch.setattr(verify_docs, "yaml_problems", lambda: [])
     monkeypatch.setattr(verify_docs, "stale_reference_problems", lambda: [])
+    monkeypatch.setattr(verify_docs, "subkey_problems", lambda: [])
+    monkeypatch.setattr(verify_docs, "version_problems", lambda: [])
+    monkeypatch.setattr(verify_docs, "enum_problems", lambda: [])
+    monkeypatch.setattr(verify_docs, "hints_key_problems", lambda: [])
     assert verify_docs.main() == 0
     assert "verify_docs: ok" in capsys.readouterr().out

@@ -21,6 +21,8 @@ DEFAULT_DROP = [
     "stdout.sha256", "stderr.sha256", "read.sha256", "binary.sha256",
     "view.sha256", "view.based_on", "view.plugin", "view.format",
     "view.applied",     "content_hash", "_explicit_view",
+    "original.sha256", "original.based_on", "original.chars",
+    "groups.sha256", "groups.lines", "_errors_section",
     "processing.plugin", "processing.applied", "processing.ratio",
     "processing.defaults_used",
     "_mc_processed", "_mc_hint_attached", "_passthrough", "_view_truncated",
@@ -55,7 +57,7 @@ DEFAULT_ROW = {
     "raw_tokens_only_when_nonzero": True,
 }
 
-CHANNELS = ("stdout", "stderr", "read", "view", "binary")
+CHANNELS = ("stdout", "stderr", "read", "view", "binary", "original", "groups")
 INLINE_CHANNELS = ("stdout", "stderr", "read")
 _BOOL_KEYS = (
     "compact", "omit_empty_channels", "timeout_only_when_true",
@@ -228,7 +230,9 @@ def _shape_row(row: dict, settings: dict) -> dict:
                   and out[channel].get("dup_of") for channel in CHANNELS)
     if settings["row_hint_only_on_failure"] and out.get("status") == "ok" \
             and not has_dup:
-        out.pop("hint", None)
+        _state = (out.get("processing") or {}).get("state")
+        if _state in (None, "applied", "skipped_not_smaller"):
+            out.pop("hint", None)
 
     state = (out.get("processing") or {}).get("state")
     inline_ok = (settings["inline_max_tokens"] > 0
@@ -240,8 +244,14 @@ def _shape_row(row: dict, settings: dict) -> dict:
 
     for channel in CHANNELS:
         meta = out.get(channel)
+        if meta is None:
+            if settings["omit_empty_channels"]:
+                out.pop(channel, None)
+            continue
         if not isinstance(meta, dict):
             continue
+        if not any(k in meta for k in ("bytes", "path", "dup_of", "tail")):
+            continue  # не канал-кортеж (напр. вложенный groups в тестах drop)
         if settings["omit_empty_channels"] and not meta.get("bytes") \
                 and not meta.get("dup_of") and not meta.get("tail"):
             out.pop(channel, None)
@@ -276,10 +286,10 @@ def _shape_row(row: dict, settings: dict) -> dict:
     ptext = out.pop("_passthrough_text", None)
     out.pop("_passthrough", None)
     if isinstance(ptext, str):
-        item = {"text": ptext}
-        if settings["bytes_with_text"]:
-            item["bytes"] = len(ptext.encode("utf-8", errors="replace"))
-        out["stdout"] = item
+        # §4.20.1: passthrough-канал — {text, bytes} (bytes исходного канала).
+        meta = out.get("stdout") if isinstance(out.get("stdout"), dict) else {}
+        size = int(meta.get("bytes") or len(ptext.encode("utf-8", errors="replace")))
+        out["stdout"] = {"text": ptext, "bytes": size}
     view = out.get("view")
     if inline_ok and isinstance(view, dict) and view.get("path") \
             and 0 < int(view.get("bytes") or 0):
@@ -329,12 +339,26 @@ def _shape_row(row: dict, settings: dict) -> dict:
     return out
 
 
+ROW_ORDER = ("id", "cmd", "cmd_executed", "status", "exit", "ms",
+             "stdout", "stderr", "read", "timeout", "binary", "view",
+             "errors", "original", "groups", "processing", "hint")
+
+
+def order_row(row: dict) -> dict:
+    """§8.1: фиксированный порядок ключей row; прочие поля — в конец."""
+    if not isinstance(row, dict):
+        return row
+    ordered = {key: row[key] for key in ROW_ORDER if key in row}
+    ordered.update({key: value for key, value in row.items() if key not in ROW_ORDER})
+    return ordered
+
+
 def project_row(row: dict, cfg: dict) -> dict:
     """Сокращённая копия row; входной row не изменяется."""
     settings = resolve(cfg)
     if not settings["compact"]:
         return row
-    return _shape_row(_project(row, (), settings), settings)
+    return order_row(_shape_row(_project(row, (), settings), settings))
 
 
 def project_meta(meta: dict, cfg: dict) -> dict:

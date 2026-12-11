@@ -37,7 +37,7 @@ SAMPLES = ROOT / "tests" / "samples"
 GOLDEN = ROOT / "tests" / "golden" / "manifests"
 
 PASSTHROUGH_MAX = 1500          # config.passthrough.max_bytes
-PATH_RE = ("stdout.path", "--read", "--expand", "stderr.path")
+PATH_RE = ("stdout.path", "--read", "--expand", "stderr.path", "failures:")
 _ERROR_WORDS = ("error", "fatal", "panic", "exception", "traceback",
                 "failed", "no such file", "permission denied", "cannot ")
 

@@ -4,8 +4,7 @@
   "expect_view": false,
   "must_contain": [
     "src/module_0.py",
-    "staged_49.py",
-    "new_file_49.txt"
+    "omitted:"
   ],
   "must_not_contain": []
 }

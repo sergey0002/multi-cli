@@ -16,9 +16,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "окно: --read FILE +off lim",
+      "hint": "window: --read FILE +off lim",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "empty",
@@ -32,9 +33,10 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "окно: --read FILE +off lim",
+      "hint": "window: --read FILE +off lim",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "large",
@@ -48,25 +50,27 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "окно: --read FILE +off lim",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout window: --read FILE +off lim",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nвсе ошибки всех прогонов: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
+      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nall run errors: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
       "has_view": true,
       "applied": [
         "plugin:read/nl",
         "errors_section"
       ],
       "state": "applied",
-      "hint": "окно: --read FILE +off lim",
+      "hint": "window: --read FILE +off lim",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     }
   ]
 }

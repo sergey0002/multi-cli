@@ -65,7 +65,7 @@ class TestPytest:
 
     def test_hint_ok_says_nothing_to_read(self):
         row = _run("pytest", "....\n\n= 4 passed in 0.05s =\n")
-        assert "do NOT read" in row.get("hint", "")
+        assert "status: ok; answer: view" in row.get("hint", "")
 
     def test_hint_mentions_rerun_on_failure(self):
         row = _run("pytest", "....F\n\n= 1 failed in 0.05s =\n", exit_=1)
@@ -74,7 +74,7 @@ class TestPytest:
     def test_hint_ok_suppressed_when_output_reports_failures(self):
         # exit 0 (например, пайп в tail) не означает зелёный прогон
         row = _run("pytest", "FAILED tests/test_x.py::test_y\n= 1 failed =\n")
-        assert "do NOT read" not in row.get("hint", "")
+        assert "status: ok; answer: view" not in row.get("hint", "")
 
 
 class TestGoJestCargo:

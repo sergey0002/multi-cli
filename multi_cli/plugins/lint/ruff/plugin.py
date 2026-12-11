@@ -10,8 +10,8 @@ class Ruff(Plugin):
     caption = "ruff findings grouped by file"
     argv_prefix = ("ruff",)
     always_view = True
-    hint = "автофикс: ruff check --fix; только ошибки: ruff check --select E9,F"
-    hint_ok = "lint clean — do NOT read stdout/view."
+    hint = "autofix: ruff check --fix; errors only: ruff check --select E9,F"
+    hint_ok = "status: ok; answer: view; lint: clean"
 
     def transform(self, doc):
         return doc.group_by_lines(r"^([^:]+):").truncate_lines(300)

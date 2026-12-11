@@ -833,3 +833,35 @@ class TestGatesMain:
         assert code == EXIT_OK
         assert rows[0]["status"] == "ok"
 
+
+
+def test_item_exception_isolated_sequential(monkeypatch, capsys):
+    def boom(id_, spec, cfg):
+        raise RuntimeError("spill boom")
+    monkeypatch.setattr(exec_mod, "_run_cmd", boom)
+    rc = exec_mod.main(["--cmd", "id=x :: echo hi", "--cmd", "id=y :: echo yo"])
+    assert rc == 1
+    rows, _meta = _parse_stdout(capsys)
+    assert [r["id"] for r in rows] == ["x", "y"]
+    assert all(r["status"] == "error" and "spill boom" in r["error"] for r in rows)
+    assert all(r["hint"] for r in rows)
+
+
+def test_parallel_item_exception_isolated(monkeypatch):
+    def fake(id_, spec, cfg):
+        if id_ == "bad":
+            raise RuntimeError("parallel boom")
+        return {"id": id_, "cmd": spec, "status": "ok", "exit": 0, "ms": 0}
+    monkeypatch.setattr(exec_mod, "_run_cmd", fake)
+    rows = exec_mod._run_parallel([("cmd", "ok1", "echo a"), ("cmd", "bad", "echo b")], {})
+    assert [r["id"] for r in rows] == ["ok1", "bad"]
+    assert rows[1]["status"] == "error" and "parallel boom" in rows[1]["error"]
+
+
+def test_expand_sha_mismatch_fails(capsys):
+    assert exec_mod.main(["--cmd", "id=sp1 :: echo hello"]) == 0
+    capsys.readouterr()
+    from multi_cli import store
+    p = store.day_dir() / f"{store.storage_id('sp1')}.stdout"
+    p.write_text("tampered\n", encoding="utf-8")
+    assert exec_mod.main(["--expand", "sp1"]) == 2

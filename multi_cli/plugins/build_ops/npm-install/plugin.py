@@ -14,8 +14,8 @@ class NpmInstall(Plugin):
     defaults = {"args": ["--no-audit", "--no-fund", "--loglevel=error"],
                 "skip_if_present": ["--no-audit", "--audit", "--no-fund",
                                     "--fund", "--loglevel"]}
-    hint = "полный вывод: stdout.path; зависимости: npm ls"
-    hint_ok = "install completed — do NOT read stdout; dependencies: npm ls."
+    hint = "full output: stdout.path; dependencies: npm ls"
+    hint_ok = "status: ok; answer: view; dependencies: npm ls"
 
     def transform(self, doc):
         return doc.remove_lines(r"^npm WARN", r"^\s*$").truncate_lines(300)

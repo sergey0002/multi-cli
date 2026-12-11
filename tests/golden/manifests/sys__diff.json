@@ -11,17 +11,17 @@
       "input": "1c1\n< a\n---\n> b\n",
       "stderr": "",
       "exit": 1,
-      "view": "",
-      "has_view": false,
+      "view": "hunks=1 added=1 deleted=1\n1c1\n< a\n---\n> b\n",
+      "has_view": true,
       "applied": [
         "plugin:sys/diff",
-        "answer_kept_digest",
-        "plugin_byte_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "полный diff: stdout.path; без контекста: diff -U0",
+      "state": "applied",
+      "hint": "full diff: stdout.path; no context: diff -U0",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "same",
@@ -35,9 +35,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "diff summarized; changes preserved",
+      "hint": "status: ok; answer: view; changes preserved",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "empty"
     },
     {
       "name": "missing",
@@ -51,9 +52,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный diff: stdout.path; без контекста: diff -U0",
+      "hint": "full diff: stdout.path; no context: diff -U0",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "large differences",
@@ -68,9 +70,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный diff: stdout.path; без контекста: diff -U0",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout full diff: stdout.path; no context: diff -U0",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

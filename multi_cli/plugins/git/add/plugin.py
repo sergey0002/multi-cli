@@ -10,4 +10,4 @@ class GitAdd(GitPlugin):
     truncate = 300
     on_empty = {"policy": "message",
                "message": "git add completed (no stdout)"}
-    hint = "проверка: git status; откат: git restore --staged <path>"
+    hint = "check: git status; undo staged: git restore --staged <path>"

@@ -61,7 +61,11 @@ spill (`MULTI_CLI_RESULTS`/`./cli-results`) и явно заданный `--outp
 2.5. **Не делает сжатие с потерей фактов.** View публикуется только через
 ratio-gate; критические строки (`error`, `failed`, `fatal`, `panic`,
 `traceback`, `timeout`, `exception`, errno, сигналы) гарантированно попадают
-в view или в `<id>.errors`. Сжатие, при котором оригинал не восстановим из
+в view или в `<id>.errors`. В sidecar индексируется полный набор критичных строк обоих каналов всегда;
+в view SUMMARY-секция не дублирует уже представленные строки, recovery
+дополняет view с cap `recover_critical_lines` и маркером остатка — остальное
+остаётся в sidecar. Read-окна и NUL-stdout индексируются в sidecar тем же
+правилом. Сжатие, при котором оригинал не восстановим из
 собственных артефактов проекта, запрещено.
 
 2.6. **Не является песочницей и не является redaction.** Проект не изолирует
@@ -80,12 +84,17 @@ grep: диалекты regex, glob-семантика, скрытые файлы
 переписывает поведение чужих инструментов.
 
 2.8. **Не тянет тяжёлые и сетевые зависимости.** Базовый рантайм — stdlib
-Python + `bash` + внешние `rg`/`grep`; внешних зависимостей нет. Плагины —
+Python + `bash` + внешние `rg`/`grep`; единственная внешняя зависимость —
+`tiktoken>=0.7` (точная токенизация `cl100k_base`): ранги лежат в пакете,
+сеть при работе не нужна, без неё работает эвристика `bytes // 4` (fallback),
+детерминизм вывода не меняется. Это осознанное исключение из запрета ниже
+(редакция 2.6). Плагины —
 Python-классы, тексты подсказок — `multi_cli/hints.json`; YAML не используется.
-Новые зависимости допускаются только если они: чисто питоновские, не требуют
+Новые зависимости допускаются только если они: чисто питоновские (кроме
+санкционированного `tiktoken`), не требуют
 сети и фоновых процессов, не обязательны для базового сценария (есть fallback),
 и не меняют детерминизм вывода. Модели, эмбеддинги, векторные БД, внешние API,
-бинарные расширения и демоны — запрещены (см. 2.1) и требуют пересмотра
+бинарные расширения (кроме `tiktoken`) и демоны — запрещены (см. 2.1) и требуют пересмотра
 конституции.
 
 2.9. **Не накапливает состояние.** Индексы (BM25, дедуп) строятся на лету за
@@ -98,7 +107,9 @@ Python-классы, тексты подсказок — `multi_cli/hints.json`;
 3.1. Формат ответа — JSON Lines: одна строка на элемент + финальная `_meta`.
 Inline-текст минимален; полный текст — по явному запросу.
 
-3.2. Контракт кодов возврата неизменен: `0` успех / `1` есть не-`ok` или нет
+3.2. Контракт кодов возврата неизменен: `0` успех / `1` есть не-`ok` (включая
+строки с `filter_error`/`source_error`/`sidecar_error`, состояниями
+`failed_fail_open`/`empty_error` или `processing.verdict: failed`) или нет
 совпадений / `2` ошибка аргументов или батча. JSON при этом всегда полный.
 
 3.3. Ошибка одной позиции не прерывает батч; падение плагина — fail-open
@@ -122,7 +133,9 @@ Inline-текст минимален; полный текст — по явно�
 4.1. **Формат.** Только JSON Lines: одна строка на элемент батча (row) и
 последняя строка `_meta`. Никакого свободного текста, баннеров и прогресс-баров
 в stdout; предупреждения — в stderr. Каждая строка — валидный JSON-объект,
-парсится построчно, ключи стабильны между версиями.
+парсится построчно, ключи стабильны между версиями. Исключение —
+`multi-metrics`: один JSON-объект отчёта `{summary, by?, items?, _meta}` с
+обязательным `_meta.hint` (см. 4.7).
 
 4.2. **Обязательные поля row** (есть всегда, значения не выдумываются):
 
@@ -130,13 +143,17 @@ Inline-текст минимален; полный текст — по явно�
 |------|------------|---------|
 | `id` | короткий уникальный ключ позиции; адрес для `--expand` и файлов spill | дубли → rc 2 до запуска; небезопасный/длинный id сохраняется как `~<sha256>` |
 | `cmd` / `cmd_executed` | исходная команда и фактически исполненная | при rewrite обязаны различаться явно; расхождение всегда видно агенту |
-| `status` | `ok` / `error` / `timeout` | только эти три значения; не маскируется |
+| `status` | `ok` / `error` / `timeout` / `skipped` | `skipped` — позиция не запускалась (гейт `--require`/`--stop-on-error`); остальные не маскируются |
 | `exit` | код процесса | при таймауте `124`; не редактируется плагином |
 | `ms` | длительность позиции | целое, мс |
 | `timeout` | флаг убийства по таймауту | bool |
 | `stdout` / `stderr` / `read` | канал: `{path, bytes, lines, sha256[, tail]}` | `path` — абсолютный путь к spill; `null` только при дедупе, тогда есть `dup_of` |
-| `processing` | `{plugin, applied[], defaults_used, ratio, state}` | `state` — только из закрытого списка (см. 4.4) |
+| `processing` | `{plugin, applied[], defaults_used, ratio, state[, verdict, counts]}` | `state` — только из закрытого списка (см. 4.4); `verdict`/`counts` — ответ билдера (6.20), если построен |
 | `hint` | что делать дальше | присутствует в каждой строке |
+
+Pre-execution строки (lock/read до запуска): каналы `stdout`/`stderr`/`read`
+могут быть `null` (не выполнялось, §8.5), `hint` обязателен. Для binary-read
+`read.path` равен `null` при наличии канала `binary` с путём.
 
 4.3. **Условные поля** (появляются только когда применимы, отсутствие = «не
 применимо»): `view`, `groups`, `errors`, `output_incomplete`(+`_reason`),
@@ -151,17 +168,19 @@ Inline-текст минимален; полный текст — по явно�
 `passthrough_inline`,
 `skipped_protected`,
 `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `binary_metadata`,
-`raw_bypass`, `failed_fail_open`. `null` означает «канала нет» (не «пусто»);
+`raw_bypass`, `failed_fail_open`, `skipped_requirement`, `empty_error`, `original_only`. `null` означает «канала нет» (не «пусто»);
 `bytes: 0` — канал есть и пуст.
 
 4.5. **Канал результата** — всегда `{path, bytes, lines, sha256}`: хеш
 подтверждает целостность файла на момент записи; `lines` не считает терминальный
 LF отдельной строкой. Любой новый артефакт (файл результата) публикуется этим же
-кортежем и пишется атомарно.
+кортежем и пишется атомарно. Исключения: binary-канал — `lines: 0`;
+read-dedup — `lines` может быть диапазоном `[from, to]`; skipped_mtime-канал —
+`{path: null, bytes: 0, lines: 0, sha256: null}`.
 
 4.6. **Inline-бюджет.** По умолчанию inline — только метаданные. Текст
 появляется в stdout исключительно по явному запросу (`--detail preview|full`,
-`--expand`, `--filter`) или как короткий `tail` по конфигу. Пороги и лимиты
+`--expand`, `--filter`) или как короткий `tail`/inline по конфигу (`tail_lines_*`, `row.inline_max_tokens`). Пороги и лимиты
 живут в конфиге, а не в аргументах; усечение всегда помечается
 (`truncated`, `… [omitted ~N tokens]`, `[cut]`).
 
@@ -249,8 +268,10 @@ ratio-gate), директивы и требования к агенту («вы�
   `file`/`offset`/`limit`, `symbols.offset`/`symbols.limit`, `processing.plugin`,
   `processing.applied`, `view.based_on`/`view.plugin`/`view.format`/`view.applied`,
   `content_hash`, `_explicit_view`;
-- статистика и метрики: `ms` (строка и `_meta`), `ratio`, счётчики `lines`,
-  `bytes` рядом с `text`, нулевые счётчики `_meta`, `_meta.plugins`, `scores`;
+- статистика и метрики: `ms` (строка и `_meta` публикуются при `>= ms_threshold_ms`, дефолт 500 — конфиг), `ratio`, счётчики `lines`,
+  `bytes` рядом с `text`, нулевые счётчики `_meta` (кроме режимных счётчиков search
+  `shown`/`total`/`files`/`dirs` — они определяют результат режима),
+  `_meta.plugins`, `scores`;
 - информация о токенах и деньгах: `gain`, `raw_tokens`, `baseline_tokens`,
   `emitted_tokens`, `net_saved`, `cost_per_success`;
 - значения по умолчанию и пустые структуры: `exit: 0`, `timeout: false`,
@@ -258,8 +279,11 @@ ratio-gate), директивы и требования к агенту («вы�
   пустые `*_text`/`preview`, состояния `applied` и `skipped_not_smaller`;
 - дубли атрибутов команды: `cmd_executed`, совпадающий с `cmd`; канал, чьё
   содержимое уже опубликовано другим каналом (остаётся только `dup_of`);
-  `hint` на успешных строках и в `_meta` при успехе — **кроме** строк с
-  не-дефолтным `processing.state` (например, `skipped_no_answer`, см. 6.24).
+  `hint` на успешных строках скрывается только при
+  `row_hint_only_on_failure=true` (тогда сохраняется при не-дефолтном
+  `processing.state`, напр. `skipped_no_answer`, см. 6.24); по умолчанию
+  публикуется (в т.ч. `hint_ok` плагинов). В `_meta` при успехе скрывается
+  при `success_hint=false`.
 
 4.19.3. **Ничего не теряется.** Скрытые поля остаются в spill и во внутреннем
 row; полный row публикуется явно (`--row full`, `MULTI_CLI_ROW=full`,
@@ -337,7 +361,10 @@ golden-сэмплы плагинов, ratchet-сэмплы. Новое пове�
 6.1. Плагин — папка `multi_cli/plugins/<domain>/<name>/` с `plugin.py`
 (класс-наследник `Plugin`, план 20). Метаданные — атрибуты класса: `name`,
 `argv_prefix`, `answers` (6.17) и golden-тесты `tests`. YAML-манифестов нет
-(ред. 2.5: полный отказ от YAML). Логика плагина работает только через `OutputDoc`
+(ред. 2.5: полный отказ от YAML). Санкционированные исключения формы:
+`plugins/php/plugin.py` (одноуровневый generic-плагин `php`) и контейнер
+`plugins/build_ops/` для плагинов `build/*` (имя плагина, не папка, —
+контракт маршрутизации). Логика плагина работает только через `OutputDoc`
 и API базового класса (план 20 §2.2; 6.10, 6.27–6.35).
 
 6.2. Плагин **не меняет семантику команды** и не влияет на код возврата:
@@ -361,17 +388,21 @@ view; повторный `process()` — no-op (`_mc_processed`).
 6.7. Плагин не претендует на redaction: `redacts_secrets`/`protected`
 означают только отказ от lossy-стадий.
 
-6.8. Каждый плагин обязан иметь golden-тест (атрибут `tests` класса) и быть
-зарегистрирован в `tests/ratchet_known_plugins.json`; добавление/переименование
-плагина без обновления реестра и `doc/state/06-plugin-catalog.md` не принимается.
-Golden-тест обязан включать `answers` и `expect_answer` (6.25).
+6.8. Каждый плагин обязан иметь golden-тест и быть зарегистрирован в
+`tests/ratchet_known_plugins.json`; добавление/переименование плагина без
+обновления реестра и `doc/state/06-plugin-catalog.md` не принимается.
+Golden-тест по умолчанию внешний — `tests/golden/manifests/<domain>__<name>.json`
+(атрибут `tests` класса допустим как альтернатива). Совпадение реестра плагинов,
+golden-каталога и ratchet проверяется в обе стороны тестами и аудитом.
+Golden-тест обязан включать `answers` и проверку ответа: `expect_answer`
+(6.25), а когда публикуется digest — `expect_verdict` в `processing`.
 
 6.9. Ошибка плагина никогда не роняет прогон: fail-open, запись в журнал,
 `state="failed_fail_open"`.
 
 6.10. **Вывод плагина — только через схему.** Плагин не печатает в stdout, не
 добавляет полей в row и не меняет `_meta`; его вклад — `processing`
-(`plugin`, `applied[]`, `state`, `ratio`), `view` и `errors`.
+(`plugin`, `applied[]`, `state`, `ratio`, `verdict`, `counts`), `view` и `errors`.
 
 6.11. **`view` публикуется строго как** `{path, bytes, lines, sha256, based_on,
 plugin, format, applied}`: `based_on` — sha256 источника, `format` ∈
@@ -388,8 +419,9 @@ plugin, format, applied}`: `based_on` — sha256 источника, `format` �
 
 6.13. **errors-sidecar** — `<id>.errors`, по уникальной критической строке на
 строку файла, повторы как `<line> ×N`; в row — `errors = {count, file}`;
-inline-секция — `SUMMARY: N error line(s)` + первые `errors.max_inline` строк +
-«ещё K → file». Для доменов `test/*`, `lint/*`, `build/*`, `pkg/*` sidecar
+inline-секция `SUMMARY: N error line(s)` + первые `errors.max_inline` строк +
+«… K more → file» дописывается в view, если критичные строки в view ещё не
+представлены (иначе не дублируется). Для доменов `test/*`, `lint/*`, `build/*`, `pkg/*` sidecar
 пишется всегда, даже пустой.
 
 6.14. **Маркеры агентов** (`<system-reminder>`, `<tool_use`, `<antml:`)
@@ -414,22 +446,25 @@ inline-секция — `SUMMARY: N error line(s)` + первые `errors.max_in
 свою задачу не выполнил. Единственное исключение — content-delivery домены
 (`read/*`, `gh/api`, `search/*`, `git/grep`, `git/ls-files`): их ценность —
 само содержимое, digest остаётся основной формой, `answers` не объявляется;
-аудит принимает `answers: none` только по этому перечню.
+аудит принимает `answers: none` только по этому перечню. Slug `locations`
+из 6.18 сохранён как резервный и не объявляется ни одним плагином —
+content-delivery выше имеет приоритет. Два именованных slug-исключения
+санкционированы в таблице 6.18 (`search/ls-la`, `pkg/npm-ls` → `inventory`).
 
 6.18. **Закрытый список вопросов и обязательный состав ответа.**
 
 | `answers` | Домены | Обязательные ключи ответа |
 |---|---|---|
-| `verdict_failures` | `test/*`, `lint/*`, `build/*`, `pkg/*` | `verdict`, `counts` (`passed`, `failed`, `skipped`, `errors`), `items` (только падения), `where` |
-| `change_set` | `git/status`, `git/diff`, `git/add`, `git/stash` | `verdict`, `counts` (`added`, `modified`, `deleted`, `untracked`), `items` (`<kind> <path>`), `where` |
-| `history` | `git/log`, `git/show`, `git/blame` | `verdict`, `counts` (`commits`), `items` (`<sha> <subject>`), `where` |
-| `locations` | `search/*`, `read/*` | `verdict`, `counts` (`files`, `hits`), `items` (`<kind> <path>:<line> <detail>`), `where` |
-| `inventory` | `sys/*`, `docker/*`, `gh/*` | `verdict`, `counts`, `items` (`<name>=<value>`), `where` |
+| `verdict_failures` | `test/*`, `lint/*`, `build/*`, `pkg/*` | `verdict`, `counts` (`passed`, `failed`, `skipped`, `errors`[, `warnings`]), `items` (падения; для `build/*`/`pkg/*` также success-маркеры результата), `where` |
+| `change_set` | `git/status`, `git/diff`, `git/add`, `git/stash` | `verdict`, `counts` (`added`, `modified`, `deleted`, `untracked`[, `unmerged`]); подформы: stash — `{stashes}`, diff --check — `{issues}`, diff --stat/--numstat — `{files,insertions,deletions}`; `items` (`<kind> <path>`; R→renamed, C→copied, T→retyped), `where` |
+| `history` | `git/log`, `git/show`, `git/blame` | `verdict`, `counts` (`commits`; blame — `lines`; show с diff — плюс `files`), `items` (`<sha> [<author>] <subject>`), `where` |
+| `locations` | — (резервный slug, не используется; `search/*` и `read/*` — content-delivery по 6.17) | `verdict`, `counts` (`files`, `hits`), `items` (`<path> (<count>)` — группировка билдера), `where` |
+| `inventory` | `sys/*`, `docker/*`, `gh/*`, `search/ls-la`, `pkg/npm-ls` | `verdict`, `counts` (`objects`), `items` (строки листинга как есть), `where` |
 | `ref_list` | `git/branch`, `git/remote` | `verdict`, `counts` (`refs`), `items` (`<name> <sha|url>`), `where` |
-| `push_result` | `git/push` | `verdict`, `counts` (`updated`, `rejected`, `new`), `items` (`<branch> -> <sha>`), `where` |
+| `push_result` | `git/push` | `verdict`, `counts` (`updated`, `rejected`, `new`[, `deleted`]), `items` (`<branch> -> <sha>`), `where` |
 | `commit_result` | `git/commit` | `verdict`, `counts` (`files`, `insertions`, `deletions`), `items` (пути), `where` |
-| `http_result` | `build/curl` | `verdict`, `counts` (`http_code`, `bytes`), `items: none`, `where` |
-| `script_result` | `python/script` и прочие generic-команды | `verdict`, `counts` (`lines`), `items` (только строки ошибок), `where` |
+| `http_result` | `build/curl` | `verdict` (`failed` при `http_code>=400` даже при exit 0), `counts` (`http_code`, `bytes`), `items` (превью тела: голова 10 + хвост 10 строк), `where` |
+| `script_result` | `script/*`, `php` и прочие generic-команды | `verdict`, `counts` (`lines`, `errors`), `items` (только строки ошибок), `where` |
 
 Новое значение `answers` добавляется только вместе с правкой конституции,
 `doc/state/11-data-formats.md` и тестами.
@@ -447,7 +482,7 @@ omitted: <N>                           # только если items усече�
 where: full=<path> errors=<path> view=<path>
 ```
 
-Ограничения: без прозы, без вложенных структур, без повторов; `value` ≤ 120
+Ограничения: без прозы, без вложенных структур, без повторов; `value` ≤ 120 (кроме `where` — путей-указателей)
 символов, строка ≤ 200 символов, `item` ≤ `answer.max_items` (по умолчанию 20),
 весь view ≤ `answer.max_lines` (по умолчанию 40). Усечение всегда помечается
 `omitted: N`. Пороги живут в конфиге, а не в аргументах (4.6).
@@ -457,8 +492,10 @@ where: full=<path> errors=<path> view=<path>
 (падения, изменения, ошибки); (г) указатели на полные данные. Порядок `item` —
 по важности: ошибки и падения первыми, затем по убыванию счётчика, при равенстве
 по `path` (детерминизм). Элементы, не влияющие на решение, в `items` не
-попадают. Если по 6.23 опубликован digest, а не ответ, `verdict` публикуется
-в `processing.verdict` строки: решение доступно агенту из row без чтения view
+попадают. Для test-доменов один item — одно падение (имя теста + первая причина
+одной строкой); служебные заголовки и строки путей item-ами не являются. Если по 6.23 опубликован digest, а не ответ, `verdict` публикуется
+в `processing.verdict`/`processing.counts` строки (counts — только dict):
+решение и счётчики доступны агенту из row без чтения view
 и без интерпретации exit-кода инструмента. Проверяется
 `scripts/audit_sufficiency.py` (репрезентативные и адверсариальные выводы).
 
@@ -484,7 +521,10 @@ where: full=<path> errors=<path> view=<path>
 вопрос, view не публикуется, `state = skipped_no_answer`, а строка обязана
 содержать `hint` с самым дешёвым способом получить нужные данные (`--filter`,
 `--detail preview`, `--read` окно) — по правилам 4.10–4.18, без директив.
-Content-delivery инвокация (digest — форма ответа: файл на ревизии, окно
+Режимы, явно запрошенные вызывающим (lossless, protected, строгий фильтр,
+JSON passthrough, preserve-rows, treegroup, lockfile-summary, min_input_tokens),
+не являются отказом: их форма вывода (raw/digest/дерево) и есть запрошенная,
+`processing.verdict` для них не требуется. Content-delivery инвокация (digest — форма ответа: файл на ревизии, окно
 чтения, список путей) отказом не является: digest публикуется, а
 `skipped_no_answer` применяется только когда ответ невозможен и digest не
 является формой ответа.
@@ -562,7 +602,8 @@ ASCII English, ≤ 80 символов, без директив; по умолч
 
 6.36. **Drop-in каталоги плагинов.** Плагины загружаются автоматически из
 `<cwd>/.multi-cli/plugins/` и `${XDG_CONFIG_HOME:-~/.config}/multi-cli/plugins/`
-(плюс явный `MULTI_CLI_PLUGINS`): «закинул в папку — работает». Никаких флагов,
+(плюс явный `MULTI_CLI_PLUGINS`): «закинул в папку — работает». Kill-switch
+`MULTI_CLI_NO_PROJECT_PLUGINS=1` отключает drop-in каталоги (только встроенные). Никаких флагов,
 реестров и trust-промптов — доверие полное. Приоритет: `MULTI_CLI_PLUGINS` >
 проектный каталог > пользовательский > встроенные. Одинаковый `name` — побеждает
 старший, в отчёт пишется `shadowed: <name>`. Валидация общая (неизвестный атрибут
@@ -586,7 +627,7 @@ view; (д) compact-проекция не дублирует данные — е�
 
 ```bash
 PYTHONPATH=$PWD python3 -m pytest -q --no-cov
-PYTHONPATH=$PWD python3 doc/state/verify_docs.py     # DOC VERIFY: OK
+PYTHONPATH=$PWD python3 scripts/verify_docs.py     # verify_docs: ok (...)
 bash ./multi-exec.sh --help ; echo "rc=$?"
 bash ./multi-search.sh --help ; echo "rc=$?"
 ```
@@ -604,9 +645,11 @@ bash ./multi-search.sh --help ; echo "rc=$?"
 достраивают схему, не ищут ключи и не переводят прозу. Правила обязательны для
 row, `_meta`, `view`, `hint` и ошибок.
 
-8.1. **Фиксированный порядок ключей row:** `id`, `status`, `exit`, `stdout`,
-`stderr`, `read`, `binary`, `view`, `errors`, `processing`, `hint`. Порядок
-стабилен между версиями и плагинами; новые поля добавляются только в конец.
+8.1. **Фиксированный порядок ключей row:** `id`, `cmd`, `cmd_executed`,
+`status`, `exit`, `ms`, `stdout`, `stderr`, `read`, `timeout`, `binary`,
+`view`, `errors`, `original`, `groups`, `processing`, `hint`; прочие
+условные поля — после них в порядке появления. Порядок стабилен между
+версиями и плагинами; новые поля добавляются только в конец.
 Слабая модель не должна искать поле.
 
 8.2. **Закрытые перечисления без синонимов.** Одно понятие — одно слово:
@@ -723,4 +766,19 @@ Follow-up: реализация в `multi_cli/exec.py`/`rowview.py`, ключи 
 `passthrough.*` в `doc/state/02-cli-config.md`, `state=passthrough_inline` в
 `doc/state/11-data-formats.md`, тесты на триггер/усечение/маркеры агентов,
 запись в `CHANGELOG.md`. Детали — `doc/plan/minimax.md` §1.9.
+
+**Редакция 2.6 (2026-12-11).** Основание — глубокий аудит по конституции
+(`doc/audit/2026-12-11-deep-audit.md`): исправлены дефекты контракта ответа
+(подсчёт билдеров, лимиты §6.19, verdict на bypass-путях, нейтрализация
+маркеров в answer/JSON view, fail-open transform с журналом), гарантии
+critical-строк для read/NUL, rewrite обёрнутых команд, загрузчик §6.36,
+проекция §4.19 (original/groups, порядок ключей §8.1, rc по processing-ошибкам).
+Уточнены без смягчения гарантий: §2.5 (diagnostic-prefix для успешного stdout),
+§2.8 (исключение tiktoken), §4.2/§4.4 (skipped, skipped_requirement,
+empty_error, original_only, pre-execution строки), §4.19.2 (success_hint/ms),
+§6.1 (php/build_ops), §6.8 (внешние golden), §6.13 (условная SUMMARY),
+§6.17/§6.18 (locations — резервный slug; составы ответов по slug),
+§6.19 (where без капа значения), §6.24 (явно запрошенные режимы — не отказ),
+§7 (scripts/verify_docs.py). Hint-корпус унифицирован в ASCII English (§8.4,
+follow-up редакции 2 закрыт).
 

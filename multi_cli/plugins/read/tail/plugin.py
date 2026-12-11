@@ -8,11 +8,13 @@ class ReadTail(Plugin):
     on_empty = 'ok'
     caption = "last lines"
     argv_prefix = ("tail",)
-    hint = "начало файла: head -n 100 FILE"
+    hint = "file start: head -n 100 FILE"
 
     def transform(self, doc):
         argv = list(doc.argv or ())
-        if any(a in ("-f", "--follow") or a.startswith("--follow=")
+        if any(a.startswith("--follow")
+               or (a.startswith("-") and not a.startswith("--")
+                   and ("f" in a[1:] or "F" in a[1:]))
                for a in argv):
             # Поток не завершается —digest окном невозможен (6.27).
             return doc.refuse("tail -f is a stream")

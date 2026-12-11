@@ -6,7 +6,7 @@
   "expect_view": true,
   "must_contain": [
     "assert 0 == 1",
-    "3 failed"
+    "failed=3"
   ],
   "check_fact_recall": true
 }

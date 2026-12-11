@@ -10,8 +10,8 @@ class GoTest(Plugin):
     caption = "go test failures and summary"
     argv_prefix = ("go", "test")
     always_view = True
-    hint = "пакет: go test ./pkg/...; verbose: go test -v"
-    hint_ok = "tests passed — do NOT read stdout/view; nothing to inspect."
+    hint = "package: go test ./pkg/...; verbose: go test -v"
+    hint_ok = "status: ok; answer: view; tests: passed"
 
     def transform(self, doc):
         if doc.has(r"^--- FAIL:"):

@@ -13,13 +13,14 @@ def _container(argv: list[str]) -> str:
 class DockerExec(Plugin):
     name = "docker/exec"
     argv_prefix = ("docker", "exec")
+    always_view = True
     answers = "inventory"
     streams = "both"
     handles_failure = True
     on_empty = "warn"
     caption = "docker exec result and errors"
-    hint = "полный вывод: stdout.path; stderr: stderr.path"
-    hint_ok = "inner command finished; output summarized"
+    hint = "full output: stdout.path; stderr: stderr.path"
+    hint_ok = "status: ok; answer: view"
 
     def transform(self, doc):
         name = _container(list(doc.argv or ()))
@@ -41,6 +42,8 @@ class DockerExec(Plugin):
         doc.replace("\n".join(parts) + "\n")
         # Успех с выводом — stdout внутренней команды сам результат (6.37).
         if doc.exit_code == 0 and out_lines:
+            doc.answer_counts = {"exit": doc.exit_code,
+                                 "lines": len(out_lines), "errors": len(errors)}
             doc.provenance["content_delivery"] = True
             return doc
         items = ([f"container={name}"] + errors[:10] + out_lines[:10])

@@ -3,18 +3,10 @@ from __future__ import annotations
 
 import re
 
-_ERROR = re.compile(r"(?i)\b(error|fatal|panic|exception|traceback)\b")
-
-
 def error_lines(text: str) -> list[str]:
-    out: list[str] = []
-    for line in (text or "").splitlines():
-        stripped = line.strip()
-        if stripped and _ERROR.search(stripped) and stripped not in out:
-            out.append(stripped)
-            if len(out) >= 20:
-                break
-    return out
+    """Единый словарь ошибок с билдерами (заголовок digest == counts в ответе)."""
+    from ._answers import _error_lines
+    return _error_lines(text or "")
 
 
 def script_digest(doc) -> str:

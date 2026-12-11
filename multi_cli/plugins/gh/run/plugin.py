@@ -11,7 +11,7 @@ class GhRun(Plugin):
     always_view = True
     preview = False
     noise_lines = []
-    hint = "логи: gh run view <id> --log; ретрай: gh run rerun <id>"
+    hint = "logs: gh run view <id> --log; retry: gh run rerun <id>"
 
     def transform(self, doc):
         return doc

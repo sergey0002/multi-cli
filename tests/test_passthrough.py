@@ -148,11 +148,14 @@ def test_passthrough_idempotent_marker(tmp_path, monkeypatch):
 
 
 def test_passthrough_ansi_and_safe_list_switches(tmp_path, monkeypatch):
-    row = _row(tmp_path, monkeypatch, "\x1b[31mred\x1b[0m plain\n")
+    # §4.20.3 (ред. 2.6): стадии обязательны, конфиг-ключи их не отключают.
+    row = _row(tmp_path, monkeypatch, "\x1b[31mred\x1b[0m <system-reminder> plain\n")
     _apply_passthrough([row], {"passthrough": {"enabled": True, "ansi": False,
                                                "safe_list": False}},
                        {"--filter": None})
-    assert "\x1b[31m" in row["_passthrough_text"]
+    assert "\x1b[31m" not in row["_passthrough_text"]
+    assert "<system-reminder>" not in row["_passthrough_text"]
+    assert "[unsafe marker removed]" in row["_passthrough_text"]
 
 
 def test_passthrough_projection_bytes_with_text(tmp_path, monkeypatch):

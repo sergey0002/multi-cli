@@ -18,9 +18,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "release: cargo build --release; зависимости: cargo tree",
+      "hint": "release: cargo build --release; dependencies: cargo tree",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "empty",
@@ -28,15 +29,17 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:build/cargo-build",
-        "on_empty:warn"
+        "on_empty:warn",
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "release: cargo build --release; зависимости: cargo tree",
+      "state": "applied",
+      "hint": "release: cargo build --release; dependencies: cargo tree",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
@@ -51,9 +54,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "release: cargo build --release; зависимости: cargo tree",
+      "hint": "release: cargo build --release; dependencies: cargo tree",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "failure",
@@ -68,9 +72,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "release: cargo build --release; зависимости: cargo tree",
+      "hint": "release: cargo build --release; dependencies: cargo tree",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

@@ -1,7 +1,7 @@
 """ls — короткий список; ``-l``/``-la`` — парсер длинного листинга."""
 from multi_cli.plugins import Plugin
 
-_LONG = {"-l", "-la", "-al", "-lh", "-lha"}
+
 
 
 class SearchLs(Plugin):
@@ -13,14 +13,12 @@ class SearchLs(Plugin):
     preview_min_lines = 150
     preview_head = 120
     preview_tail = 30
-    hint = ("Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' "
-            "--pattern REGEX. Он возвращает дерево по умолчанию; "
-            "--files-with-matches и --count дают компактные списки. "
-            "Для структуры каталогов используй tree, если он доступен.")
+    hint = "text search: multi-search --root DIR --include 'GLOB' --pattern REGEX; default: tree; compact lists: --files-with-matches, --count; directory structure: tree"
 
     def transform(self, doc):
         argv = list(doc.argv or ())
-        if any(token in _LONG for token in argv):
+        if any(t.startswith("-") and not t.startswith("--") and "l" in t[1:]
+               for t in argv):
             from multi_cli.plugins import _pyplugin
             cls = _pyplugin.PLUGINS.get("search/ls-la")
             if cls is not None:            # dirs/files/links/bytes (6.17–6.26)

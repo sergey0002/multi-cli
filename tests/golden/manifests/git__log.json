@@ -17,9 +17,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "hint": "graph: git log --graph; full range: git log -n 50",
       "answers": "history",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -33,25 +34,27 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "hint": "graph: git log --graph; full range: git log -n 50",
       "answers": "history",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
       "input": "commit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\ncommit abc123\nAuthor: Alice <alice@example.com>\n    msg\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: ok\ncounts: lines=121\nitems: 4\nitem: commit abc123\nitem: Author: Alice <alice@example.com>\nitem: msg\nitem: ... 279 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "view": "verdict: ok\ncounts: lines=121\nitems: 3\nitem: commit abc123\nitem: Author: Alice <alice@example.com>\nitem: msg\nomitted: 279\nwhere: full=<spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:git/log",
         "preview"
       ],
       "state": "applied",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout graph: git log --graph; full range: git log -n 50",
       "answers": "history",
-      "expect_answer": "verdict: ok\ncounts: lines=121\nitems: 4\nitem: commit abc123\nitem: Author: Alice <alice@example.com>\nitem: msg\nitem: ... 279 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: lines=121\nitems: 3\nitem: commit abc123\nitem: Author: Alice <alice@example.com>\nitem: msg\nomitted: 279\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -65,9 +68,10 @@
         "errors_section"
       ],
       "state": "applied",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "hint": "graph: git log --graph; full range: git log -n 50",
       "answers": "history",
-      "expect_answer": "verdict: failed\ncounts: lines=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: lines=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "expect_verdict": "failed"
     },
     {
       "name": "oneline",
@@ -86,9 +90,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "hint": "graph: git log --graph; full range: git log -n 50",
       "answers": "history",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "line range",
@@ -109,9 +114,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "hint": "graph: git log --graph; full range: git log -n 50",
       "answers": "history",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "stat",
@@ -133,9 +139,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "hint": "graph: git log --graph; full range: git log -n 50",
       "answers": "history",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -149,9 +156,10 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "граф: git log --graph; полный диапазон: git log -n 50",
+      "hint": "graph: git log --graph; full range: git log -n 50",
       "answers": "history",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     }
   ]
 }

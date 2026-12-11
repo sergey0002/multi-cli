@@ -84,9 +84,11 @@ def expected_answers(name: str):
         if any(name.startswith(p) for p in prefixes):
             return slug
     return None
-PATH_WORDS = re.compile(r"stdout\.path|stderr\.path|view\.path", re.I)
+PATH_WORDS = re.compile(r"stdout[._]path|stderr[._]path|view[._]path", re.I)
 IO_WORDS = re.compile(r"\bopen\s*\(|\bPath\s*\(|\bsocket\b|\brequests\b"
-                      r"|\btime\.|\brandom\.|\bdatetime\b")
+                      r"|\btime\.|\brandom\.|\bdatetime\b|\bprint\s*\("
+                      r"|\bsubprocess\b|\burllib\b|\buuid\b|\bhash\s*\("
+                      r"|\beval\s*\(|\bexec\s*\(|\bos\.|\bsys\.")
 
 
 def _plugins():
@@ -140,7 +142,7 @@ def audit(entries=None) -> list[dict]:
                                              f"домену 6.18 (ожидается {expected!r})")})
             # 6.19: ответ строит движок (_answers.build) либо сам transform.
             from multi_cli.plugins import _answers
-            if ".answer(" not in src and answers not in _answers.SLUGS:
+            if ".answer(" not in src and answers not in _answers._BUILDERS:
                 problems.append({"plugin": name, "rule": "6.19 answer()",
                                  "severity": "error",
                                  "message": "answers объявлен, но ответ никто не строит"})
@@ -153,6 +155,10 @@ def audit(entries=None) -> list[dict]:
             problems.append({"plugin": name, "rule": "6.35 caption",
                              "severity": "error",
                              "message": f"caption не ASCII/длиннее 80: {caption!r}"})
+        elif re.search(r"\b(do not|re-run|rerun)\b", caption, re.I):
+            problems.append({"plugin": name, "rule": "6.35 caption-directive",
+                             "severity": "warn",
+                             "message": f"caption с императивом: {caption!r}"})
 
         on_empty = getattr(cls, "on_empty", None)
         if on_empty is None:
@@ -174,8 +180,21 @@ def audit(entries=None) -> list[dict]:
             problems.append({"plugin": name, "rule": "6.37 hint-link",
                              "severity": "warn",
                              "message": "hint/hint_ok рекламирует путь к выводу"})
+        for label, text in (("hint", hint), ("hint_ok", hint_ok)):
+            if text and (not text.isascii() or len(text) > 200):
+                problems.append({"plugin": name, "rule": "8.4 hint-ASCII",
+                                 "severity": "error",
+                                 "message": f"{label}: не ASCII или длиннее 200"})
+            if text and re.search(r"do NOT|Re-run|SKIP\b", text):
+                problems.append({"plugin": name, "rule": "4.18 hint-directive",
+                                 "severity": "error",
+                                 "message": f"{label}: императив вместо справки"})
 
-        if IO_WORDS.search(src):
+        try:
+            module_src = Path(inspect.getfile(cls)).read_text(encoding="utf-8")
+        except (OSError, TypeError):
+            module_src = src
+        if IO_WORDS.search(module_src):
             problems.append({"plugin": name, "rule": "6.29 io",
                              "severity": "error",
                              "message": "в плагине найден I/O/время/случайность"})
@@ -189,10 +208,11 @@ def audit(entries=None) -> list[dict]:
                              "severity": "warn",
                              "message": f"golden покрывает {len(cases)} форму (нужно ≥2)"})
         if cases and not exempt and not any(
-                "answers" in case or "expect_answer" in case for case in cases):
+                case.get("expect_answer") or case.get("expect_verdict")
+                for case in cases):
             problems.append({"plugin": name, "rule": "6.25 expect_answer",
                              "severity": "error",
-                             "message": "golden не содержит answers/expect_answer"})
+                             "message": "golden не содержит non-null expect_answer/expect_verdict"})
         # 6.20: ответ достаточен — провал объяснён, пустота явная (6.21).
         # Ответ или digest: для content-плагинов digest компактнее ответа,
         # а verdict всё равно попадает в processing.verdict.
@@ -226,16 +246,70 @@ def audit(entries=None) -> list[dict]:
             problems.append({"plugin": name, "rule": "handles_failure",
                              "severity": "info",
                              "message": "critical recovery не отключён (handles_failure=False)"})
+    if entries is None:
+        # 6.8: ratchet и golden-каталог обязаны совпадать с реестром в обе стороны.
+        try:
+            ratchet = json.loads((ROOT / "tests" / "ratchet_known_plugins.json").read_text(encoding="utf-8"))
+            ratchet_names = set(ratchet) - {"git/_parent"} if isinstance(ratchet, list) else set()
+        except (OSError, json.JSONDecodeError):
+            ratchet_names = set()
+        plugin_names = {c.name for c in _plugins()}
+        if ratchet_names and ratchet_names != plugin_names:
+            problems.append({"plugin": "-", "rule": "6.8 ratchet", "severity": "error",
+                             "message": f"ratchet расходится с реестром: "
+                                        f"only-ratchet={sorted(ratchet_names - plugin_names)} "
+                                        f"only-plugins={sorted(plugin_names - ratchet_names)}"})
+        golden_names = set()
+        golden_dir = ROOT / "tests" / "golden" / "manifests"
+        if golden_dir.is_dir():
+            for gp in golden_dir.glob("*.json"):
+                try:
+                    golden_names.add(json.loads(gp.read_text(encoding="utf-8")).get("manifest"))
+                except (OSError, json.JSONDecodeError):
+                    continue
+        golden_names.discard(None)
+        if golden_names - {"git/_parent"} != plugin_names:
+            problems.append({"plugin": "-", "rule": "6.8 golden-catalog", "severity": "error",
+                             "message": f"golden расходится с реестром: "
+                                        f"only-golden={sorted(golden_names - plugin_names - {'git/_parent'})} "
+                                        f"only-plugins={sorted(plugin_names - golden_names)}"})
+    if entries is None:
+        # 6.8: ratchet и golden-каталог обязаны совпадать с реестром в обе стороны.
+        try:
+            ratchet = json.loads((ROOT / "tests" / "ratchet_known_plugins.json").read_text(encoding="utf-8"))
+            ratchet_names = set(ratchet) - {"git/_parent"} if isinstance(ratchet, list) else set()
+        except (OSError, json.JSONDecodeError):
+            ratchet_names = set()
+        plugin_names = {c.name for c in _plugins()}
+        if ratchet_names and ratchet_names != plugin_names:
+            problems.append({"plugin": "-", "rule": "6.8 ratchet", "severity": "error",
+                             "message": f"ratchet расходится с реестром: "
+                                        f"only-ratchet={sorted(ratchet_names - plugin_names)} "
+                                        f"only-plugins={sorted(plugin_names - ratchet_names)}"})
+        golden_names = set()
+        golden_dir = ROOT / "tests" / "golden" / "manifests"
+        if golden_dir.is_dir():
+            for gp in golden_dir.glob("*.json"):
+                try:
+                    golden_names.add(json.loads(gp.read_text(encoding="utf-8")).get("manifest"))
+                except (OSError, json.JSONDecodeError):
+                    continue
+        golden_names.discard(None)
+        if golden_names - {"git/_parent"} != plugin_names:
+            problems.append({"plugin": "-", "rule": "6.8 golden-catalog", "severity": "error",
+                             "message": f"golden расходится с реестром: "
+                                        f"only-golden={sorted(golden_names - plugin_names - {'git/_parent'})} "
+                                        f"only-plugins={sorted(plugin_names - golden_names)}"})
     return problems
 
 
 def render(problems: list[dict], entries=None) -> str:
     plugins = entries or _plugins()
     lines = [
-        "# Аудит плагинов (2026-12-10)",
+        "# Аудит плагинов",
         "",
         "Сгенерировано: `python3 scripts/audit_plugins.py`. Правила — "
-        "конституция 6.17–6.36 и новое 6.37 (ссылка на вывод — только по необходимости).",
+        "конституция 6.17–6.37.",
         "",
         f"Плагинов: **{len(plugins)}**; проблем: **{len(problems)}** "
         f"(ошибок: {sum(1 for p in problems if p['severity'] == 'error')}, "

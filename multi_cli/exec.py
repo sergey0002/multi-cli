@@ -52,18 +52,18 @@ Usage: multi-exec [--input FILE] [--cmd "id=X :: command"]...
   [--expand ID [--view] [--bytes|--text] [--group N]]
   [--filter "|word|word"] [--since DATE] [--until DATE] [--attr key=value]...
   [--symbols FILE] [--row compact|full]
-Exit: 0 все ok, 1 хотя бы одна упала или пропущена (JSON полный), 2 ошибка батча.
+Exit: 0 all ok, 1 at least one failed or skipped (full JSON), 2 batch error.
 
---require ID=DEP[,DEP]: позиция ID выполняется только если все DEP имеют status=ok
-  (DEP должны идти раньше ID в пачке). Иначе status=skipped, skipped_by=[DEP...].
---stop-on-error: после первой не-ok позиции остальные получают status=skipped.
---expect ID=text / --expect-re ID=regex: вывод позиции (stdout+stderr, либо read)
-  обязан содержать подстроку/совпадение; иначе status=error, expect_failed=[...].
-  Проверяется только для status=ok; пустой/недоступный вывод считается провалом.
---require и --stop-on-error несовместимы с --mode parallel.
+--require ID=DEP[,DEP]: item ID runs only when all DEP have status=ok
+  (DEP before ID in batch). Otherwise status=skipped, skipped_by=[DEP...].
+--stop-on-error: after first non-ok item, rest status=skipped.
+--expect ID=text / --expect-re ID=regex: item output (stdout+stderr or read)
+  must contain substring/match; otherwise status=error, expect_failed=[...].
+  Checked only for status=ok; empty/unavailable output = failure.
+--require and --stop-on-error incompatible with --mode parallel.
 
-Настройки вывода (tail_lines_error, tail_lines_ok, keep_days, truncate_line,
-timeout, max_output, ratio_gate, preview_*) — в multi-cli.json или MULTI_CLI_CONFIG.
+Output settings (tail_lines_error, tail_lines_ok, keep_days, truncate_line,
+timeout, max_output, ratio_gate, preview_*) - in multi-cli.json or MULTI_CLI_CONFIG.
 """
 
 
@@ -226,7 +226,8 @@ def _apply_passthrough(results: list[dict], cfg: dict, values: dict) -> None:
     from .plugins import _engine, _generic
     limit = int(pt.get("max_bytes", 1500) or 0)
     for row in results:
-        if row.get("view") or row.get("source_error") or row.get("binary"):
+        if (row.get("view") or row.get("source_error") or row.get("binary")
+                or (row.get("processing") or {}).get("state") == "skipped_no_answer"):
             continue
         meta = row.get("stdout")
         if not isinstance(meta, dict) or meta.get("text") or meta.get("dup_of"):
@@ -237,11 +238,10 @@ def _apply_passthrough(results: list[dict], cfg: dict, values: dict) -> None:
         text = rowview._inline_text(meta["path"], limit)
         if text is None:
             continue
-        if pt.get("ansi", True):
-            text = _generic.ansi_strip(text)
-        if pt.get("safe_list", True):
-            text, _ = _engine._safe_list_keep_rows(text)
+        text = _generic.ansi_strip(text)
+        text, _ = _engine._safe_list_keep_rows(text)
         row.pop("view", None)
+        row.pop("original", None)
         row["_passthrough_text"] = text
         row["hint"] = ""
         proc = row.setdefault("processing", {})
@@ -332,6 +332,16 @@ def _skipped_row(id_: str, spec: str, blockers: list[str], reason: str) -> dict:
     }
 
 
+def _item_error_row(id_: str, spec: str, exc: Exception) -> dict:
+    """Строка ошибки одной позиции: исключение не прерывает батч (§3.3)."""
+    errlog.log("exec", "item_error", f"{type(exc).__name__}: {exc}", id=id_)
+    return {"id": id_, "cmd": spec, "cmd_executed": spec, "status": "error",
+            "exit": 1, "ms": 0, "timeout": False,
+            "stdout": None, "stderr": None, "read": None,
+            "error": f"{type(exc).__name__}: {exc}",
+            "hint": "batch item failed; fields: error, id"}
+
+
 def _detect_status(exit_code: int, timed_out: bool) -> str:
     if timed_out:
         return "timeout"
@@ -346,10 +356,14 @@ def _with_id_lock(id_: str, spec: str, cfg: dict, run) -> dict:
         fd = store.acquire_id_lock(id_)
     except OSError as exc:
         return {"id": id_, "cmd": spec, "status": "error", "exit": 1,
-                "ms": 0, "error": f"cannot lock id: {exc}"}
+                "ms": 0, "timeout": False, "stdout": None, "stderr": None,
+                "read": None, "error": f"cannot lock id: {exc}",
+                "hint": "id lock unavailable; holder: active run"}
     if fd is None:
         return {"id": id_, "cmd": spec, "status": "error", "exit": 1,
-                "ms": 0, "error": "id is already in use"}
+                "ms": 0, "timeout": False, "stdout": None, "stderr": None,
+                "read": None, "error": "id is already in use",
+                "hint": "id in use by active run"}
     try:
         return run(id_, spec, cfg)
     finally:
@@ -408,10 +422,11 @@ def _snapshot_view(ref: dict, plugin: str) -> dict | None:
         return None
     path = store.object_path(sha)
     raw = path.read_bytes()
+    fmt = "answer" if raw.startswith(b"verdict:") else "lines"
     return {"path": str(path.resolve()), "bytes": len(raw),
             "lines": raw.count(b"\n") + (1 if raw and not raw.endswith(b"\n") else 0),
             "sha256": sha, "based_on": ref["sha256"],
-            "plugin": plugin, "format": "lines", "applied": ["dedup_ref"]}
+            "plugin": plugin, "format": fmt, "applied": ["dedup_ref"]}
 
 
 def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
@@ -512,6 +527,7 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
             "exit": exit_code,
             "ms": ms,
             "stdout": {"dup_of": prev, "sha256": sha,
+                       "lines": out.count("\n") + (0 if out.endswith("\n") or not out else 1),
                        "bytes": len(out.encode()), "path": None},
             "stderr": {"path": None, "bytes": 0, "lines": 0,
                        "sha256": _dedup.sha256_text("")},
@@ -520,7 +536,7 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
                            "applied": list(pre["applied"]) + ["dedup"],
                            "defaults_used": pre["defaults_used"],
                            "ratio": 1.0, "state": "skipped_duplicate"},
-            "hint": f"same output as id={prev}, no need to re-read",
+            "hint": f"same output as id={prev}; dup_of: {prev}",
         }
         store.spill(id_, "ref", json.dumps(ref))
         if pre["plugin"].startswith(("test/", "lint/", "build/", "pkg/")):
@@ -570,6 +586,7 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
         row.pop("_mc_processed", None)
     else:
         row["processing"]["state"] = "raw_bypass"
+    row.setdefault("hint", "")
 
     # индексируем (кроме секретов/protected) — C6.1
     if (not metadata_sensitive and not cfg.get("_raw") and _dedup.dedup_enabled(cfg)
@@ -628,9 +645,12 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
                     # A successful skip replaces this ID's previous result, so
                     # --expand cannot expose stale contents as the filtered read.
                     store.clear_spills(id_)
-                    return {"id": id_, "cmd": spec, "status": "ok", "exit": 0,
+                    return {"id": id_, "cmd": spec, "cmd_executed": spec,
+                            "status": "ok", "exit": 0, "timeout": False,
                             "ms": int((time.time() - t0) * 1000), "file": path,
-                            "read": {"path": None, "bytes": 0}, "skipped": "mtime",
+                            "hint": "mtime outside --since/--until range",
+                            "read": {"path": None, "bytes": 0, "lines": 0,
+                                     "sha256": None}, "skipped": "mtime",
                             "processing": {"plugin": "read", "applied": ["mtime_filter"],
                                            "defaults_used": False, "ratio": 1.0,
                                            "state": "skipped_mtime"}}
@@ -639,21 +659,29 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
         return {
             "id": id_,
             "cmd": spec,
+            "cmd_executed": spec,
             "status": "error",
             "exit": 1,
             "ms": 0,
+            "timeout": False,
+            "read": None,
             "file": path,
             "error": "not found",
+            "hint": f"read path: {path}",
         }
     except Exception as e:
         return {
             "id": id_,
             "cmd": spec,
+            "cmd_executed": spec,
             "status": "error",
             "exit": 1,
             "ms": 0,
+            "timeout": False,
+            "read": None,
             "file": path,
             "error": str(e),
+            "hint": f"read path: {path}",
         }
 
     try:
@@ -664,13 +692,16 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
         binary = True
     if binary:
         if signatures or off != 1 or lim != 100:
-            return {"id": id_, "cmd": spec, "status": "error", "exit": 1,
-                    "ms": 0, "file": path, "error": "binary file does not support line windows or signatures"}
+            return {"id": id_, "cmd": spec, "cmd_executed": spec, "status": "error", "exit": 1,
+                    "ms": 0, "timeout": False, "read": None, "file": path,
+                    "hint": "binary file: default read window saves binary.path",
+                    "error": "binary file does not support line windows or signatures"}
         store.clear_spills(id_)
         saved = store.spill(id_, "binary", raw)
-        return {"id": id_, "cmd": spec, "status": "ok", "exit": 0,
-                "ms": int((time.time() - t0) * 1000), "file": path,
-                "read": {"path": None, "bytes": len(raw), "sha256": saved["sha256"]},
+        return {"id": id_, "cmd": spec, "cmd_executed": spec, "status": "ok", "exit": 0,
+                "timeout": False, "ms": int((time.time() - t0) * 1000), "file": path,
+                "read": {"path": None, "bytes": len(raw), "lines": 0,
+                         "sha256": saved["sha256"]},
                 "binary": saved, "content_hash": "sha256:" + saved["sha256"],
                 "processing": {"plugin": "read", "applied": ["binary_metadata"],
                                "defaults_used": False, "ratio": 1.0, "state": "binary_metadata"},
@@ -684,8 +715,9 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
         rows, symbol_meta = sym.scan_text(path, text, offset=off, limit=lim)
         total = symbol_meta["total"]
         if off > total and total > 0:
-            return {"id": id_, "cmd": spec, "status": "error", "exit": 1,
-                    "ms": 0, "file": path, "error": "offset beyond EOF",
+            return {"id": id_, "cmd": spec, "cmd_executed": spec, "status": "error", "exit": 1,
+                    "ms": 0, "timeout": False, "read": None, "file": path,
+                    "hint": f"total_lines: {total}", "error": "offset beyond EOF",
                     "total_lines": total}
         symbol_meta.update({"offset": off, "limit": lim})
         text = "\n".join(f"{r['line']}: {r['kind']} {r['name']}"
@@ -695,7 +727,8 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
         store.clear_spills(id_)
         read_meta = store.spill(id_, "read", slice_text)
         row = {
-            "id": id_, "cmd": spec, "status": "ok", "exit": 0, "ms": ms,
+            "id": id_, "cmd": spec, "cmd_executed": spec, "status": "ok", "exit": 0,
+            "timeout": False, "ms": ms,
             "file": path, "offset": off, "limit": lim, "total_lines": total,
             "read": read_meta, "eof": (off - 1 + len(rows)) >= total,
             "symbols": symbol_meta,
@@ -707,6 +740,7 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
         else:
             row = plugins.process(row, cfg)
             row.pop("_mc_processed", None)
+        row.setdefault("hint", "")
         return row
     # Universal file line endings (LF, CRLF, CR), preserving exact bytes.
     # str.splitlines also splits Unicode separators and control characters,
@@ -717,11 +751,15 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
         return {
             "id": id_,
             "cmd": spec,
+            "cmd_executed": spec,
             "status": "error",
             "exit": 1,
             "ms": 0,
+            "timeout": False,
+            "read": None,
             "file": path,
             "error": "offset beyond EOF",
+            "hint": f"total_lines: {total}",
             "total_lines": total,
         }
 
@@ -749,8 +787,8 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
         if ref is not None:
             prev = ref["id"]
             row = {
-                "id": id_, "cmd": spec, "status": "ok", "exit": 0,
-                "ms": ms, "file": path, "offset": off, "limit": lim,
+                "id": id_, "cmd": spec, "cmd_executed": spec, "status": "ok", "exit": 0,
+                "timeout": False, "ms": ms, "file": path, "offset": off, "limit": lim,
                 "total_lines": total,
                 "eof": (off - 1 + lim) >= total,
                 "read": {"dup_of": prev, "sha256": slice_sha,
@@ -777,8 +815,10 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
     row = {
         "id": id_,
         "cmd": spec,
+        "cmd_executed": spec,
         "status": "ok",
         "exit": 0,
+        "timeout": False,
         "ms": ms,
         "file": path,
         "offset": off,
@@ -798,6 +838,7 @@ def _run_read_locked(id_: str, spec: str, cfg: dict) -> dict:
     else:
         row = plugins.process(row, cfg)
         row.pop("_mc_processed", None)
+    row.setdefault("hint", "")
     _dedup.record(id_, "read", slice_sha,
                   lines=[off, off + max(len(sl) - 1, 0)], context=context,
                   skip=(cfg.get("_raw") or not _dedup.dedup_enabled(cfg)
@@ -921,9 +962,12 @@ def _run_parallel(items: list[tuple[str, str, str]],
     """
     def _one(item: tuple[str, str, str]) -> dict:
         kind, id_, spec = item
-        if kind == "cmd":
-            return _run_cmd(id_, spec, cfg)
-        return _run_read(id_, spec, cfg)
+        try:
+            if kind == "cmd":
+                return _run_cmd(id_, spec, cfg)
+            return _run_read(id_, spec, cfg)
+        except Exception as exc:
+            return _item_error_row(id_, spec, exc)
 
     workers = min(len(items), cfg.get("parallel_workers", 8) or 8)
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -1000,7 +1044,7 @@ def _expand_group_locked(id_: str, group: int,
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return cli_mod.fail(
             f"cannot expand group {group} for id={id_}: {exc}",
-            hint="re-run the batch; the node index or its source changed",
+            hint="node index/source changed; rerun option: batch",
             tool="exec",
         )
     # _expand_id already rejected a stdout without a binary buffer.
@@ -1072,7 +1116,20 @@ def _expand_id_locked(id_: str, view: bool, raw_bytes: bool,
         for suffix in (("view",) if view else ("stdout", "read", "binary", "errors")):
             p = d / f"{safe}.{suffix}"
             if p.is_file():
-                emit(p.read_bytes(), suffix)
+                raw = p.read_bytes()
+                if suffix in ("stdout", "read"):
+                    from .plugins import _dedup
+                    expected = None
+                    for rec in reversed(_dedup._load()):
+                        if rec.get("id") == id_ and rec.get("channel") == suffix:
+                            expected = rec.get("sha")
+                            break
+                    if expected is not None and hashlib.sha256(raw).hexdigest() != expected:
+                        return cli_mod.fail(
+                            f"spill sha256 mismatch for id={id_}",
+                            hint="spill integrity: sha256 mismatch; rerun option: batch",
+                            tool="exec")
+                emit(raw, suffix)
                 return 0
     return cli_mod.fail(
         f"no spill for id={id_}",
@@ -1196,7 +1253,7 @@ def main(argv: list[str]) -> int:
         return cli_mod.fail(
             f"bad --detail: {detail}",
             hint=hints.error_hint("exec", "bad_detail", value=detail)
-            or "use --detail meta|preview|full",
+            or "valid: --detail meta|preview|full",
             tool="exec",
         )
 
@@ -1204,7 +1261,7 @@ def main(argv: list[str]) -> int:
     if row_mode not in ("", "compact", "full"):
         return cli_mod.fail(
             f"bad --row: {row_mode}",
-            hint="use --row compact|full",
+            hint="valid: --row compact|full",
             tool="exec",
         )
 
@@ -1230,11 +1287,11 @@ def main(argv: list[str]) -> int:
             group = int(group_raw)
         except ValueError:
             return cli_mod.fail(f"bad --group: {group_raw}",
-                                hint="use a node index from <id>.groups",
+                                hint="node index: <id>.groups",
                                 tool="exec")
         if group < 0:
             return cli_mod.fail(f"bad --group: {group_raw}",
-                                hint="use a node index from <id>.groups",
+                                hint="node index: <id>.groups",
                                 tool="exec")
 
     if values["--symbols"]:
@@ -1256,7 +1313,7 @@ def main(argv: list[str]) -> int:
         if values["--cmd"] or values["--read"] or values["--input"]:
             return cli_mod.fail(
                 "--expand is standalone (no --cmd/--read/--input)",
-                hint="run batch first, then --expand ID",
+                hint="standalone: --expand ID; prerequisite: batch execution",
                 tool="exec",
             )
         from .plugins import _metrics as _mt
@@ -1295,6 +1352,10 @@ def main(argv: list[str]) -> int:
     if pt is not None and (
             not isinstance(pt, dict)
             or not isinstance(pt.get("enabled", True), bool)
+            or not isinstance(pt.get("keep_spill", True), bool)
+            or not isinstance(pt.get("single_position_only", True), bool)
+            or not isinstance(pt.get("ansi", True), bool)
+            or not isinstance(pt.get("safe_list", True), bool)
             or not isinstance(pt.get("max_bytes", 1500), int)
             or isinstance(pt.get("max_bytes", 1500), bool)
             or int(pt.get("max_bytes", 1500)) < 0):
@@ -1486,7 +1547,7 @@ def main(argv: list[str]) -> int:
                 if (cfg["_raw"] or "skipped_attr:date_conflict_or_unsafe" in pre["applied"]):
                     return cli_mod.fail(
                         f"date filter cannot be safely applied to git log for {ident}",
-                        hint="use a simple git log without explicit date flags or --raw",
+                        hint="supported: simple git log, no explicit date flags, no --raw",
                         tool="exec")
 
     try:
@@ -1516,10 +1577,13 @@ def main(argv: list[str]) -> int:
             elif stop_on_error and any(s != "ok" for s in status_by_id.values()):
                 row = _skipped_row(id_, spec, ["--stop-on-error"], "stop_on_error")
             else:
-                if kind == "cmd":
-                    row = _run_cmd(id_, spec, cfg)
-                else:
-                    row = _run_read(id_, spec, cfg)
+                try:
+                    if kind == "cmd":
+                        row = _run_cmd(id_, spec, cfg)
+                    else:
+                        row = _run_read(id_, spec, cfg)
+                except Exception as exc:
+                    row = _item_error_row(id_, spec, exc)
                 _apply_expect(row, expect_map.get(id_))
             status_by_id[id_] = row.get("status", "error")
             results.append(row)
@@ -1542,7 +1606,16 @@ def main(argv: list[str]) -> int:
                     if t is not None:
                         r[f"{ch}_text"] = t
 
-    failed = sum(1 for r in results if r.get("status") != "ok")
+    def _row_failed(r: dict) -> bool:
+        if r.get("status") != "ok":
+            return True
+        proc = r.get("processing") or {}
+        return bool(r.get("filter_error") or r.get("source_error")
+                    or r.get("sidecar_error")
+                    or proc.get("state") in ("failed_fail_open", "empty_error")
+                    or proc.get("verdict") == "failed")
+
+    failed = sum(1 for r in results if _row_failed(r))
     timo = sum(1 for r in results if r.get("timeout"))
     total_ms = sum(r.get("ms", 0) for r in results)
     ok_count = len(results) - failed
@@ -1605,7 +1678,8 @@ def main(argv: list[str]) -> int:
     # уходит сокращённая проекция (служебные поля скрыты по умолчанию).
     _apply_passthrough(results, cfg, values)
     published = ([rowview.project_row(r, cfg) for r in results]
-                 if rowview.compact_enabled(cfg) else results)
+                 if rowview.compact_enabled(cfg)
+                 else [rowview.order_row(r) for r in results])
     if values["--gain"]:
         meta["gain"].update(_mt.emitted_gain(results, published))
     if failed == 0 and any(_needs_output_path(r) for r in published):

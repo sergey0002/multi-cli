@@ -9,7 +9,7 @@ class Pip3Install(Plugin):
     caption = "pip3 install digest"
     argv_prefix = ("pip3", "install")
     always_view = True
-    hint = "версия: pip show <pkg>; lock: pip freeze"
+    hint = "version: pip show <pkg>; lock: pip freeze"
 
     def transform(self, doc):
         return doc.remove_lines(r"^\s*$", r"^Requirement already satisfied").truncate_lines(300)

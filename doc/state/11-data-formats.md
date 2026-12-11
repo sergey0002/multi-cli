@@ -44,7 +44,7 @@
   (`applied`, `passthrough_inline`, `skipped_not_smaller`, `skipped_protected`,
   `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`,
   `skipped_requirement`, `skipped_no_answer`, `empty_error`,
-  `binary_metadata`, `raw_bypass`, `failed_fail_open`);
+  `binary_metadata`, `raw_bypass`, `failed_fail_open`, `original_only`);
 - `skipped_by` (список блокирующих id либо `--stop-on-error`) и
   `skipped_reason` (`requirement` | `stop_on_error`) — при `status=skipped`
   (позиция не запускалась: `--require`/`--stop-on-error`);

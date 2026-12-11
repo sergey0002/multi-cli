@@ -1,1 +1,1 @@
-{"cmd": "ruff check .", "max_view_bytes": 7000, "expect_view": true, "exit": 1, "must_contain": ["src/mod_0.py (10)", "src/mod_39.py"], "must_not_contain": []}
+{"cmd": "ruff check .", "max_view_bytes": 1500, "expect_view": true, "exit": 1, "must_contain": ["src/mod_0.py:1:1: F401", "src/mod_39.py", "omitted:"], "must_not_contain": []}

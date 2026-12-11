@@ -13,13 +13,17 @@ class SearchRg(Plugin):
     preview_min_lines = 120
     preview_head = 100
     preview_tail = 30
-    hint = "narrow: -w, --type, -g '!*test*'; дерево с реранком: multi-search PATTERN"
+    hint = "narrow: -w, --type, -g '!*test*'; tree with rerank: multi-search PATTERN"
 
     def transform(self, doc):
         if doc.has(r"^--$"):
             doc.mark("context_lines")
         if doc.exit_code not in (0, 1) and (doc.stderr_text or "").strip():
-            return _cap(doc.replace(doc.stderr_text))
+            body = doc.raw_text or ""
+            if body.strip():
+                return _cap(doc.replace(
+                    body.rstrip("\n") + "\n" + doc.stderr_text))
+            return _cap(doc.replace(doc.stderr_text), full_key="stderr_path")
         grouped = doc.search_groups_unambiguous()
         doc = doc.truncate_lines(300)
         if grouped:

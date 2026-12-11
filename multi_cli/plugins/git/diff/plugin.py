@@ -9,7 +9,7 @@ class GitDiff(GitPlugin):
     caption = "git diff hunks with lockfile summary"
     argv_prefix = ("git", "diff")
     hint = "stat: git diff --stat; stage: git add -p; full: stdout.path"
-    hint_ok = "no changes — do NOT read stdout/view."
+    hint_ok = "status: ok; answer: view; changes: none"
 
     def transform(self, doc):
         doc = doc.remove_lines(r"^index [0-9a-f]{6,}\.")

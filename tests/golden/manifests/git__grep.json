@@ -19,9 +19,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "matches grouped by file; nothing else to read",
+      "hint": "status: ok; answer: view; matches grouped by file",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "no matches",
@@ -34,9 +35,10 @@
         "plugin:git/grep"
       ],
       "state": "skipped_not_smaller",
-      "hint": "полный список: stdout.path; счётчик: git grep -c",
+      "hint": "full list: stdout.path; count: git grep -c",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "rev",
@@ -50,9 +52,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "matches grouped by file; nothing else to read",
+      "hint": "status: ok; answer: view; matches grouped by file",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "error",
@@ -66,9 +69,10 @@
         "errors_section_skipped"
       ],
       "state": "applied",
-      "hint": "полный список: stdout.path; счётчик: git grep -c",
+      "hint": "full list: stdout.path; count: git grep -c",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "long lines truncated",
@@ -82,9 +86,10 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "matches grouped by file; nothing else to read полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout status: ok; answer: view; matches grouped by file",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     }
   ]
 }

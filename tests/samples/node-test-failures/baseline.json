@@ -7,6 +7,6 @@
   "must_contain": [
     "verdict: failed",
     "failed=15",
-    "not ok"
+    "error: boom"
   ]
 }

@@ -14,7 +14,7 @@ class ReadCat(Plugin):
     preview_min_lines = 100
     preview_head = 100
     preview_tail = 20
-    hint = "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100"
+    hint = "full window: --read FILE +1 100; next window: --read FILE +101 100"
 
     def transform(self, doc):
         if doc.is_json or _is_binary(doc):

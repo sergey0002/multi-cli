@@ -16,9 +16,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "по содержимому: multi-search PATTERN --root DIR",
+      "hint": "by content: multi-search PATTERN --root DIR",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "empty",
@@ -32,9 +33,10 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "по содержимому: multi-search PATTERN --root DIR",
+      "hint": "by content: multi-search PATTERN --root DIR",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "large",
@@ -48,9 +50,10 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "по содержимому: multi-search PATTERN --root DIR полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout by content: multi-search PATTERN --root DIR",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "failure",
@@ -63,9 +66,10 @@
         "plugin:search/tree"
       ],
       "state": "applied",
-      "hint": "critical match lines: <spill>/2026-12-11/<id>.errors по содержимому: multi-search PATTERN --root DIR",
+      "hint": "critical match lines: <spill>/2026-12-11/<id>.errors by content: multi-search PATTERN --root DIR",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     }
   ]
 }

@@ -10,8 +10,8 @@ class Eslint(Plugin):
     caption = "eslint findings grouped by file"
     argv_prefix = ("eslint",)
     always_view = True
-    hint = "фикс: eslint --fix; правило: eslint --rule"
-    hint_ok = "lint clean — do NOT read stdout/view."
+    hint = "fix: eslint --fix; rule: eslint --rule"
+    hint_ok = "status: ok; answer: view; lint: clean"
 
     def transform(self, doc):
         return doc.group_by_lines(r"^(\S+\.[cm]?[jt]sx?)").truncate_lines(300)

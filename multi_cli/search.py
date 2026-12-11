@@ -27,21 +27,21 @@ from . import store
 
 USAGE = """\
 Usage: multi-search [--root DIR] --pattern STR [--pattern STR ...]
-  [POSITIONAL_STR ...]   # позиционные = паттерны (grep-совместимо)
+  [POSITIONAL_STR ...]   # positional = patterns (grep-compatible)
   [--include GLOB ...] [--exclude GLOB ...] [--max-per-file N] [--max-total N]
-  [--results]  искать по spill-файлам прошлых прогонов (stdout/stderr/view/errors)
+  [--results]  search spill files of past runs (stdout/stderr/view/errors)
   [--context N] [--after-context N] [--before-context N] [--truncate N]
   [--filter "|word|word"] [--since YYYY-MM-DD] [--until YYYY-MM-DD]
   [--rank {bm25|none}] [--tokenizer {word|code}] [--top-score] [--flat] [--strict-limits]
   [--output FILE] [--count] [--files-with-matches] [--only-matching]
-Grep-совместимость: -e PATTERN, -i, -w, -F, -x, -n(no-op), -c, -l, -o, -v,
-  -r (корень = cwd/каталог), -A N, -B N, -C N, --exclude G, -H(no-op);
-  длинные: --regexp, --ignore-case, --word-regexp, --fixed-strings,
+Grep compatibility: -e PATTERN, -i, -w, -F, -x, -n(no-op), -c, -l, -o, -v,
+  -r (root = cwd/directory), -A N, -B N, -C N, --exclude G, -H(no-op);
+  long: --regexp, --ignore-case, --word-regexp, --fixed-strings,
   --whole-line, --count, --files-with-matches, --only-matching,
-  --invert-match, --recursive. Частичная совместимость: Rust regex в rg,
-  grep -E в fallback; smart-case и лимиты, а -h показывает help.
-  Это не GNU grep: подробности и известные ограничения в doc/state/13-reference-cases.md.
-Exit: 0 есть совпадения, 1 нет совпадений, 2 ошибка аргументов или нет rg/grep.
+  --invert-match, --recursive. Partial compatibility: Rust regex in rg,
+  grep -E in fallback; smart-case and limits, -h shows help.
+  Not GNU grep: details and known limits in doc/state/13-reference-cases.md.
+Exit: 0 matches present, 1 no matches, 2 argument error or no rg/grep.
 """
 
 DEFAULT_MAX_PER_FILE = 5
@@ -737,6 +737,12 @@ def _baseline_bytes(matches: list[dict]) -> int:
     return total
 
 
+def _meta_clean(meta: dict) -> dict:
+    """§4.19.2: нулевой skipped не публикуется; режимные счётчики — всегда."""
+    return {k: v for k, v in meta.items()
+            if not (k == "skipped" and v == 0)}
+
+
 def _publish_note(stats: dict | None, mode: str, matches: list[dict],
                   meta: dict | None = None) -> None:
     """Заполнить stats публикации: baseline — реконструированный вывод grep."""
@@ -849,7 +855,7 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
             if root:
                 return cli_mod.fail(
                     "--root conflicts with path arguments",
-                    hint="use either --root or positional paths",
+                    hint="options: --root DIR, positional paths",
                     tool="search",
                 )
             if len(paths) > 1:
@@ -859,8 +865,7 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
                         and len(dirs) == 1):
                     return cli_mod.fail(
                         "multiple search paths not supported",
-                        hint="use --root DIR (один корень) "
-                             "или --include для файлов",
+                        hint="option: --root DIR (one root) or --include for files",
                         tool="search",
                     )
                 root = dirs.pop()
@@ -876,7 +881,7 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
                 if includes or values["--exclude"] or values["--results"]:
                     return cli_mod.fail(
                         "positional files cannot be combined with --include, --exclude or --results",
-                        hint="use --root with glob filters, or specify the exact files alone",
+                        hint="options: --root with glob filters; exact files alone",
                         tool="search")
                 # Explicit backend files ignore rg globs. Enforce the same
                 # system and spill exclusions before passing paths directly.
@@ -1052,14 +1057,14 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
         meta = {"mode": "count", "patterns": len(patterns), "files": files_count,
                 "total": total, "shown": len(rows), "rank": "none",
                 "truncated": budget_truncated,
-                "hint": "grep -c: счётчики совпадений по файлам"}
+                "hint": "grep -c: match counts per file"}
         if results_file is not None:
             meta["results_file"] = results_file
-            meta["hint"] += "; полная сводка в results_file.path"
+            meta["hint"] += "; full summary: results_file.path"
         if filter_info is not None:
             meta["filter"] = filter_info
         _publish_note(stats, "count", matches, meta)
-        cli_mod.emit_jsonl(rows, meta, max_output, stats=stats)
+        cli_mod.emit_jsonl(rows, _meta_clean(meta), max_output, keep_defaults=False, stats=stats)
         return 0 if total else 1
 
     if not matches:
@@ -1075,6 +1080,7 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
         }
         if filter_info is not None:
             meta["filter"] = filter_info
+        meta = _meta_clean(meta)
         out = json.dumps({"_meta": meta}, ensure_ascii=False)
         sys.stdout.write(out + "\n")
         _publish_note(stats, "empty", [], meta)
@@ -1096,15 +1102,15 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
             "shown": len(rows),
             "truncated": budget_truncated,
             "rank": "none",
-            "hint": "grep -l: только файлы с совпадениями",
+            "hint": "grep -l: files with matches only",
         }
         if results_file is not None:
             meta["results_file"] = results_file
-            meta["hint"] += "; полный список в results_file.path"
+            meta["hint"] += "; full list: results_file.path"
         if filter_info is not None:
             meta["filter"] = filter_info
         _publish_note(stats, "files-with-matches", matches, meta)
-        cli_mod.emit_jsonl(rows, meta, max_output, stats=stats)
+        cli_mod.emit_jsonl(rows, _meta_clean(meta), max_output, keep_defaults=False, stats=stats)
         return 0  # matches exist even if the output budget hides every row
 
     if values["--only-matching"]:
@@ -1142,13 +1148,13 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
             matches = [m for m in matches if not words or any(word in m["match"] for word in words)]
             filter_info["output_matched"] = len(matches)
         if not matches:
-            meta = {"patterns": len(patterns), "files": 0, "shown": 0,
+            meta = {"mode": "only-matching", "patterns": len(patterns), "files": 0, "shown": 0,
                     "total": 0, "rank": "none",
                     "hint": "selected lines contain no non-empty substrings"}
             if filter_info is not None:
                 meta["filter"] = filter_info
             _publish_note(stats, "only-matching", matches, meta)
-            cli_mod.emit_jsonl([], meta, max_output, stats=stats)
+            cli_mod.emit_jsonl([], _meta_clean(meta), max_output, keep_defaults=False, stats=stats)
             return 0
 
     rank_mode = "none" if filter_expr else values["--rank"]
@@ -1179,16 +1185,16 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
             skipped = total_matches if truncated else 0
         if truncated:
             full = _write_matches_to_file(ranked, _default_output(values["--output"], "matches"))
-            meta = {"patterns": len(patterns), "total": total_matches,
+            meta = {"mode": "strict-limits", "patterns": len(patterns), "total": total_matches,
                     "shown": 0, "skipped": skipped, "truncated": True,
                     "rank": rank_mode, "matches_file": full,
-                    "hint": "Narrow with --include, --pattern or a smaller --root; full matches in matches_file.path"}
+                    "hint": "narrow options: --include, --pattern, smaller --root; full matches: matches_file.path"}
             if filter_info is not None:
                 meta["filter"] = filter_info
             if limit_stats.get("filter_truncated"):
                 meta["filter_truncated"] = limit_stats["filter_truncated"]
             _publish_note(stats, "strict-limits", ranked, meta)
-            cli_mod.emit_jsonl([], meta, max_output, stats=stats)
+            cli_mod.emit_jsonl([], _meta_clean(meta), max_output, keep_defaults=False, stats=stats)
             return 0
 
     # flat-режим: плоский список inline (старое поведение)
@@ -1206,6 +1212,7 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
                                shown=len(shown), total=total_matches)
         tip = hints.info_hint("view_file")
         meta = {
+            "mode": "flat",
             "patterns": len(patterns),
             "files": files_count,
             "shown": len(shown),
@@ -1227,7 +1234,7 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
             if stats:
                 meta["scores"] = stats
         _publish_note(stats, "flat", ranked, meta)
-        cli_mod.emit_jsonl(list(shown), meta, max_output, stats=stats)
+        cli_mod.emit_jsonl(list(shown), _meta_clean(meta), max_output, keep_defaults=False, stats=stats)
         # Matches exist even when display limits or strict filtering suppress
         # every inline row; the complete results are in matches_file.
         return 0
@@ -1240,6 +1247,7 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
     matches_file = _write_matches_to_file(
         ranked, _default_output(values["--output"], "matches"))
     meta = {
+        "mode": "tree",
         "patterns": len(patterns),
         "files": sum(len(d["files"]) for d in tree["dirs"].values()),
         "dirs": len(tree["dirs"]),
@@ -1277,7 +1285,7 @@ def _main(argv: list[str], stats: dict | None = None) -> int:
             meta["scores"] = stats
 
     _publish_note(stats, "tree", ranked, meta)
-    return cli_mod.emit_jsonl([], meta, max_output, stats=stats)
+    return cli_mod.emit_jsonl([], _meta_clean(meta), max_output, keep_defaults=False, stats=stats)
 
 
 def main(argv: list[str]) -> int:

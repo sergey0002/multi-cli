@@ -1,8 +1,8 @@
-# Достаточность ответов плагинов (2026-12-10)
+# Достаточность ответов плагинов
 
 Сгенерировано: `python3 scripts/audit_sufficiency.py`. Проверка 6.20: агент получает решающие факты из row+view и не читает `stdout.path` вслепую и не повторяет команду.
 
-Плагинов: **50**; адверсариальных проверок: **4**; пробелов: **0**.
+Плагинов: **64**; адверсариальных проверок: **4**; пробелов: **0**.
 
 ## Методика
 
@@ -11,21 +11,6 @@
 3. Если view нет, вывод обязан быть коротким — pass-through 4.20 публикует его inline (`stdout.text`).
 4. Отдельно — адверсариальные случаи: pipeline скрыл exit code, ошибка только в stderr, очень длинный путь в статусе.
 5. 6.37: ссылка `where` не публикуется, если ответ уже содержит все строки источника.
-
-## Найдено и исправлено
-
-| Дефект (до) | Где | Исправление |
-|---|---|---|
-| `verdict: ok` при провале (exit скрыт pipeline'ом) | `cargo-test`, `jest`, `eslint`, `cargo-build`, `clippy`, `git/commit`, `git/status` | counts из строк `FAIL`/`FAILED`/`error`, вердикт `failed`; при отсутствии items — строки ошибок |
-| дубликаты `items` (121×, 66×) | `blame`, `remote`, `stash`, `diff` | дедуп с сохранением порядка первого вхождения |
-| `where: full=<spill>` в коротком ответе (больше источника) | все answer-плагины | `where` только при усечении или источнике > 800 Б (6.37) |
-| пустые counts (`commits=0`) | `blame` и окна строк | `counts: {lines: N}` для не-истории |
-| провал без причины в ответе | `inventory`, `ref_list`, `change_set` | `items = _error_lines(text)` при exit ≠ 0 и пустом ответе |
-| `git diff` без per-file статистики | `git/diff` | `item: modified <path> +N -M` |
-| `git status` без ветки | `git/status` | строки `## …` в items |
-| `http_result` без тела | `build/curl` | превью тела (head 20/tail 10) |
-| view дублировал инлайн-канал (small output) | compact-проекция | публикуется одна форма — более компактная (6.37) |
-| stderr вставлялся в view второй раз | `cargo-build`, `clippy` | добавляются только отсутствующие строки |
 
 ## Матрица достаточности
 
@@ -39,7 +24,7 @@
 | `git/diff` | applied | lines | ok | 54 | 54 | ок |
 | `git/log` | applied | lines | ok | 47 | 57 | ок |
 | `git/show` | applied | lines | ok | 60 | 62 | ок |
-| `git/add` | applied | lines | — | 29 | 0 | ок |
+| `git/add` | applied | lines | ok | 29 | 0 | ок |
 | `git/commit` | applied | lines | ok | 97 | 97 | ок |
 | `git/push` | applied | lines | ok | 16 | 40 | ок |
 | `git/stash` | applied | lines | ok | 32 | 32 | ок |
@@ -58,7 +43,7 @@
 | `lint/mypy` | applied | lines | failed | 57 | 45 | ок |
 | `lint/prettier` | applied | lines | failed | 16 | 16 | ок |
 | `lint/clippy` | applied | lines | failed | 108 | 58 | ок |
-| `build/cargo` | skipped_not_smaller | — | — | 0 | 45 | ок |
+| `build/cargo` | applied | lines | ok | 0 | 45 | ок |
 | `build/cargo-build` | applied | lines | failed | 105 | 104 | ок |
 | `build/curl` | applied | lines | — | 11 | 17 | ок |
 | `build/docker-build` | applied | lines | ok | 39 | 39 | ок |
@@ -71,20 +56,34 @@
 | `docker/kubectl` | applied | lines | ok | 27 | 27 | ок |
 | `docker/logs` | applied | lines | ok | 48 | 48 | ок |
 | `docker/ps` | applied | lines | ok | 28 | 28 | ок |
-| `gh/pr` | applied | lines | — | 34 | 34 | ок |
-| `gh/run` | applied | lines | — | 24 | 24 | ок |
+| `gh/pr` | applied | lines | ok | 34 | 34 | ок |
+| `gh/run` | applied | lines | ok | 24 | 24 | ок |
 | `gh/run-view` | applied | lines | failed | 26 | 26 | ок |
 | `gh/api` | applied | lines | — | 11 | 13 | ок |
-| `read/cat` | skipped_not_smaller | — | — | 0 | 18 | ок |
-| `read/head` | skipped_not_smaller | — | — | 0 | 18 | ок |
-| `read/tail` | skipped_not_smaller | — | — | 0 | 18 | ок |
-| `read/sed` | skipped_not_smaller | — | — | 0 | 18 | ок |
-| `read/nl` | skipped_not_smaller | — | — | 0 | 16 | ок |
+| `read/cat` | passthrough_inline | — | — | 0 | 18 | ок |
+| `read/head` | passthrough_inline | — | — | 0 | 18 | ок |
+| `read/tail` | passthrough_inline | — | — | 0 | 18 | ок |
+| `read/sed` | passthrough_inline | — | — | 0 | 18 | ок |
+| `read/nl` | passthrough_inline | — | — | 0 | 16 | ок |
 | `search/grep` | applied | lines | — | 18 | 18 | ок |
 | `search/rg` | applied | lines | — | 18 | 18 | ок |
-| `search/find` | skipped_not_smaller | — | — | 0 | 9 | ок |
-| `search/ls` | skipped_not_smaller | — | — | 0 | 5 | ок |
-| `search/tree` | skipped_not_smaller | — | — | 0 | 19 | ок |
+| `search/find` | passthrough_inline | — | — | 0 | 9 | ок |
+| `search/ls` | passthrough_inline | — | — | 0 | 5 | ок |
+| `search/ls-la` | applied | lines | ok | 77 | 163 | ок |
+| `search/tree` | passthrough_inline | — | — | 0 | 19 | ок |
+| `script/python-file` | passthrough_inline | — | ok | 0 | 12 | ок |
+| `script/bash-file` | passthrough_inline | — | ok | 0 | 8 | ок |
+| `script/pwsh-file` | passthrough_inline | — | ok | 0 | 5 | ок |
+| `php` | passthrough_inline | — | ok | 0 | 10 | ок |
+| `test/unittest` | applied | answer | failed | 135 | 106 | ок |
+| `git/grep` | passthrough_inline | — | — | 0 | 15 | ок |
+| `docker/exec` | passthrough_inline | — | ok | 0 | 12 | ок |
+| `sys/wc` | applied | lines | ok | 9 | 9 | ок |
+| `test/node-test` | applied | lines | failed | 55 | 55 | ок |
+| `sys/ps` | passthrough_inline | — | ok | 0 | 26 | ок |
+| `docker/compose` | applied | answer | ok | 99 | 106 | ок |
+| `sys/diff` | passthrough_inline | — | failed | 0 | 16 | ок |
+| `git/ls-files` | passthrough_inline | — | — | 0 | 9 | ок |
 
 ## Пробелы
 

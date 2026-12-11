@@ -10,7 +10,7 @@ class ReadNl(Plugin):
     preview_min_lines = 150
     preview_head = 120
     preview_tail = 30
-    hint = "окно: --read FILE +off lim"
+    hint = "window: --read FILE +off lim"
 
     def transform(self, doc):
         return doc.truncate_lines(300)

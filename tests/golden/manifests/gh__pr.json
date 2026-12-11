@@ -14,9 +14,10 @@
       "has_view": true,
       "applied": [],
       "state": "applied",
-      "hint": "создать: gh pr create; проверки: gh pr checks",
+      "hint": "create: gh pr create; checks: gh pr checks",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -27,9 +28,10 @@
       "has_view": false,
       "applied": [],
       "state": "skipped_not_smaller",
-      "hint": "создать: gh pr create; проверки: gh pr checks",
+      "hint": "create: gh pr create; checks: gh pr checks",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
@@ -40,9 +42,10 @@
       "has_view": true,
       "applied": [],
       "state": "applied",
-      "hint": "создать: gh pr create; проверки: gh pr checks",
+      "hint": "create: gh pr create; checks: gh pr checks",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -53,9 +56,10 @@
       "has_view": false,
       "applied": [],
       "state": "skipped_not_smaller",
-      "hint": "создать: gh pr create; проверки: gh pr checks",
+      "hint": "create: gh pr create; checks: gh pr checks",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

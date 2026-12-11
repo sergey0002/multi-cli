@@ -66,6 +66,10 @@ def test_manifest_golden(path, monkeypatch):
                 f"{data['manifest']}/{case['name']}: view.format=answer")
             assert view == expected, (
                 f"{data['manifest']}/{case['name']}: expect_answer")
+        expected_verdict = case.get("expect_verdict")
+        if expected_verdict is not None:
+            assert (out.get("processing") or {}).get("verdict") == expected_verdict, (
+                f"{data['manifest']}/{case['name']}: expect_verdict")
 
 
 def test_golden_covers_all_manifests():
@@ -77,4 +81,4 @@ def test_golden_covers_all_manifests():
     have = {json.loads(p.read_text(encoding="utf-8"))["manifest"]
             for p in GOLDEN.glob("*.json")}
     # git/_parent — бывший общий родитель, отдельного плагина не имеет.
-    assert have - {"git/_parent"} <= names
+    assert have - {"git/_parent"} == names

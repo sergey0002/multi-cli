@@ -66,7 +66,8 @@ def test_render_answer_line_limit():
     doc.answer("failed", items=[f"item{i}" for i in range(50)])
     lines = doc.render_answer(max_items=20, max_lines=10).splitlines()
     assert len(lines) == 10
-    assert lines[-1].startswith("omitted:")
+    assert lines[-1].startswith("where:")
+    assert any(ln.startswith("omitted:") for ln in lines)
 
 
 def test_engine_answer_view(tmp_path):
@@ -106,3 +107,56 @@ def test_answer_larger_than_digest_keeps_digest(tmp_path):
     result = process(row, {})
     assert "answer_kept_digest" in result["processing"]["applied"]
     assert (result.get("view") or {}).get("format") != "answer"
+
+
+def test_engine_publishes_counts_in_row(tmp_path):
+    spill = tmp_path / "out.txt"
+    spill.write_text("1 failed\n" * 40, encoding="utf-8")
+    row = {"id": "a2", "cmd": "ans run", "status": "ok", "exit": 0,
+           "stdout": {"path": str(spill)}, "attrs": {}}
+    _pyplugin.register(Answerer)
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "failed"
+    assert out["processing"].get("counts") == {"failed": 1, "passed": 2}
+
+
+def test_engine_answer_without_counts_no_row_counts(tmp_path):
+    class NoCounts(Plugin):
+        name = "test/nocounts"
+        argv_prefix = ("nocounts",)
+        answers = "inventory"
+        def transform(self, doc):
+            return doc.answer("ok")
+    class ReplaceNoCounts(Plugin):
+        name = "test/replnc"
+        argv_prefix = ("replnc",)
+        answers = "inventory"
+        def transform(self, doc):
+            doc.answer("ok")
+            return doc.replace("digest\n")
+    _pyplugin.register(NoCounts)
+    _pyplugin.register(ReplaceNoCounts)
+    for ident, cmd in (("nc1", "nocounts run"), ("nc2", "replnc run")):
+        spill = tmp_path / "out.txt"
+        spill.write_text("hi\n", encoding="utf-8")
+        row = {"id": ident, "cmd": cmd, "status": "ok", "exit": 0,
+               "stdout": {"path": str(spill)}, "attrs": {}}
+        out = process(row, {})
+        assert out["processing"].get("verdict") == "ok"
+        assert "counts" not in out["processing"]
+
+
+def test_engine_failed_row_carries_counts_and_sidecar(tmp_path):
+    from pathlib import Path
+    spill = tmp_path / "out.txt"
+    err = tmp_path / "err.txt"
+    text = "".join(f"____ test_f{i} ____\nE       assert {i} == 999\n" for i in range(30))
+    text += "= 30 failed in 1s =\n"
+    spill.write_text(text, encoding="utf-8")
+    err.write_text("error: boom\n", encoding="utf-8")
+    row = {"id": "p1", "cmd": "pytest -q", "status": "error", "exit": 1,
+           "stdout": {"path": str(spill)}, "stderr": {"path": str(err)}, "attrs": {}}
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "failed"
+    assert out["processing"].get("counts", {}).get("failed") == 30
+    assert "error: boom" in Path(out["errors"]["file"]).read_text(encoding="utf-8")

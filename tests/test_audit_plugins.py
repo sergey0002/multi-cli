@@ -56,8 +56,9 @@ def test_audit_flags_declared_answer_without_call(monkeypatch):
 
     # Движок строит ответ сам только для известных slug; уберём slug —
     # тогда объявленный answers без answer() в transform — ошибка 6.19.
-    monkeypatch.setattr(_answers, "SLUGS",
-                        _answers.SLUGS - {"script_result"})
+    monkeypatch.setattr(_answers, "_BUILDERS",
+                        {k: v for k, v in _answers._BUILDERS.items()
+                         if k != "script_result"})
     rules = {p["rule"] for p in ap.audit([_Broken])}
     assert "6.19 answer()" in rules
 

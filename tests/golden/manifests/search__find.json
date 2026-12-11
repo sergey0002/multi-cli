@@ -9,16 +9,17 @@
       "input": "src/a.py\nsrc/b.py\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "total=2\nsrc/a.py\nsrc/b.py",
+      "has_view": true,
       "applied": [
         "plugin:search/find",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "state": "applied",
+      "hint": "by content: rg <pat> <dir>; directories only: find D -type d",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -28,42 +29,47 @@
       "view": "total=0",
       "has_view": true,
       "applied": [
-        "plugin:search/find"
+        "plugin:search/find",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "hint": "by content: rg <pat> <dir>; directories only: find D -type d",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
       "input": "src/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\n",
       "stderr": "",
       "exit": 0,
-      "view": "total=400\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\n… [250 lines omitted]\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py\nsrc/a.py\nsrc/b.py",
+      "view": "verdict: ok\ncounts: total=400\nitems: 20\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nomitted: 380\nwhere: stdout=<spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:search/find"
       ],
       "state": "applied",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout by content: rg <pat> <dir>; directories only: find D -type d",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": "verdict: ok\ncounts: total=400\nitems: 20\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nitem: src/a.py\nitem: src/b.py\nomitted: 380\nwhere: stdout=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "total=1\nerror: simulated failure",
+      "view": "total=0",
       "has_view": true,
       "applied": [
-        "plugin:search/find"
+        "plugin:search/find",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "critical match lines: <spill>/2026-12-11/<id>.errors по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "hint": "critical match lines: <spill>/2026-12-11/<id>.errors by content: rg <pat> <dir>; directories only: find D -type d",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "by name",
@@ -76,16 +82,17 @@
         "-name",
         "*.py"
       ],
-      "view": "",
-      "has_view": false,
+      "view": "total=3\n./src/a.py\n./src/b.py\n./tests/t.py",
+      "has_view": true,
       "applied": [
         "plugin:search/find",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "state": "applied",
+      "hint": "by content: rg <pat> <dir>; directories only: find D -type d",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "by type",
@@ -98,16 +105,17 @@
         "-type",
         "d"
       ],
-      "view": "",
-      "has_view": false,
+      "view": "total=2 dirs=2\n./src\n./tests",
+      "has_view": true,
       "applied": [
         "plugin:search/find",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "state": "applied",
+      "hint": "by content: rg <pat> <dir>; directories only: find D -type d",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "maxdepth",
@@ -122,16 +130,17 @@
         "-type",
         "f"
       ],
-      "view": "",
-      "has_view": false,
+      "view": "total=2 files=2\n./a.txt\n./b.txt",
+      "has_view": true,
       "applied": [
         "plugin:search/find",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "state": "applied",
+      "hint": "by content: rg <pat> <dir>; directories only: find D -type d",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "permission denied",
@@ -142,16 +151,17 @@
         "find",
         "."
       ],
-      "view": "",
-      "has_view": false,
+      "view": "total=1\nfind: './secret': Permission denied\n./a.py",
+      "has_view": true,
       "applied": [
         "plugin:search/find",
-        "ratio_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "по содержимому: rg <pat> <dir>; только каталоги: find D -type d",
+      "state": "applied",
+      "hint": "by content: rg <pat> <dir>; directories only: find D -type d",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "partial"
     }
   ]
 }

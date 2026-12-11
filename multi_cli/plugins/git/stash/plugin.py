@@ -8,4 +8,4 @@ class GitStash(GitPlugin):
     answers = "change_set"
     caption = "git stash summary"
     argv_prefix = ("git", "stash")
-    hint = "применить: git stash pop; список: git stash list"
+    hint = "apply: git stash pop; list: git stash list"

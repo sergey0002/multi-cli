@@ -10,8 +10,8 @@ class GitGrep(Plugin):
     handles_failure = True
     on_empty = "warn"
     caption = "git grep matches grouped by file"
-    hint = "полный список: stdout.path; счётчик: git grep -c"
-    hint_ok = "matches grouped by file; nothing else to read"
+    hint = "full list: stdout.path; count: git grep -c"
+    hint_ok = "status: ok; answer: view; matches grouped by file"
 
     def transform(self, doc):
         # Ошибка (exit 2) — digest из stderr, читаемость важнее группировки.

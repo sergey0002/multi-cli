@@ -155,7 +155,7 @@ class TestGitPlugins:
         text = "\n".join(f"L{i}" for i in range(200)) + "\n"
         row = _run("git show", text)
         v = _view(row)
-        assert "lines omitted" in v
+        assert "omitted: 180" in v
 
     def test_branch_unindents(self):
         row = _run("git branch", "  main\n  dev\n\n")

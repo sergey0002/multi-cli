@@ -74,10 +74,10 @@ def test_unwrap_wrappers_short_timeout_is_kept():
 
 # --- _script_base (T01–T04) ----------------------------------------------
 
-def test_error_lines_caps_at_twenty():
+def test_error_lines_unified_with_builder():
     text = "".join(f"error {i}\n" for i in range(30))
     lines = error_lines(text)
-    assert len(lines) == 20 and lines[0] == "error 0"
+    assert len(lines) == 30 and lines[0] == "error 0"
 
 
 def test_script_digest_reports_lines_and_errors():
@@ -89,7 +89,7 @@ def test_script_digest_reports_lines_and_errors():
 # --- script/* -------------------------------------------------------------
 
 def test_python_file_refuses_flags_and_module():
-    assert _mod("script/python-file")._error_lines(
+    assert _mod("script/python-file").error_lines(
         "".join(f"error {i}\n" for i in range(25)))[:1] == ["error 0"]
     doc = _doc(["python3", "--version"], "Python 3.11\n")
     out = _pyplugin._instantiate(
@@ -158,9 +158,9 @@ def test_compose_empty_output_is_explicit_answer():
 def test_ps_parse_handles_short_and_uncolumned_rows():
     _parse = _mod("sys/ps")._parse
     assert _parse("PID %CPU %MEM\n1 0.5\n") == [
-        {"pid": "1", "cpu": 0.5, "mem": 0.0, "cmd": "1 0.5"}]
+        {"pid": "1", "cpu": 0.5, "mem": None, "cmd": "1 0.5"}]
     assert _parse("COMMAND\nonly-command\n") == [
-        {"pid": "", "cpu": 0.0, "mem": 0.0, "cmd": "only-command"}]
+        {"pid": "", "cpu": None, "mem": None, "cmd": "only-command"}]
 
 
 def test_ps_parse_skips_non_numeric_cpu():
@@ -237,7 +237,7 @@ def test_docker_exec_error_with_truncated_output_adds_where():
 def test_ps_parse_skips_rows_shorter_than_command_column():
     _parse = _mod("sys/ps")._parse
     assert _parse("PID COMMAND\n1\n2 node\n") == [
-        {"pid": "2", "cpu": 0.0, "mem": 0.0, "cmd": "node"}]
+        {"pid": "2", "cpu": None, "mem": None, "cmd": "node"}]
 
 
 def test_wc_parse_ignores_three_column_line():
@@ -306,3 +306,42 @@ def test_truncated_view_without_stdout_path_keeps_hint():
     row = {"_view_truncated": True, "hint": "окно", "stdout": {}}
     _engine._append_truncated_path(row)
     assert row["hint"] == "окно"
+
+
+def test_ps_parse_no_header_variants():
+    _parse = _mod("sys/ps")._parse
+    rows = _parse("user 123 4.5 1.0 0 0 ? Ss Jan01 0:00 node\n")
+    assert rows == [{"pid": "123", "cpu": 4.5, "mem": 1.0, "cmd": "node"}]
+    rows = _parse("123 node\n")
+    assert rows == [{"pid": "123", "cpu": None, "mem": None, "cmd": "node"}]
+    rows = _parse("PID %CPU\n123 4.5\n")
+    assert rows == [{"pid": "123", "cpu": 4.5, "mem": None, "cmd": "123 4.5"}]
+    rows = _parse("user 123 xyz 1.0 0 0 ? Ss Jan01 0:00 node\n")
+    assert rows and rows[0]["pid"] == "user"
+
+
+def test_wc_parse_spaces_flags_and_total():
+    _parse = _mod("sys/wc")._parse
+    assert _parse("  10  20 300 my file.txt\n") == [("my file.txt", 10, 20, 300)]
+    assert _parse("500 a.txt\n", ("wc", "-c", "a.txt")) == [("a.txt", 0, 0, 500)]
+    assert _parse("7 a.txt\n", ("wc", "-w", "a.txt")) == [("a.txt", 0, 7, 0)]
+    assert _parse("42\n", ("wc", "-l")) == [("", 42, 0, 0)]
+    assert _parse("42 total\n", ("wc", "-l", "--total=only")) == [("total", 42, 0, 0)]
+    assert _parse("10 20 300 a.txt\n30 60 900 total\n") == [("a.txt", 10, 20, 300)]
+    assert _parse("10 a.txt\n20 total\n") == []
+
+
+def test_wc_parse_bare_number_words_bytes_and_blank():
+    _parse = _mod("sys/wc")._parse
+    assert _parse("\n42\n", ("wc", "-l")) == [("", 42, 0, 0)]
+    assert _parse("42\n", ("wc", "-w")) == [("", 0, 42, 0)]
+    assert _parse("500\n", ("wc", "-c")) == [("", 0, 0, 500)]
+
+
+def test_sed_ranges_expression_forms():
+    _ranges = _mod("read/sed")._ranges
+    assert _ranges(["sed", "-n", "-e", "1,3p", "f.txt"]) == [("1", "3")]
+    assert _ranges(["sed", "-n", "--expression=2p", "f.txt"]) == [("2", "2")]
+    assert _ranges(["sed", "-n", "--expression", "$p", "f.txt"]) == [("$", "$")]
+    assert _ranges(["sed", "-n"]) == []
+    assert _ranges(["sed", "-n", "5p"]) == [("5", "5")]

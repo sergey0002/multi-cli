@@ -133,7 +133,7 @@ def test_child_depth_guard_and_non_doc_result():
     with pytest.raises(ValueError):
         _pyplugin._apply_children(parent, deep, {}, [])
 
-    class Bad:
+    class Bad(Plugin):
         name = "demo/bad"
         argv_prefix = ("demo-bad",)
 
@@ -352,7 +352,7 @@ def test_load_child_prefers_named_class(tmp_path, monkeypatch):
 
 
 def test_apply_returns_none_for_non_doc_result_and_failure_retention_noop():
-    class Bad:
+    class Bad(Plugin):
         name = "demo/bad"
         argv_prefix = ("demo-bad",)
 
@@ -364,7 +364,7 @@ def test_apply_returns_none_for_non_doc_result_and_failure_retention_noop():
     doc = OutputDoc(text="x\n", argv=("demo-bad",))
     assert _pyplugin.apply(doc, {}, {}, applied) is None
 
-    class Handles:
+    class Handles(Plugin):
         name = "demo/handles"
         argv_prefix = ("demo-handles",)
         handles_failure = True
@@ -507,7 +507,7 @@ def test_original_on_error_and_min_raw_tokens():
 
 
 def test_original_both_streams_and_plugin_set_original():
-    class Both:
+    class Both(Plugin):
         name = "demo/both"
         argv_prefix = ("demo-both",)
         streams = "both"
@@ -519,7 +519,7 @@ def test_original_both_streams_and_plugin_set_original():
     out = _process_cmd("demo-both", "body\n" + "y" * 1200, plugins=[Both])
     assert out["original"]["path"]
 
-    class Explicit:
+    class Explicit(Plugin):
         name = "demo/explicit"
         argv_prefix = ("demo-explicit",)
 
@@ -528,3 +528,22 @@ def test_original_both_streams_and_plugin_set_original():
 
     out = _process_cmd("demo-explicit", "raw\n", plugins=[Explicit])
     assert out["original"]["chars"] == len("raw\n")
+
+
+def test_on_empty_error_preserves_failed_verdict_in_answer_branch():
+    cls = _plugin("demo/emptyerr", ("demo-emptyerr",),
+                  on_empty={"policy": "error"}, answers="inventory")
+    out = _process_cmd("demo-emptyerr", "", plugins=[cls])
+    assert out["processing"]["state"] == "empty_error"
+    assert out["processing"].get("verdict") == "failed"
+
+
+def test_on_empty_error_preserves_failed_verdict_after_replace():
+    def tr(self, doc):
+        doc.answer("ok", counts={"objects": 0})
+        return doc.replace("")
+    cls = _plugin("demo/emptyerr2", ("demo-emptyerr2",),
+                  on_empty={"policy": "error"}, answers="inventory", transform=tr)
+    out = _process_cmd("demo-emptyerr2", "", plugins=[cls])
+    assert out["processing"]["state"] == "empty_error"
+    assert out["processing"].get("verdict") == "failed"

@@ -127,12 +127,12 @@ def fail(msg: str, hint: str = "", code: int = EXIT_ARGS,
     агент получал машинно-читаемую подсказку по исправлению вызова.
     Ошибки уровня оболочки (tool указан) пишутся в журнал errlog.
     """
+    hint = hint or "usage: --help"
     obj = {"error": msg, "hint": hint}
     sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
     sys.stdout.flush()
     sys.stderr.write(f"error: {msg}\n")
-    if hint:
-        sys.stderr.write(f"hint: {hint}\n")
+    sys.stderr.write(f"hint: {hint}\n")
     if tool:
         try:
             from . import errlog
@@ -208,10 +208,21 @@ def emit_budget_jsonl(rows: list[dict], meta: dict, max_bytes: int,
     else:
         # Reserve enough space for the chosen truncation footer first.
         summary = {"truncated": True, "total": len(rows), "omitted": len(rows)}
+        if full_meta.get("failed"):
+            summary["failed"] = full_meta["failed"]
+        if full_meta.get("hint"):
+            summary["hint"] = full_meta["hint"]
         reserve_text = encode({"_meta": summary})
-        if len(reserve_text) > max_bytes or tokens_of(reserve_text) > max_tokens:
-            summary = {"truncated": True}
+        if (len(reserve_text) > max_bytes or tokens_of(reserve_text) > max_tokens
+                or (max_tokens and tokens_of(reserve_text) > max_tokens - 40)):
+            # Крайний случай ничтожного бюджета: hint может не влезть.
+            summary = {"truncated": True, "total": len(rows), "omitted": len(rows)}
+            if full_meta.get("failed"):
+                summary["failed"] = full_meta["failed"]
             reserve_text = encode({"_meta": summary})
+            if len(reserve_text) > max_bytes or tokens_of(reserve_text) > max_tokens:
+                summary = {"truncated": True}
+                reserve_text = encode({"_meta": summary})
         reserve = len(reserve_text)
         reserve_tokens = tokens_of(reserve_text)
         left, right = 0, len(lines) - 1

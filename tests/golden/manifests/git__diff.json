@@ -17,9 +17,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "no changes — do NOT read stdout/view.",
+      "hint": "status: ok; answer: view; changes: none",
       "answers": "change_set",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -33,9 +34,10 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "no changes — do NOT read stdout/view.",
+      "hint": "status: ok; answer: view; changes: none",
       "answers": "change_set",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
@@ -49,9 +51,10 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "no changes — do NOT read stdout/view.",
+      "hint": "status: ok; answer: view; changes: none",
       "answers": "change_set",
-      "expect_answer": "verdict: ok\ncounts: added=0 modified=66 deleted=0 untracked=0\nitems: 1\nitem: modified a.py +1 -1\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: added=0 modified=66 deleted=0 untracked=0\nitems: 1\nitem: modified a.py +1 -1\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -67,7 +70,8 @@
       "state": "applied",
       "hint": "stat: git diff --stat; stage: git add -p; full: stdout.path",
       "answers": "change_set",
-      "expect_answer": "verdict: failed\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "expect_verdict": "failed"
     },
     {
       "name": "stat",
@@ -86,9 +90,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "no changes — do NOT read stdout/view.",
+      "hint": "status: ok; answer: view; changes: none",
       "answers": "change_set",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "check",
@@ -109,7 +114,8 @@
       "state": "applied",
       "hint": "stat: git diff --stat; stage: git add -p; full: stdout.path",
       "answers": "change_set",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "unified zero",
@@ -128,9 +134,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "no changes — do NOT read stdout/view.",
+      "hint": "status: ok; answer: view; changes: none",
       "answers": "change_set",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "binary",
@@ -149,9 +156,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "no changes — do NOT read stdout/view.",
+      "hint": "status: ok; answer: view; changes: none",
       "answers": "change_set",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     }
   ]
 }

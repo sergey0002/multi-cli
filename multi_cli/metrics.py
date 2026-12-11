@@ -7,6 +7,7 @@
 `tokens_cached` — spill-дедуп (dup_of), а не кэш промптов модели.
 """
 import datetime
+import hashlib
 import json
 import os
 import sys
@@ -24,7 +25,7 @@ Usage: multi-metrics [--day YYYY-MM-DD] [--since YYYY-MM-DD] [--until YYYY-MM-DD
   [--batch ID] [--id ID] [--plugin P] [--state S] [--agent A]
   [--by source|plugin|state|batch|session|agent|none]
   [--detail meta|summary|batches|rows] [--top N] [--output FILE]
-Exit: 0 есть записи, 1 записей нет, 2 ошибка аргументов.
+Exit: 0 records present, 1 no records, 2 argument error.
 """
 
 SOURCE_KINDS = {
@@ -45,7 +46,7 @@ def _parse_day(value: str, flag: str) -> datetime.date | None:
         return datetime.date.fromisoformat(value)
     except ValueError:
         cli_mod.fail(f"bad {flag}: {value}",
-                     hint="use YYYY-MM-DD", tool="metrics")
+                     hint="format: YYYY-MM-DD", tool="metrics")
         return None
 
 
@@ -142,7 +143,9 @@ def _publish_file(path: str, payload: dict) -> dict | None:
     except OSError as exc:
         cli_mod.fail(f"cannot write {path}: {exc}", tool="metrics")
         return None
-    return {"path": str(target), "bytes": len(raw)}
+    return {"path": str(target), "bytes": len(raw),
+            "lines": raw.count(b"\n") + (0 if not raw or raw.endswith(b"\n") else 1),
+            "sha256": hashlib.sha256(raw).hexdigest()}
 
 
 def main(argv: list[str]) -> int:
@@ -174,17 +177,17 @@ def main(argv: list[str]) -> int:
         return 0
     if values["--session-key"] not in ("run", "pid", "all"):
         return cli_mod.fail(f"bad --session-key: {values['--session-key']}",
-                            hint="use run|pid|all", tool="metrics")
+                            hint="valid: run|pid|all", tool="metrics")
     if values["--source"] not in tuple(SOURCE_KINDS) + ("all",):
         return cli_mod.fail(f"bad --source: {values['--source']}",
-                            hint="use exec|search|hook|bench|expand|all",
+                            hint="valid: exec|search|hook|bench|expand|all",
                             tool="metrics")
     if values["--by"] not in GROUP_KEYS:
         return cli_mod.fail(f"bad --by: {values['--by']}",
-                            hint="use " + "|".join(GROUP_KEYS), tool="metrics")
+                            hint="valid: " + "|".join(GROUP_KEYS), tool="metrics")
     if values["--detail"] not in DETAILS:
         return cli_mod.fail(f"bad --detail: {values['--detail']}",
-                            hint="use " + "|".join(DETAILS), tool="metrics")
+                            hint="valid: " + "|".join(DETAILS), tool="metrics")
     if values["--top"] < 0:
         return cli_mod.fail("--top must be nonnegative", tool="metrics")
 
@@ -211,6 +214,7 @@ def main(argv: list[str]) -> int:
                      "--agent", "--by", "--detail", "--top")},
         "days": days,
         "scope": "exec+search+hook+bench+expand",
+        "hint": f"records: {len(selected)}; summary: payload.summary; filters: meta.filters",
     }
     payload: dict = {"summary": summary}
     if values["--by"] != "none":

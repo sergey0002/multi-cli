@@ -10,7 +10,7 @@ class NpmRun(Plugin):
     caption = "npm run output digest"
     argv_prefix = ("npm", "run")
     always_view = True
-    hint = "доступные скрипты: npm run"
+    hint = "available scripts: npm run"
 
     def transform(self, doc):
         return doc.remove_lines(r"^npm WARN", r"^\s*$").truncate_lines(300)

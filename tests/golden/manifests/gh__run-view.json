@@ -18,9 +18,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "run inspected — do NOT read stdout unless a job failed.",
+      "hint": "status: ok; answer: view; failed jobs: gh run view <id> --log-failed",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -28,47 +29,51 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:gh/run-view",
-        "on_empty:warn"
+        "on_empty:warn",
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "run inspected — do NOT read stdout unless a job failed.",
+      "state": "applied",
+      "hint": "status: ok; answer: view; failed jobs: gh run view <id> --log-failed",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
       "input": "Workflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\nWorkflow successful\nJob test completed\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: ok\ncounts: objects=400\nitems: 3\nitem: Workflow successful\nitem: Job test completed\nitem: ... 280 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "view": "verdict: ok\ncounts: objects=400\nitems: 2\nitem: Workflow successful\nitem: Job test completed\nomitted: 280\nwhere: full=<spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:gh/run-view",
         "preview"
       ],
       "state": "applied",
-      "hint": "run inspected — do NOT read stdout unless a job failed.",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout status: ok; answer: view; failed jobs: gh run view <id> --log-failed",
       "answers": "inventory",
-      "expect_answer": "verdict: ok\ncounts: objects=400\nitems: 3\nitem: Workflow successful\nitem: Job test completed\nitem: ... 280 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: objects=400\nitems: 2\nitem: Workflow successful\nitem: Job test completed\nomitted: 280\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "verdict: failed\ncounts: objects=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "view": "verdict: failed\ncounts: objects=0\nitems: 1\nitem: error: simulated failure\nwhere: none",
       "has_view": true,
       "applied": [
         "plugin:gh/run-view",
         "errors_section"
       ],
       "state": "applied",
-      "hint": "логи упавших задач: gh run view <id> --log-failed; полный вывод: stdout.path",
+      "hint": "failed job logs: gh run view <id> --log-failed; full output: stdout.path",
       "answers": "inventory",
-      "expect_answer": "verdict: failed\ncounts: objects=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: objects=0\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "expect_verdict": "failed"
     }
   ]
 }

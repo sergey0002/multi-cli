@@ -11,8 +11,8 @@ class Clippy(Plugin):
     caption = "cargo clippy findings"
     argv_prefix = ("cargo", "clippy")
     always_view = True
-    hint = "фикс: cargo clippy --fix; все цели: cargo clippy -- -D warnings"
-    hint_ok = "clippy clean — do NOT read stdout/view."
+    hint = "fix: cargo clippy --fix; all targets: cargo clippy -- -D warnings"
+    hint_ok = "status: ok; answer: view; clippy: clean"
 
     def transform(self, doc):
         return doc.group_by_lines(r"^([^:]+):").truncate_lines(300)

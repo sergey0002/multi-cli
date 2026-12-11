@@ -57,6 +57,13 @@ def normalize_tokens(tokens: list[str]) -> list[str]:
     if "/" in first and not re.match(r"[A-Za-z_][A-Za-z0-9_]*=", first):
         tokens = list(tokens)
         tokens[0] = first.rsplit("/", 1)[-1]
+        first = tokens[0]
+    if re.fullmatch(r"python3\.\d+", first or "") or first == "python":
+        tokens = list(tokens)
+        tokens[0] = "python3"
+    elif first == "sh":
+        tokens = list(tokens)
+        tokens[0] = "bash"
     return tokens
 
 

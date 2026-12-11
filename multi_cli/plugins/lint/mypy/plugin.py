@@ -10,8 +10,8 @@ class Mypy(Plugin):
     caption = "mypy findings grouped by file"
     argv_prefix = ("mypy",)
     always_view = True
-    hint = "strict: mypy --strict; автофикс типов: mypy --follow-imports"
-    hint_ok = "type check clean — do NOT read stdout/view."
+    hint = "strict: mypy --strict; type autofix: mypy --follow-imports"
+    hint_ok = "status: ok; answer: view; type check: clean"
 
     def transform(self, doc):
         return doc.group_by_lines(r"^([^:]+):").truncate_lines(300)

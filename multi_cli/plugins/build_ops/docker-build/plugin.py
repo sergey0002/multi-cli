@@ -11,8 +11,8 @@ class DockerBuild(Plugin):
     caption = "docker build result"
     argv_prefix = ("docker", "build")
     always_view = True
-    hint = "полный вывод сборки: stdout.path / stderr.path"
-    hint_ok = "image built — do NOT read stdout/stderr; nothing to inspect."
+    hint = "build output: stdout.path / stderr.path"
+    hint_ok = "status: ok; answer: view"
 
     def transform(self, doc):
         return doc.keep_lines(r"^Successfully ", r"^ERROR", r"^error",

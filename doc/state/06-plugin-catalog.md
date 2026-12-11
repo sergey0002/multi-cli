@@ -9,7 +9,7 @@
 `tests/ratchet_known_plugins.json`.
 
 Каждый плагин объявляет `caption` (ASCII, ≤80) и `answers` — вопрос из
-закрытого списка 6.18 (кроме исключений D4: `read/*`, `gh/api`, `search/*` —
+закрытого списка 6.18 (кроме исключений D4: `read/*`, `gh/api`, `search/*`, `git/grep`, `git/ls-files` —
 content delivery). Ответ строит движок (`multi_cli/plugins/_answers.py`) по
 `raw_text`/`stderr_text`; он публикуется как `view.format: answer`, только если
 не проигрывает digest'у по содержанию (6.20/6.23), иначе остаётся digest.
@@ -125,7 +125,7 @@ content delivery). Ответ строит движок (`multi_cli/plugins/_ans
 | `gh/api` | `gh api` | только hint; JSON компактизируется generic-стадией |
 | `gh/pr` | `gh pr` | `always_view`; `keep_lines` (номера/статусы/заголовки), `truncate_lines(`240`; движок сохраняет строки целиком |
 | `gh/run` | `gh run list` | `always_view`, `preview:false`, `noise_lines:[]` (все запуски сохраняются, по решению пользователя) |
-| `gh/run-view` | `gh run view` | только hint (это не список) |
+| `gh/run-view` | `gh run view` | `answers: inventory`; status/digest view |
 
 ## 9. docker (5)
 

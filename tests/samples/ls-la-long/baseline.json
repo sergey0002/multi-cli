@@ -7,7 +7,7 @@
   "must_contain": [
     "dir_000",
     "module_0000.py",
-    "entries omitted"
+    "omitted:"
   ],
   "check_fact_recall": true
 }

@@ -16,9 +16,10 @@
         "json_compact"
       ],
       "state": "applied",
-      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate",
+      "hint": "fields: gh api repos/x --jq .name; listing: gh api --paginate",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "empty",
@@ -26,15 +27,16 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:gh/api",
         "on_empty:warn"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate",
+      "state": "applied",
+      "hint": "fields: gh api repos/x --jq .name; listing: gh api --paginate",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "large",
@@ -48,25 +50,27 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout fields: gh api repos/x --jq .name; listing: gh api --paginate",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nвсе ошибки всех прогонов: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
+      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nall run errors: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
       "has_view": true,
       "applied": [
         "plugin:gh/api",
         "errors_section"
       ],
       "state": "applied",
-      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate",
+      "hint": "fields: gh api repos/x --jq .name; listing: gh api --paginate",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     }
   ]
 }

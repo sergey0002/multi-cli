@@ -11,7 +11,7 @@ class ReadHead(Plugin):
     preview_min_lines = 100
     preview_head = 100
     preview_tail = 0
-    hint = "дальше: tail -n +101 FILE или --read FILE +101 100"
+    hint = "next: tail -n +101 FILE; --read FILE +101 100"
 
     def transform(self, doc):
         if doc.is_json or _is_binary(doc) or doc.exit_code != 0:

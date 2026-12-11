@@ -4,14 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "multi-cli"
-version = "3.0.0"
+version = "3.1.0"
 description = "CLI обёртка для пакетного запуска команд и поиска с spill-выводом"
 requires-python = ">=3.10"
-dependencies = []
+# Точный подсчёт токенов (cl100k_base): основная зависимость репозитория.
+# Без неё (или при MULTI_CLI_TOKENIZER=heuristic) работает эвристика bytes//4.
+dependencies = ["tiktoken>=0.7"]
 authors = [{name = "CopyTrust"}]
 
 [project.optional-dependencies]
-# Точный подсчёт токенов (cl100k_base). Дефолт — эвристика bytes//4 (конституция 2.8).
+# Совместимость: tiktoken теперь в основных зависимостях; extra оставлен для
+# существующих инсталляций вида `pip install "multi-cli[tokens]"`.
 tokens = ["tiktoken>=0.7"]
 
 [project.scripts]

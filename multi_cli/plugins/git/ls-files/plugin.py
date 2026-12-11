@@ -12,8 +12,8 @@ class GitLsFiles(Plugin):
     handles_failure = False
     on_empty = "warn"
     caption = "git ls-files path list"
-    hint = "полный список: stdout.path; изменённые: git ls-files --modified"
-    hint_ok = "paths listed; nothing else to read"
+    hint = "full list: stdout.path; modified: git ls-files --modified"
+    hint_ok = "status: ok; answer: view; paths: listed"
 
     def transform(self, doc):
         lines = [ln for ln in doc.lines if ln.strip()]

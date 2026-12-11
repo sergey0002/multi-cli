@@ -8,8 +8,8 @@ from multi_cli.tools.text import ansi_strip
 _ENTRY = re.compile(
     r"^(?P<mode>[-dlbcps?][rwxsStT-]{9}[.+]?)\s+"
     r"(?P<links>\d+)\s+(?P<owner>\S+)\s+(?P<group>\S+)\s+"
-    r"(?P<size>\d+(?:,\s*\d+)?)\s+"
-    r"(?P<date>\S{1,12}\s+\d{1,2}\s+(?:\d{4}|[\d:]{4,5})"
+    r"(?P<size>\d+(?:,\s*\d+)|(?:\d+(?:[.,]\d+)?[KMGTPE]?))\s+"
+    r"(?P<date>\d{4}-\d{2}-\d{2} \d{2}:\d{2}|\S{1,12}\s+\d{1,2}\s+(?:\d{4}|[\d:]{4,5})"
     r"|\d{1,2}\s+\S{1,12}\s+(?:\d{4}|[\d:]{4,5}))\s+"
     r"(?P<name>.+)$"
 )
@@ -22,29 +22,62 @@ _ERROR = re.compile(
 _MAX_ITEMS = 200
 
 
+def _size_bytes(tok: str) -> int:
+    """Размер ls: число, human (1.2K), device (major, minor → 0)."""
+    if "," in tok:
+        return 0
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)([KMGTPE]?)", tok)
+    if not m:
+        return 0
+    mult = {"": 1, "K": 1024, "M": 1024**2, "G": 1024**3,
+            "T": 1024**4, "P": 1024**5, "E": 1024**6}[m.group(2)]
+    return int(float(m.group(1)) * mult)
+
+
 def _parse(text: str) -> tuple[list[dict], int]:
     """Записи ``ls -la`` (без ``.``/``..``) и число 512-байтных блоков."""
     entries: list[dict] = []
     blocks = 0
+    current_dir = ""
     for line in ansi_strip(text).splitlines():
-        total = _TOTAL.match(line.strip())
+        stripped = line.strip()
+        total = _TOTAL.match(stripped)
         if total:
-            blocks = int(total.group(1))
+            blocks += int(total.group(1))
             continue
-        match = _ENTRY.match(line.strip())
+        dir_match = re.match(r"^(.+):$", stripped)
+        if dir_match:
+            current_dir = dir_match.group(1)
+            continue
+        match = _ENTRY.match(stripped)
         if not match:
+            loose = re.search(
+                r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s+(.+)$"
+                r"|\s\S{1,12}\s+\d{1,2}\s+(?:\d{4}|[\d:]{4,5})\s+(.+)$", stripped)
+            head = stripped.split()
+            if loose and len(head) >= 6 and head[0][:1] in "-dlbcps?":
+                raw_name = (loose.group(1) or loose.group(2)).strip()
+                if raw_name not in (".", ".."):
+                    name = f"{current_dir}/{raw_name}" if current_dir else raw_name
+                    entries.append({
+                        "name": name,
+                        "kind": {"d": "dir", "l": "link", "-": "file"}.get(
+                            head[0][0], "other"),
+                        "size": _size_bytes(head[4]),
+                        "hidden": raw_name.startswith("."),
+                    })
             continue
-        name = match.group("name").strip()
-        if name in (".", ".."):
+        raw_name = match.group("name").strip()
+        if raw_name in (".", ".."):
             continue
         mode = match.group("mode")
         size = match.group("size")
         entries.append({
-            "name": name,
+            "name": f"{current_dir}/{raw_name}" if current_dir else raw_name,
             "kind": {"d": "dir", "l": "link", "-": "file"}.get(mode[0], "other"),
             # у device-файлов в size «major, minor» — это не байты
-            "size": 0 if "," in size else int(size),
-            "hidden": name.startswith("."),
+            "size": _size_bytes(size),
+            "hidden": raw_name.startswith("."),
         })
     return entries, blocks
 
@@ -83,8 +116,8 @@ class SearchLsLa(Plugin):
     handles_failure = True
     caption = "ls -la compact listing with counts"
     argv_prefix = ("ls", "-la")
-    hint = "содержимое каталога: ls -la <dir>; только имена: ls <dir>; дерево: tree <dir>"
-    hint_ok = "directory listed — do NOT read stdout unless a name is missing."
+    hint = "directory contents: ls -la <dir>; names only: ls <dir>; tree: tree <dir>"
+    hint_ok = "status: ok; answer: view; directory: listed"
 
     def transform(self, doc):
         text = doc.text or doc.raw_text or ""
@@ -114,8 +147,9 @@ class SearchLsLa(Plugin):
         if truncated:
             items.append(f"... {len(entries) - _MAX_ITEMS} entries omitted ...")
         if failed:
-            items = errors or [f"ls failed with exit code {doc.exit_code}"]
-            counts = {key: 0 for key in counts}
+            # Частичный листинг: успешные записи сохраняем, ошибки — следом.
+            items = items + errors[:10] if errors else (
+                items or [f"ls failed with exit code {doc.exit_code}"])
         digest = [self.render_counts(counts)]
         digest.extend(items)
         doc.replace("\n".join(digest))

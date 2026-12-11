@@ -17,9 +17,10 @@
         "on_empty"
       ],
       "state": "applied",
-      "hint": "проверка: git status; откат: git restore --staged <path>",
+      "hint": "check: git status; undo staged: git restore --staged <path>",
       "answers": "change_set",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -33,9 +34,10 @@
         "on_empty"
       ],
       "state": "applied",
-      "hint": "проверка: git status; откат: git restore --staged <path>",
+      "hint": "check: git status; undo staged: git restore --staged <path>",
       "answers": "change_set",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
@@ -49,9 +51,10 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "проверка: git status; откат: git restore --staged <path>",
+      "hint": "check: git status; undo staged: git restore --staged <path>",
       "answers": "change_set",
-      "expect_answer": "verdict: ok\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: none\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: none\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -65,9 +68,10 @@
         "errors_section"
       ],
       "state": "applied",
-      "hint": "проверка: git status; откат: git restore --staged <path>",
+      "hint": "check: git status; undo staged: git restore --staged <path>",
       "answers": "change_set",
-      "expect_answer": "verdict: failed\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: added=0 modified=0 deleted=0 untracked=0\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "expect_verdict": "failed"
     }
   ]
 }

@@ -9,4 +9,4 @@ class GitRemote(GitPlugin):
     caption = "git remote list"
     argv_prefix = ("git", "remote")
     truncate = 0  # URLs are facts; override the inherited truncation
-    hint = "добавить: git remote add <name> <url>"
+    hint = "add: git remote add <name> <url>"

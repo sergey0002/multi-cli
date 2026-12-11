@@ -391,17 +391,17 @@ class TestEngine:
 
     def test_hint_ok_wins_on_success(self):
         make_plugin("demo/cat", ("demo-cat",), hint="try demo-cat --help",
-                    hint_ok="clean — do NOT read stdout/view")
+                    hint_ok="status: ok; answer: view; lint: clean")
         out = process(make_row("g3ok", "real line\n", cmd="demo-cat x"), {})
-        assert "do NOT read stdout/view" in out["hint"]
+        assert "status: ok; answer: view" in out["hint"]
         assert "demo-cat --help" not in out["hint"]
 
     def test_hint_used_on_failure(self):
         make_plugin("demo/cat", ("demo-cat",), hint="try demo-cat --help",
-                    hint_ok="clean — do NOT read stdout/view")
+                    hint_ok="status: ok; answer: view; lint: clean")
         out = process(make_row("g3fail", "boom\n", cmd="demo-cat x", exit_=1), {})
         assert "demo-cat --help" in out["hint"]
-        assert "do NOT read stdout/view" not in out["hint"]
+        assert "status: ok; answer: view" not in out["hint"]
 
     def test_hint_skipped_on_dispatch_error(self, monkeypatch):
         make_plugin("demo/cat", ("demo-cat",), hint="try demo-cat --help")
@@ -493,7 +493,7 @@ class TestEngine:
         assert Path(out["errors"]["file"]).exists()
         vt = Path(out["view"]["path"]).read_text()
         assert "SUMMARY: 15 error line(s)" in vt
-        assert "… ещё 5" in vt
+        assert "… 5 more" in vt
         assert "multi-search" in vt
 
     def test_errors_sidecar_no_errors(self):
@@ -557,8 +557,9 @@ class TestEngine:
         make_plugin("demo/empty2", ("demo-empty2",), transform=drop_all)
         row = make_row("g20", "...", cmd="demo-empty2")
         out = process(row, {})
-        assert "view" not in out
-        assert out["processing"]["state"] == "skipped_not_smaller"
+        # §6.34: без явной политики действует warn — пустой view + hint.
+        assert Path(out["view"]["path"]).read_text() == ""
+        assert "on_empty:warn" in out["processing"]["applied"]
 
     def test_transform_from_marker(self):
         def from_marker(self, doc):
@@ -1057,3 +1058,195 @@ def test_redacting_plugin_chain_cannot_reintroduce_unmatched_lines():
     assert Path(result['view']['path']).read_text() == ''
     assert result['filter'] == {'expr':'|KEEP', 'matched':0, 'total':1}
     assert 'child:demo/replace-keep' in result['processing']['applied']
+
+
+def test_shell_wrapper_blocks_rewrite_defaults():
+    manifest = {"defaults": {"args": ["--porcelain"]}}
+    out, applied = _pre.rewrite("bash -c 'git status'", manifest)
+    assert out == "bash -c 'git status'"
+    assert applied == ["skipped_rewrite:quoted"]
+    out2, applied2 = _pre.rewrite("bash -c \"git status\"", manifest)
+    assert out2 == 'bash -c "git status"'
+    assert applied2 == ["skipped_rewrite:quoted"]
+
+
+def test_engine_budget_fit():
+    def big(self, doc):
+        return doc
+    make_plugin("demo/budget", ("demo-budget",), transform=big)
+    row = make_row("gb1", "word " * 200, cmd="demo-budget")
+    out = process(row, {"budget_tokens": 10})
+    assert "budget_fit" in out["processing"]["applied"]
+    assert "tokens omitted" in Path(out["view"]["path"]).read_text()
+
+
+def test_append_truncated_path_skips_when_hint_has_marker():
+    from multi_cli.plugins import _engine
+    row = {"hint": "full output: stdout.path", "_view_truncated": True,
+           "stdout": {"path": "/spill/x"}}
+    _engine._append_truncated_path(row)
+    assert row["hint"] == "full output: stdout.path"
+
+
+def test_preserve_rows_builder_failure_no_verdict(monkeypatch):
+    from multi_cli.plugins import _answers as ans
+    monkeypatch.setattr(ans, "build", lambda *a, **k: False)
+    row = make_row("gp1", "42\tFix\tOPEN\n", cmd="gh pr list")
+    out = process(row, {})
+    assert "verdict" not in out["processing"]
+
+
+def test_engine_budget_fit_within_budget():
+    def ident(self, doc):
+        return doc
+    make_plugin("demo/budget2", ("demo-budget2",), transform=ident)
+    row = make_row("gb2", "small\n", cmd="demo-budget2")
+    out = process(row, {"budget_tokens": 1000})
+    assert "budget_fit" not in out["processing"]["applied"]
+
+
+def test_append_truncated_path_prefers_errors_file():
+    from multi_cli.plugins import _engine
+    row = {"hint": "", "_view_truncated": True,
+           "errors": {"file": "/spill/x.errors"},
+           "stdout": {"path": "/spill/x.stdout"}}
+    _engine._append_truncated_path(row)
+    assert row["hint"] == "failures: /spill/x.errors full output: /spill/x.stdout"
+    row2 = {"hint": "", "_view_truncated": True,
+            "errors": {"file": "/spill/y.errors"}, "stdout": {}}
+    _engine._append_truncated_path(row2)
+    assert row2["hint"] == "failures: /spill/y.errors"
+
+
+def test_preserve_rows_publishes_counts():
+    row = make_row("gp2", "42\tFix\tOPEN\n43\tAdd\tOPEN\n", cmd="gh pr list")
+    out = process(row, {})
+    assert out["processing"].get("counts") == {"objects": 2}
+    assert out["processing"].get("verdict") == "ok"
+
+
+def test_sys_diff_stderr_failure_verdict():
+    row = make_row("sd1", "", err="error: boom\n", cmd="diff a b", exit_=1)
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "failed"
+    assert out["processing"].get("counts") == {"hunks": 0, "added": 0, "deleted": 0}
+
+
+def test_docker_exec_content_delivery_counts():
+    row = make_row("de1", "file1\nfile2\n", cmd="docker exec c1 ls")
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "ok"
+    assert out["processing"].get("counts") == {"exit": 0, "lines": 2, "errors": 0}
+
+
+def test_script_success_content_delivery_counts():
+    row = make_row("sp1", "out 1\nout 2\n", cmd="python3 x.py")
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "ok"
+    assert out["processing"].get("counts") == {"lines": 2, "errors": 0}
+
+
+def test_find_partial_verdict_and_counts():
+    row = make_row("fd1", "./a.py\n", err="find: ./secret: Permission denied\n",
+                   cmd="find .", exit_=1)
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "partial"
+    assert out["processing"].get("counts") == {"total": 1}
+    view = Path(out["view"]["path"]).read_text(encoding="utf-8")
+    assert "./a.py" in view and "Permission denied" in view
+
+
+def test_grep_mixed_stdout_preserved():
+    err = "".join(f"grep: a.py: Permission denied {i}\n" for i in range(150))
+    row = make_row("gm1", "a.py:1:foo\n", err=err, cmd="grep -nH foo a.py", exit_=2)
+    out = process(row, {})
+    view = Path(out["view"]["path"]).read_text(encoding="utf-8")
+    assert "a.py:1:foo" in view
+    assert ".stdout" in view  # маркер усечения указывает на stdout (матчи там)
+
+
+def test_compose_logs_guard_and_exited_verdict():
+    row = make_row("cl1", "app-1  | Started server on :8080\n",
+                   cmd="docker compose logs app")
+    out = process(row, {})
+    view = Path(out["view"]["path"]).read_text(encoding="utf-8")
+    assert "service=" not in view
+    assert out["processing"].get("counts", {}).get("lines") == 1
+
+    row = make_row("cl2", "NAME IMAGE COMMAND SERVICE CREATED STATUS\n"
+                   "app-1 img \"run\" app 1m ago Exited (1) 1m ago\n",
+                   cmd="docker compose ps")
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "failed"
+    assert out["processing"].get("counts", {}).get("failed") == 1
+
+
+def test_gh_run_view_failed_jobs():
+    row = make_row("gr1", "✓ build\nX test (failed)\n✓ deploy\n",
+                   cmd="gh run view 123")
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "failed"
+    assert out["processing"].get("counts") == {"jobs": 3, "failed": 1}
+
+
+def test_engine_oversize_refusal_explicit():
+    def ident(self, doc):
+        return doc
+    make_plugin("demo/oversize", ("demo-oversize",), transform=ident,
+                answers="inventory")
+    row = make_row("ov1", "word " * 50, cmd="demo-oversize")
+    out = process(row, {"max_input_bytes": 10})
+    assert out["processing"].get("state") == "skipped_no_answer"
+    assert "answer unavailable" in out.get("hint", "")
+
+
+def test_tail_follow_clustered_refused():
+    row = make_row("tf1", "line\n", cmd="tail -F f.log")
+    out = process(row, {})
+    assert out["processing"].get("state") == "skipped_no_answer"
+
+
+def test_script_flag_candidates_accepted():
+    for ident, cmd in (("sc1", "python3 -u x.py"), ("sc2", "bash -e x.sh"),
+                       ("sc3", "pwsh -file x.ps1"), ("sc4", "php -l x.php")):
+        row = make_row(ident, "hello\n", cmd=cmd)
+        out = process(row, {})
+        assert out["processing"].get("state") != "skipped_no_answer", cmd
+        assert out["processing"].get("plugin") not in ("generic", ""), cmd
+
+
+def test_match_exclude_only_position_one():
+    row = make_row("ex1", "hi\n", cmd="python3 x.py -c")
+    out = process(row, {})
+    assert out["processing"].get("plugin") == "script/python-file"
+
+
+def test_normalize_tokens_python_sh():
+    from multi_cli.plugins import _dispatch
+    assert _dispatch.normalize_tokens(["python3.11", "x.py"])[0] == "python3"
+    assert _dispatch.normalize_tokens(["python", "x.py"])[0] == "python3"
+    assert _dispatch.normalize_tokens(["sh", "x.sh"])[0] == "bash"
+    assert _dispatch.normalize_tokens(["/usr/bin/python3.11", "x.py"])[0] == "python3"
+
+
+def test_engine_verdict_published_without_counts_dict():
+    def ident(self, doc):
+        doc.answer("ok", None, ["fact"])
+        doc.text = ""
+        return doc
+    make_plugin("demo/nocounts", ("demo-nocounts",), transform=ident, on_empty="ok")
+    row = make_row("nc1", "hi\n", cmd="demo-nocounts")
+    out = process(row, {})
+    assert out["processing"].get("verdict") == "ok"
+    assert out["processing"].get("state") == "skipped_not_smaller"
+    assert "counts" not in out["processing"]
+
+
+def test_rg_error_exit_keeps_stdout_and_stderr():
+    row = make_row("rg2", "a.py:1:foo\n",
+                   err="rg: a.py: Permission denied (os error 13)\n",
+                   cmd="rg foo a.py", exit_=2)
+    out = process(row, {})
+    view = Path(out["view"]["path"]).read_text(encoding="utf-8")
+    assert "a.py:1:foo" in view
+    assert "Permission denied" in view

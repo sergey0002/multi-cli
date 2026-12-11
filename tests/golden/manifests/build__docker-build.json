@@ -17,9 +17,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "image built — do NOT read stdout/stderr; nothing to inspect.",
+      "hint": "status: ok; answer: view",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -27,15 +28,17 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:build/docker-build",
-        "on_empty:warn"
+        "on_empty:warn",
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "image built — do NOT read stdout/stderr; nothing to inspect.",
+      "state": "applied",
+      "hint": "status: ok; answer: view",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
@@ -49,9 +52,10 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "image built — do NOT read stdout/stderr; nothing to inspect.",
+      "hint": "status: ok; answer: view",
       "answers": "verdict_failures",
-      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 2\nitem: #1 DONE 1.2s\nitem: Successfully built abcdef123456\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 2\nitem: #1 DONE 1.2s\nitem: Successfully built abcdef123456\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -66,9 +70,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный вывод сборки: stdout.path / stderr.path",
+      "hint": "build output: stdout.path / stderr.path",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

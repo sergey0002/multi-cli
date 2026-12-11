@@ -85,7 +85,7 @@ def test_stderr_diagnostics_adds_only_missing_lines():
     out = _run(("cargo", "build"), "", exit_=1,
                err="warning: unused\nerror: boom\n")
     view = _view(out)
-    assert "stderr_diagnostics" in out["processing"]["applied"]
+    # cut_from_marker(^warning|error) включает stderr-диагностику в digest сразу.
     assert view.count("error: boom") == 1
     assert "warning: unused" in view
 

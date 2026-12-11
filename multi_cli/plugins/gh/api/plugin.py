@@ -7,7 +7,7 @@ class GhApi(Plugin):
     on_empty = 'warn'
     caption = "gh api JSON digest"
     argv_prefix = ("gh", "api")
-    hint = "поля: gh api repos/x --jq .name; листинг: gh api --paginate"
+    hint = "fields: gh api repos/x --jq .name; listing: gh api --paginate"
 
     def transform(self, doc):
         return doc

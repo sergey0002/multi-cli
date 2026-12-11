@@ -9,16 +9,17 @@
       "input": "Checking formatting...\n[warn] src/order.js\n",
       "stderr": "",
       "exit": 1,
-      "view": "[warn] src/order.js\n",
+      "view": "Checking formatting...\n[warn] src/order.js\n",
       "has_view": true,
       "applied": [
         "plugin:lint/prettier",
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "формат: prettier --write .",
+      "hint": "format: prettier --write .",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "empty",
@@ -32,40 +33,46 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "format check clean — do NOT read stdout/view.",
+      "hint": "status: ok; answer: view; format check: clean",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "large",
       "input": "Checking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\n",
       "stderr": "",
       "exit": 1,
-      "view": "verdict: failed\ncounts: passed=0 failed=0 skipped=200 errors=0\nitems: 1\nitem: [warn] src/order.js\nwhere: full=<spill>/2026-12-11/<id>.stdout errors=<spill>/2026-12-11/<id>.stderr",
+      "view": "Checking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\n… [250 lines omitted · 100+50 shown]. Full output: <spill>/2026-12-11/<id>.stdout\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js\nChecking formatting...\n[warn] src/order.js",
       "has_view": true,
       "applied": [
-        "plugin:lint/prettier"
+        "plugin:lint/prettier",
+        "preview",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "формат: prettier --write .",
+      "hint": "failures: <spill>/2026-12-11/<id>.errors full output: <spill>/2026-12-11/<id>.stdout format: prettier --write .",
       "answers": "verdict_failures",
-      "expect_answer": "verdict: failed\ncounts: passed=0 failed=0 skipped=200 errors=0\nitems: 1\nitem: [warn] src/order.js\nwhere: full=<spill>/2026-12-11/<id>.stdout errors=<spill>/2026-12-11/<id>.stderr"
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "view": "error: simulated failure\n",
       "has_view": true,
       "applied": [
         "plugin:lint/prettier",
-        "errors_section"
+        "errors_section_skipped",
+        "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "формат: prettier --write .",
+      "hint": "format: prettier --write .",
       "answers": "verdict_failures",
-      "expect_answer": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

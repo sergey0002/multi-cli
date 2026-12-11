@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._dispatch import tokenize
+from ._dispatch import normalize_tokens, tokenize
 from ._doc import OutputDoc
 
 PLUGINS: dict[str, type] = {}
@@ -39,6 +39,18 @@ METADATA_TYPES: dict[str, tuple[type, ...]] = {
     "redacts_secrets": (bool,),
     "tests": (tuple, list),
     "children": (tuple, list),
+    "inject": (dict,),
+    "capabilities": (tuple, list),
+    "preview_min_lines": (int,),
+    "preview_head": (int,),
+    "preview_tail": (int,),
+    "min_input_length": (int,),
+    "min_input_tokens": (int,),
+    "ratio_gate": (int, float),
+    "recover_critical_lines": (int,),
+    "noise_lines": (tuple, list),
+    "json_compact": (bool,),
+    "ansi": (bool,),
 }
 
 
@@ -61,6 +73,17 @@ class Plugin:
     exclude_argv: tuple[str, ...] = ()
     tests: tuple[dict, ...] = ()           # golden: input -> expected
     children: tuple[dict, ...] = ()
+    inject: dict = {}
+    preview_min_lines: int | None = None
+    preview_head: int | None = None
+    preview_tail: int | None = None
+    min_input_length: int | None = None
+    min_input_tokens: int | None = None
+    ratio_gate: float | None = None
+    recover_critical_lines: int | None = None
+    noise_lines: tuple | None = None
+    json_compact: bool | None = None
+    ansi: bool | None = None
 
     def __init__(self, cfg: dict | None = None) -> None:
         self.cfg: dict = dict(cfg or {})
@@ -125,10 +148,41 @@ def validate_plugin(cls: type) -> None:
     streams = getattr(cls, "streams", "stdout")
     if streams not in ("stdout", "stderr", "both"):
         raise ValueError(f"plugin {name}: bad streams {streams!r}")
+    answers = getattr(cls, "answers", None)
+    if answers is not None:
+        from . import _answers as _answers_mod
+        if answers not in _answers_mod.SLUGS:
+            raise ValueError(f"plugin {name}: unknown answers {answers!r}")
+    caption = getattr(cls, "caption", "") or ""
+    if caption and (not caption.isascii() or len(caption) > 80):
+        raise ValueError(f"plugin {name}: caption must be ASCII, <=80 chars")
+    on_empty = getattr(cls, "on_empty", "warn")
+    if isinstance(on_empty, dict):
+        policy = str(on_empty.get("policy", "message") or "message")
+        if policy not in ("ok", "warn", "error", "original", "message"):
+            raise ValueError(f"plugin {name}: bad on_empty policy {policy!r}")
+    original = getattr(cls, "original", "never")
+    orig_policy = (str(original.get("policy", "never") or "never")
+                   if isinstance(original, dict) else str(original))
+    if orig_policy not in ("never", "always", "only", "on_error"):
+        raise ValueError(f"plugin {name}: bad original policy {orig_policy!r}")
+    view_format = getattr(cls, "view_format", None)
+    if view_format is not None and view_format not in ("lines", "json", "tree", "answer"):
+        raise ValueError(f"plugin {name}: bad view_format {view_format!r}")
+    allowed = set(METADATA_TYPES)
+    for base in cls.__mro__[1:]:
+        allowed.update(vars(base))
+    unknown = sorted(
+        key for key, value in vars(cls).items()
+        if not key.startswith("_") and key not in allowed and not callable(value))
+    if unknown:
+        raise TypeError(f"plugin {name}: unknown attributes {unknown}")
 
 
 def register(cls: type) -> type:
     """Зарегистрировать класс плагина (name + argv_prefix обязательны)."""
+    if not (isinstance(cls, type) and issubclass(cls, Plugin)):
+        raise TypeError("plugin class must subclass Plugin")
     validate_plugin(cls)
     name = getattr(cls, "name", None) or cls.__name__
     PLUGINS[name] = cls
@@ -140,9 +194,13 @@ def reset() -> None:
     PLUGINS.clear()
     global _LOADED
     _LOADED = False
+    _LOAD_REPORT["loaded"] = {}
+    _LOAD_REPORT["shadowed"] = []
+    _LOAD_REPORT["errors"] = []
 
 
 _LOADED = False
+_LOAD_REPORT: dict = {"loaded": {}, "shadowed": [], "errors": []}
 
 
 def _ensure_loaded() -> None:
@@ -152,9 +210,16 @@ def _ensure_loaded() -> None:
         return
     try:
         from . import _loader
-        _loader.load_plugins()
-    except Exception:
-        pass
+        report = _loader.load_plugins() or {}
+    except Exception as exc:
+        report = {"loaded": {}, "shadowed": [],
+                  "errors": [f"{type(exc).__name__}: {exc}"]}
+    _LOAD_REPORT.update(report)
+    if report.get("shadowed") or report.get("errors"):
+        from .. import errlog
+        errlog.log("engine", "plugin_load",
+                   f"shadowed={report.get('shadowed')} errors={report.get('errors')}",
+                   plugin="loader")
     _LOADED = True
 
 
@@ -174,6 +239,7 @@ def _prefix_score(argv, prefix) -> int | None:
 
 def match(argv: tuple[str, ...] | list[str]) -> type | None:
     """Самый специфичный плагин по префиксу argv (``*`` = любой токен)."""
+    argv = tuple(normalize_tokens(list(argv)))
     best: type | None = None
     best_score = -1
     for cls in PLUGINS.values():
@@ -182,7 +248,7 @@ def match(argv: tuple[str, ...] | list[str]) -> type | None:
         if score is None:
             continue
         exclude = tuple(getattr(cls, "exclude_argv", ()) or ())
-        if exclude and any(tok in exclude for tok in argv):
+        if exclude and len(argv) > 1 and argv[1] in exclude:
             continue
         name = getattr(cls, "name", "")
         if (score > best_score
@@ -372,7 +438,8 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
     doc.streams = streams
 
     limit = int(pcfg.get("max_input_bytes", DEFAULT_MAX_INPUT_BYTES) or 0)
-    if limit and len(doc.raw_text.encode("utf-8", errors="replace")) > limit:
+    if limit and (len(doc.raw_text.encode("utf-8", errors="replace"))
+                   + len((doc.stderr_text or "").encode("utf-8", errors="replace"))) > limit:
         applied.append("skipped_plugin_input")
         return None
 

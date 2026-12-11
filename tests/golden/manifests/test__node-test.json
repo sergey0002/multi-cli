@@ -15,12 +15,14 @@
       "has_view": true,
       "applied": [
         "plugin:test/node-test",
+        "errors_section_skipped",
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "tests passed; no output to inspect",
+      "hint": "full report: stdout.path; single test: --test-name-pattern",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "tap fail",
@@ -35,9 +37,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный отчёт: stdout.path; один тест: --test-name-pattern",
+      "hint": "full report: stdout.path; single test: --test-name-pattern",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "spec",
@@ -52,9 +55,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный отчёт: stdout.path; один тест: --test-name-pattern",
+      "hint": "full report: stdout.path; single test: --test-name-pattern",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "dot",
@@ -65,12 +69,14 @@
       "has_view": true,
       "applied": [
         "plugin:test/node-test",
+        "errors_section_skipped",
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "tests passed; no output to inspect",
+      "hint": "full report: stdout.path; single test: --test-name-pattern",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -78,15 +84,17 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:test/node-test",
-        "on_empty:warn"
+        "on_empty:warn",
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "tests passed; no output to inspect",
+      "state": "applied",
+      "hint": "status: ok; answer: view; tests: passed",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     }
   ]
 }

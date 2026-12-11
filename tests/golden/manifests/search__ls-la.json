@@ -16,9 +16,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "directory listed — do NOT read stdout unless a name is missing.",
+      "hint": "status: ok; answer: view; directory: listed",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "missing directory explains failure",
@@ -32,9 +33,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "содержимое каталога: ls -la <dir>; только имена: ls <dir>; дерево: tree <dir>",
+      "hint": "directory contents: ls -la <dir>; names only: ls <dir>; tree: tree <dir>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "empty directory reports zero entries",
@@ -47,9 +49,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "directory listed — do NOT read stdout unless a name is missing.",
+      "hint": "status: ok; answer: view; directory: listed",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "empty"
     }
   ]
 }

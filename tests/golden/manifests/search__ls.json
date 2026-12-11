@@ -16,9 +16,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
+      "hint": "text search: multi-search --root DIR --include 'GLOB' --pattern REGEX; default: tree; compact lists: --files-with-matches, --count; directory structure: tree",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "empty",
@@ -32,9 +33,10 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
+      "hint": "text search: multi-search --root DIR --include 'GLOB' --pattern REGEX; default: tree; compact lists: --files-with-matches, --count; directory structure: tree",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "large",
@@ -48,9 +50,10 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен. полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout text search: multi-search --root DIR --include 'GLOB' --pattern REGEX; default: tree; compact lists: --files-with-matches, --count; directory structure: tree",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "failure",
@@ -63,9 +66,10 @@
         "plugin:search/ls"
       ],
       "state": "applied",
-      "hint": "critical match lines: <spill>/2026-12-11/<id>.errors Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
+      "hint": "critical match lines: <spill>/2026-12-11/<id>.errors text search: multi-search --root DIR --include 'GLOB' --pattern REGEX; default: tree; compact lists: --files-with-matches, --count; directory structure: tree",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "long listing",
@@ -83,9 +87,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
+      "hint": "text search: multi-search --root DIR --include 'GLOB' --pattern REGEX; default: tree; compact lists: --files-with-matches, --count; directory structure: tree",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     }
   ]
 }

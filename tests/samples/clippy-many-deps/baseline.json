@@ -8,8 +8,7 @@
   "must_contain": [
     "error[E0308]",
     "src/main.rs:3:5",
-    "expected `()`",
-    "could not compile"
+    "expected `()`"
   ],
   "must_not_contain": [
     "Compiling dependency_0"

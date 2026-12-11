@@ -17,9 +17,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "все: docker ps -a; логи: docker logs <id>",
+      "hint": "all: docker ps -a; logs: docker logs <id>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -33,41 +34,44 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "все: docker ps -a; логи: docker logs <id>",
+      "hint": "all: docker ps -a; logs: docker logs <id>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
       "input": "CONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\nCONTAINER ID IMAGE STATUS\na1b2 app:1.0 Up\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: ok\ncounts: objects=400\nitems: 3\nitem: CONTAINER ID IMAGE STATUS\nitem: a1b2 app:1.0 Up\nitem: ... 280 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "view": "verdict: ok\ncounts: objects=399\nitems: 2\nitem: a1b2 app:1.0 Up\nitem: CONTAINER ID IMAGE STATUS\nomitted: 279\nwhere: full=<spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:docker/ps",
         "preview"
       ],
       "state": "applied",
-      "hint": "все: docker ps -a; логи: docker logs <id>",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout all: docker ps -a; logs: docker logs <id>",
       "answers": "inventory",
-      "expect_answer": "verdict: ok\ncounts: objects=400\nitems: 3\nitem: CONTAINER ID IMAGE STATUS\nitem: a1b2 app:1.0 Up\nitem: ... 280 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: objects=399\nitems: 2\nitem: a1b2 app:1.0 Up\nitem: CONTAINER ID IMAGE STATUS\nomitted: 279\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "verdict: failed\ncounts: objects=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "view": "verdict: failed\ncounts: objects=0\nitems: 1\nitem: error: simulated failure\nwhere: none",
       "has_view": true,
       "applied": [
         "plugin:docker/ps",
         "errors_section"
       ],
       "state": "applied",
-      "hint": "все: docker ps -a; логи: docker logs <id>",
+      "hint": "all: docker ps -a; logs: docker logs <id>",
       "answers": "inventory",
-      "expect_answer": "verdict: failed\ncounts: objects=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: objects=0\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "expect_verdict": "failed"
     }
   ]
 }

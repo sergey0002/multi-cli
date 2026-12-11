@@ -46,7 +46,7 @@ CASES: dict[str, tuple[tuple[str, ...], str, int, str, tuple[str, ...]]] = {
                    ("fix order total", "src/order.py")),
     "git/push": (("git", "push"), "Enumerating objects: 10\n   main -> main\n", 0, "",
                  ("main -> main",)),
-    "git/stash": (("git", "stash"), "stash@{0}: WIP on main: abc fix\n", 0, "",
+    "git/stash": (("git", "stash", "list"), "stash@{0}: WIP on main: abc fix\n", 0, "",
                   ("stash@{0}",)),
     "git/branch": (("git", "branch"), "* main\n  dev\n", 0, "", ("* main", "dev")),
     "git/remote": (("git", "remote", "-v"), "origin\thttps://example.com/p.git (fetch)\n", 0, "",
@@ -66,9 +66,9 @@ CASES: dict[str, tuple[tuple[str, ...], str, int, str, tuple[str, ...]]] = {
     "test/cargo-test": (("cargo", "test"), "failures:\nthread test panicked at src/lib.rs:12: bad\n",
                         1, "", ("panicked",)),
     "lint/ruff": (("ruff", "check"), "a.py:1:1: F401 unused\na.py:2:1: F401 unused\n", 1, "",
-                  ("a.py (2)",)),
+                  ("a.py:1:1", "a.py:2:1")),
     "lint/eslint": (("eslint",), "src/a.js:4:2: error Unexpected var [no-var]\n", 1, "",
-                    ("src/a.js (1)",)),
+                    ("src/a.js:4:2",)),
     "lint/tsc": (("tsc", "--noEmit"), "src/a.ts(4,7): error TS2322: bad type\n", 1, "",
                  ("error TS2322",)),
     "lint/mypy": (("mypy", "src"), "src/a.py:4: error: bad return [return-value]\n", 1, "",
@@ -187,6 +187,30 @@ def _needless_where(view: str, text: str) -> bool:
     return bool(src) and all(ln in view for ln in src)
 
 
+def _projected_blob(out: dict) -> str:
+    """exec-passthrough + compact projection: что агент видит без spill."""
+    from multi_cli import exec as exec_mod
+    from multi_cli import rowview
+    pcfg = {"passthrough": {"enabled": True, "keep_spill": True,
+                            "max_bytes": PASSTHROUGH_MAX,
+                            "single_position_only": True,
+                            "ansi": True, "safe_list": True}}
+    exec_mod._apply_passthrough([out], pcfg, {})
+    return json.dumps(rowview.project_row(out, pcfg), ensure_ascii=False)
+
+
+def _projected_blob(out: dict) -> str:
+    """exec-passthrough + compact projection: что агент видит без spill."""
+    from multi_cli import exec as exec_mod
+    from multi_cli import rowview
+    pcfg = {"passthrough": {"enabled": True, "keep_spill": True,
+                            "max_bytes": PASSTHROUGH_MAX,
+                            "single_position_only": True,
+                            "ansi": True, "safe_list": True}}
+    exec_mod._apply_passthrough([out], pcfg, {})
+    return json.dumps(rowview.project_row(out, pcfg), ensure_ascii=False)
+
+
 def survey() -> list[dict]:
     """Одна строка на плагин: состояние, форма, размер и потерянные факты."""
     rows: list[dict] = []
@@ -196,8 +220,7 @@ def survey() -> list[dict]:
     _pyplugin._ensure_loaded()
     for name, argv, text, exit_, err, fact in ADVERSARIAL:
         out, view = _run(argv, text, exit_, err, tmp)
-        blob = view or (Path(out["stdout"]["path"]).read_text(encoding="utf-8")
-                        if out.get("stdout", {}).get("path") else "")
+        blob = view or _projected_blob(out)
         blob += " verdict=" + str((out.get("processing") or {}).get("verdict") or "")
         rows.append({"plugin": name, "state": out["processing"].get("state"),
                      "format": (out.get("view") or {}).get("format"),
@@ -209,8 +232,8 @@ def survey() -> list[dict]:
     for name, (argv, text, exit_, err, facts) in CASES.items():
         out, view = _run(argv, text, exit_, err, tmp)
         proc = out.get("processing") or {}
-        inline_ok = not view and len((text + err).encode()) <= PASSTHROUGH_MAX
-        missing = [] if inline_ok else [f for f in facts if f not in view]
+        blob = view or _projected_blob(out)
+        missing = [f for f in facts if f not in blob]
         rows.append({"plugin": name, "state": proc.get("state"),
                      "format": (out.get("view") or {}).get("format"),
                      "verdict": proc.get("verdict"),
@@ -236,12 +259,21 @@ def _problems(rows: list[dict]) -> list[dict]:
 
 def audit() -> list[dict]:
     """Пробелы достаточности: потерянные факты или лишняя ссылка (6.37)."""
-    return _problems(survey())
+    problems = _problems(survey())
+    from multi_cli.plugins import _pyplugin
+    _pyplugin._ensure_loaded()
+    registered = {cls.name for cls in _pyplugin.PLUGINS.values()}
+    missing = sorted(registered - set(CASES))
+    extra = sorted(set(CASES) - registered)
+    if missing or extra:
+        problems.append({"plugin": "-", "state": None, "format": None,
+                         "missing": [f"нет CASES: {missing}", f"лишние CASES: {extra}"]})
+    return problems
 
 
 def render(problems: list[dict], rows: list[dict] | None = None) -> str:
     rows = survey() if rows is None else rows
-    lines = ["# Достаточность ответов плагинов (2026-12-10)", "",
+    lines = ["# Достаточность ответов плагинов", "",
              "Сгенерировано: `python3 scripts/audit_sufficiency.py`. Проверка 6.20: "
              "агент получает решающие факты из row+view и не читает `stdout.path` "
              "вслепую и не повторяет команду.", "",
@@ -259,30 +291,6 @@ def render(problems: list[dict], rows: list[dict] | None = None) -> str:
              "только в stderr, очень длинный путь в статусе.",
              "5. 6.37: ссылка `where` не публикуется, если ответ уже содержит все "
              "строки источника.", "",
-             "## Найдено и исправлено", "",
-             "| Дефект (до) | Где | Исправление |",
-             "|---|---|---|",
-             "| `verdict: ok` при провале (exit скрыт pipeline'ом) | "
-             "`cargo-test`, `jest`, `eslint`, `cargo-build`, `clippy`, "
-             "`git/commit`, `git/status` | counts из строк `FAIL`/`FAILED`/`error`, "
-             "вердикт `failed`; при отсутствии items — строки ошибок |",
-             "| дубликаты `items` (121×, 66×) | `blame`, `remote`, `stash`, `diff` | "
-             "дедуп с сохранением порядка первого вхождения |",
-             "| `where: full=<spill>` в коротком ответе (больше источника) | все "
-             "answer-плагины | `where` только при усечении или источнике > 800 Б (6.37) |",
-             "| пустые counts (`commits=0`) | `blame` и окна строк | "
-             "`counts: {lines: N}` для не-истории |",
-             "| провал без причины в ответе | `inventory`, `ref_list`, `change_set` | "
-             "`items = _error_lines(text)` при exit ≠ 0 и пустом ответе |",
-             "| `git diff` без per-file статистики | `git/diff` | "
-             "`item: modified <path> +N -M` |",
-             "| `git status` без ветки | `git/status` | строки `## …` в items |",
-             "| `http_result` без тела | `build/curl` | превью тела (head 20/tail 10) |",
-             "| view дублировал инлайн-канал (small output) | compact-проекция | "
-             "публикуется одна форма — более компактная (6.37) |",
-             "| stderr вставлялся в view второй раз | `cargo-build`, `clippy` | "
-             "добавляются только отсутствующие строки |",
-             "",
              "## Матрица достаточности", "",
              "| Плагин | Состояние | Форма | verdict | view, Б | источник, Б | "
              "Решающие факты |",

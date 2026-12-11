@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import pytest
 
-from multi_cli.plugins import _pyplugin, process
+from multi_cli.plugins import Plugin, _pyplugin, process
 from multi_cli.plugins._doc import OutputDoc
 
 
-class Upper:
+class Upper(Plugin):
     name = "test/upper"
     argv_prefix = ("mytool",)
 
@@ -15,7 +15,7 @@ class Upper:
         return doc.replace(doc.text.upper())
 
 
-class Boom:
+class Boom(Plugin):
     name = "test/boom"
     argv_prefix = ("boom",)
 
@@ -23,7 +23,7 @@ class Boom:
         raise RuntimeError("boom")
 
 
-class Longer:
+class Longer(Plugin):
     name = "test/longer"
     argv_prefix = ("mytool", "run")
 
@@ -45,7 +45,7 @@ def _doc(argv=("mytool", "run"), text="hello world"):
 
 def test_register_requires_prefix():
     with pytest.raises(ValueError, match="argv_prefix"):
-        _pyplugin.register(type("NoPrefix", (), {"name": "x"}))
+        _pyplugin.register(type("NoPrefix", (Plugin,), {"name": "x"}))
 
 
 def test_match_prefers_longest_prefix():
@@ -131,3 +131,75 @@ def test_engine_stage_skipped_by_guard(tmp_path):
     result = process(row, {"plugins": {"test/upper": {"max_input_bytes": 5}}})
     assert "skipped_plugin_input" in result["processing"]["applied"]
     assert "plugin:test/upper" not in result["processing"]["applied"]
+
+
+def test_validate_rejects_unknown_answers():
+    class BadAnswers(Plugin):
+        name = "test/badans"
+        argv_prefix = ("badans",)
+        answers = "nope"
+        def transform(self, doc):
+            return doc
+    with pytest.raises(ValueError, match="unknown answers"):
+        _pyplugin.register(BadAnswers)
+
+
+def test_validate_rejects_bad_caption_and_policies():
+    class BadCaption(Plugin):
+        name = "test/badcap"
+        argv_prefix = ("badcap",)
+        caption = "x" * 81
+    with pytest.raises(ValueError, match="caption"):
+        _pyplugin.register(BadCaption)
+    class BadOnEmpty(Plugin):
+        name = "test/badempty"
+        argv_prefix = ("badempty",)
+        on_empty = {"policy": "bogus"}
+    with pytest.raises(ValueError, match="on_empty"):
+        _pyplugin.register(BadOnEmpty)
+    class BadOriginal(Plugin):
+        name = "test/badorig"
+        argv_prefix = ("badorig",)
+        original = "bogus"
+    with pytest.raises(ValueError, match="original"):
+        _pyplugin.register(BadOriginal)
+    class BadFormat(Plugin):
+        name = "test/badfmt"
+        argv_prefix = ("badfmt",)
+        view_format = "yaml"
+    with pytest.raises(ValueError, match="view_format"):
+        _pyplugin.register(BadFormat)
+
+
+def test_validate_rejects_unknown_attributes_and_non_plugin():
+    class UnknownAttr(Plugin):
+        name = "test/unknownattr"
+        argv_prefix = ("unknownattr",)
+        bogus_attr = 1
+    with pytest.raises(TypeError, match="unknown attributes"):
+        _pyplugin.register(UnknownAttr)
+    class Plain:
+        name = "test/plain"
+        argv_prefix = ("plain",)
+    with pytest.raises(TypeError, match="subclass Plugin"):
+        _pyplugin.register(Plain)
+
+
+def test_instantiate_no_cfg_init_fallback():
+    class NoCfg(Plugin):
+        name = "test/nocfg"
+        argv_prefix = ("nocfg",)
+        def __init__(self):
+            pass
+    assert isinstance(_pyplugin._instantiate(NoCfg, {}), NoCfg)
+
+
+def test_engine_plugin_error_state(tmp_path):
+    spill = tmp_path / "out.txt"
+    spill.write_text("hello\n", encoding="utf-8")
+    row = {"id": "boom1", "cmd": "boom run", "status": "ok", "exit": 0,
+           "stdout": {"path": str(spill)}, "attrs": {}}
+    _pyplugin.register(Boom)
+    out = process(row, {})
+    assert out["processing"]["state"] == "failed_fail_open"
+    assert any(a.startswith("plugin_error:") for a in out["processing"]["applied"])

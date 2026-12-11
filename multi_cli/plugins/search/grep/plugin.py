@@ -5,12 +5,12 @@ _CAP = 130
 _TAIL = 30
 
 
-def _cap(doc):
+def _cap(doc, full_key="stdout_path"):
     lines = doc.lines
     if len(lines) <= _CAP:
         return doc
     omitted = len(lines) - _CAP
-    full = doc.settings.get("stdout_path") or ""
+    full = doc.settings.get(full_key) or ""
     marker = f"… [{omitted} lines omitted"
     return doc.replace("\n".join(
         lines[:_CAP - _TAIL] + [marker + (f" · full: {full}]" if full else "]")]
@@ -27,13 +27,18 @@ class SearchGrep(Plugin):
     preview_min_lines = 120
     preview_head = 100
     preview_tail = 30
-    hint = "narrow: -w <term>, --include; только файлы: grep -l; context: -C N"
+    hint = "narrow: -w <term>, --include; files only: grep -l; context: -C N"
 
     def transform(self, doc):
         if doc.has(r"^--$"):                     # контекст -A/-B/-C сохраняется
             doc.mark("context_lines")
         if doc.exit_code not in (0, 1) and (doc.stderr_text or "").strip():
-            return _cap(doc.replace(doc.stderr_text))
+            body = doc.raw_text or ""
+            if body.strip():
+                # Смешанный вывод: матчи stdout сохраняем, stderr — следом.
+                return _cap(doc.replace(
+                    body.rstrip("\n") + "\n" + doc.stderr_text))
+            return _cap(doc.replace(doc.stderr_text), full_key="stderr_path")
         grouped = doc.search_groups_unambiguous()
         doc = doc.truncate_lines(300)
         if grouped:

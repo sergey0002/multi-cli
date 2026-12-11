@@ -395,7 +395,7 @@ def test_many_errors_inline_once_and_full_sidecar():
                    'stderr': store.spill('cap', 'stderr', '')}, {'ratio_gate': 2.0})
     view = Path(row['view']['path']).read_text()
     assert sum('ERROR: issue-' in line for line in view.splitlines()) == 10
-    assert '… ещё 10' in view and 'errors_inline_cap' in row['processing']['applied']
+    assert '… 10 more' in view and 'errors_inline_cap' in row['processing']['applied']
     assert all(f'ERROR: issue-{i:02}' in Path(row['errors']['file']).read_text() for i in range(20))
     assert Path(row['stdout']['path']).read_text() == text
 
@@ -598,7 +598,10 @@ def test_success_json_view_remains_parseable_with_critical_words(cmd):
                  'stdout':store.spill('json','stdout',text),
                  'stderr':store.spill('json','stderr','')}, {'ratio_gate':2})
     path=(row.get('view') or row['stdout'])['path']
-    assert json.loads(Path(path).read_text())==payload
+    parsed=json.loads(Path(path).read_text())
+    expected=[dict(p) for p in payload]
+    expected[0]['title']='fix error handling [unsafe marker removed]'
+    assert parsed==expected
 
 
 def test_cat_error_json_is_not_line_truncated():
@@ -613,7 +616,11 @@ def test_cat_error_json_is_not_line_truncated():
 
 def test_successful_prose_is_not_error_but_explicit_diagnostic_is(capsys):
     rc,rows=call(capsys,'--cmd',"id=prose :: printf 'title: improve error handling in docs\\n'")
-    assert rc==0 and 'errors' not in rows[0]
+    # §2.5: sidecar всегда индексирует полный набор (проза — тоже в .errors),
+    # но view/SUMMARY-инъекции на успехе нет: строка уже видна в stdout.
+    assert rc==0 and rows[0]['errors']['count']==1
+    assert 'error handling' in Path(rows[0]['errors']['file']).read_text()
+    assert 'SUMMARY' not in rows[0]['stdout'].get('text','')
     rc,rows=call(capsys,'--cmd',"id=diag :: printf 'ERROR: repeated\\nERROR: repeated\\n'")
     assert rc==0 and rows[0]['errors']['count']==1
     assert 'ERROR: repeated ×2' in Path(rows[0]['errors']['file']).read_text()
@@ -1606,7 +1613,7 @@ def test_next_window_hint_is_a_runnable_quoted_read(tmp_path, capsys, signatures
     suffix=' signatures' if signatures else ''
     rc, rows=call(capsys,'--read',f'id=first :: {shlex.quote(str(source))} +1 1{suffix}')
     assert rc==0
-    command=rows[0]['hint'].split('command: ',1)[1].split(' (replace NEXT)',1)[0]
+    command=rows[0]['hint'].split('command example: ',1)[1].split(' (id=NEXT placeholder)',1)[0]
     argv=shlex.split(command)
     assert argv[:2]==['multi-exec','--read']
     rc, next_rows=call(capsys,*argv[1:])
@@ -2688,7 +2695,7 @@ def test_source_integrity_error_suppresses_unverified_preview_and_full(capsys, m
     assert executor._inline_preview(row, {}) is None
     monkeypatch.setattr(executor, '_run_cmd', lambda *a, **kw: dict(row))
     rc, rows = call(capsys, '--detail', 'full', '--cmd', 'id=broken :: echo ignored')
-    assert rc == 0 and rows[0]['source_error'] and rows[0]['full_error']
+    assert rc == 1 and rows[0]['source_error'] and rows[0]['full_error']
     assert 'stdout_text' not in rows[0] and 'stderr_text' not in rows[0]
 
 
@@ -2832,9 +2839,9 @@ def test_gh_pr_other_forms_preserve_complete_json(subcommand, status):
            'stderr': store.spill(ident, 'stderr', '')}
     result = process(row, {})
     view = Path(result['view']['path']).read_text()
-    assert json.loads(view) == json.loads(payload)
+    assert json.loads(view) == {**json.loads(payload), "title": "[unsafe marker removed] error"}
     assert '"value":1' in view and '"value":2' in view and '1e1000' in view
-    assert '<system-reminder>' in view
+    assert '<system-reminder>' not in view and '[unsafe marker removed]' in view
 
 
 def test_gh_pr_other_form_cli_preserves_text_and_allows_explicit_filter(capsys, monkeypatch, tmp_path):
@@ -2908,3 +2915,42 @@ def test_search_groups_only_explicit_file_labels(capsys, tmp_path, tool):
     view = Path(rows[0]['view']['path']).read_text()
     assert f'{first} (2)' in view and f'{second} (1)' in view
     assert 'search_group_ambiguous' not in rows[0]['processing']['applied']
+
+
+def test_read_window_sidecar_indexes_middle_criticals(capsys, tmp_path):
+    f = tmp_path / "big.txt"
+    lines = [f"line {i}" for i in range(300)]
+    lines[149] = "LINE150 the backup failed badly"
+    lines[150] = "ERROR: prefix diagnostic at 151"
+    f.write_text("\n".join(lines) + "\n")
+    rc, rows = call(capsys, '--read', f'id=rw :: {f} +1 300')
+    assert rc == 0
+    err_text = Path(rows[0]['errors']['file']).read_text()
+    assert 'backup failed badly' in err_text
+    assert 'prefix diagnostic' in err_text
+
+
+def test_cat_criticals_beyond_recovery_cap_in_sidecar():
+    from multi_cli.plugins import process
+    body = "\n".join(
+        (f"operation failed number {i}" if 120 <= i <= 144 else f"line {i}")
+        for i in range(300)) + "\n"
+    row = process({'id': 'catbig', 'cmd': 'cat f.txt', 'status': 'ok', 'exit': 0,
+                   'stdout': store.spill('catbig', 'stdout', body),
+                   'stderr': store.spill('catbig', 'stderr', ''), 'attrs': {}}, {})
+    err_text = Path(row['errors']['file']).read_text()
+    assert 'operation failed number 143' in err_text
+
+
+def test_rust_stderr_marker_when_cut_drops_early_line():
+    """Строка stderr до маркера cut теряется трансформом — движок добавляет её с маркером."""
+    from multi_cli.plugins import process
+    ident = 'rust-marker-851'
+    stderr = store.spill(ident, 'stderr', 'note: early line dropped by cut\nerror[E0308]: boom\n')
+    row = process({'id': ident, 'cmd': 'cargo build', 'status': 'error', 'exit': 1,
+                   'stdout': store.spill(ident, 'stdout', '   Compiling x v0.1.0\n'),
+                   'stderr': stderr}, {})
+    assert 'stderr_diagnostics' in row['processing']['applied']
+    view = Path(row['view']['path']).read_text()
+    assert '[multi-cli] stderr:' in view
+    assert 'note: early line dropped by cut' in view

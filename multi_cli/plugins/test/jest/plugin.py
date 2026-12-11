@@ -10,8 +10,8 @@ class Jest(Plugin):
     caption = "jest failures and summary"
     argv_prefix = ("jest",)
     always_view = True
-    hint = "паттерн: jest -t <name>; watch: jest --watch"
-    hint_ok = "tests passed — do NOT read stdout/view; nothing to inspect."
+    hint = "pattern: jest -t <name>; watch: jest --watch"
+    hint_ok = "status: ok; answer: view; tests: passed"
 
     def transform(self, doc):
         if doc.has(r"^FAIL "):

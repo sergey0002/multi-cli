@@ -8,7 +8,7 @@ class GitShow(GitPlugin):
     answers = "history"
     caption = "git show head and tail"
     argv_prefix = ("git", "show")
-    hint = "только имена файлов: git show --stat; конкретный файл: git show <rev>:<path>"
+    hint = "file names only: git show --stat; single file: git show <rev>:<path>"
 
     def transform(self, doc):
         argv = list(doc.argv or ())

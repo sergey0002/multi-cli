@@ -13,17 +13,17 @@
       "input": "file1\nfile2\n",
       "stderr": "",
       "exit": 0,
-      "view": "",
-      "has_view": false,
+      "view": "container=c exit=0 lines=2 errors=0\nfile1\nfile2\n",
+      "has_view": true,
       "applied": [
         "plugin:docker/exec",
-        "answer_kept_digest",
-        "plugin_byte_gate"
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "inner command finished; output summarized",
+      "state": "applied",
+      "hint": "status: ok; answer: view",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "inner error",
@@ -38,9 +38,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный вывод: stdout.path; stderr: stderr.path",
+      "hint": "full output: stdout.path; stderr: stderr.path",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "container not running",
@@ -55,9 +56,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный вывод: stdout.path; stderr: stderr.path",
+      "hint": "full output: stdout.path; stderr: stderr.path",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     },
     {
       "name": "pipes",
@@ -71,9 +73,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "inner command finished; output summarized полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout status: ok; answer: view",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -87,9 +90,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "inner command finished; output summarized",
+      "hint": "status: ok; answer: view",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "empty"
     }
   ]
 }

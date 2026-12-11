@@ -11,10 +11,10 @@ class CargoBuild(Plugin):
     caption = "cargo build errors"
     argv_prefix = ("cargo", "build")
     always_view = True
-    hint = "release: cargo build --release; зависимости: cargo tree"
+    hint = "release: cargo build --release; dependencies: cargo tree"
 
     def transform(self, doc):
-        if doc.has(r"^error(\[|:|s)"):
-            return doc.cut_from_marker(r"^error")
+        if doc.has(r"^(warning|error)(\[|:|s)"):
+            return doc.cut_from_marker(r"^(warning|error)")
         return doc.remove_lines(r"^\s+Compiling ", r"^\s+Finished ",
                                 r"^\s+Blocking ", r"^\s*$").truncate_lines(300)

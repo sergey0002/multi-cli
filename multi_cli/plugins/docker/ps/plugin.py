@@ -9,7 +9,7 @@ class DockerPs(Plugin):
     caption = "docker ps list"
     argv_prefix = ("docker", "ps")
     always_view = True
-    hint = "все: docker ps -a; логи: docker logs <id>"
+    hint = "all: docker ps -a; logs: docker logs <id>"
 
     def transform(self, doc):
         return doc.remove_lines(r"^\s*$").truncate_lines(240)

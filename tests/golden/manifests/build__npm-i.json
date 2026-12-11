@@ -17,9 +17,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "install completed — do NOT read stdout; dependencies: npm ls.",
+      "hint": "status: ok; answer: view; dependencies: npm ls",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -33,9 +34,10 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "install completed — do NOT read stdout; dependencies: npm ls.",
+      "hint": "status: ok; answer: view; dependencies: npm ls",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
@@ -48,9 +50,10 @@
         "plugin:build/npm-i"
       ],
       "state": "applied",
-      "hint": "install completed — do NOT read stdout; dependencies: npm ls.",
+      "hint": "status: ok; answer: view; dependencies: npm ls",
       "answers": "verdict_failures",
-      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 1\nitem: added 220 packages in 2s\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: passed=0 failed=0 skipped=0 errors=0\nitems: 1\nitem: added 220 packages in 2s\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -65,9 +68,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "полный вывод: stdout.path; зависимости: npm ls",
+      "hint": "full output: stdout.path; dependencies: npm ls",
       "answers": "verdict_failures",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

@@ -103,7 +103,7 @@ class TestCargoDockerCurl:
 
     def test_curl_defaults(self):
         pre = pre_rewrite("curl https://x", {})
-        assert pre["exec"] == "curl https://x -sS"
+        assert pre["exec"] == "curl https://x -sS -w \\n__MC_HTTP__:%{http_code}"
         pre = pre_rewrite("curl -s https://x", {})
         assert pre["exec"] == "curl -s https://x"
 

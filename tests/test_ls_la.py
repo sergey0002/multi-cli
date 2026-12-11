@@ -178,3 +178,43 @@ def test_golden_file_present_and_generated():
     assert data["manifest"] == "search/ls-la"
     assert len(data["cases"]) >= 2
     assert all(case.get("answers") == "inventory" for case in data["cases"])
+
+
+def test_parse_human_sizes_iso_dates_and_multidir():
+    _parse = _plugin()[0]._parse
+    entries, _blocks = _parse(
+        "-rw-r--r-- 1 user group 1.2K Dec 10 12:00 a.txt\n"
+        "-rw-r--r-- 1 user group 4096 2024-01-02 12:00 b.txt\n")
+    by_name = {e["name"]: e for e in entries}
+    assert by_name["a.txt"]["size"] == int(1.2 * 1024)
+    assert by_name["b.txt"]["size"] == 4096
+
+    entries, blocks = _parse(
+        "total 8\nd1:\n"
+        "-rw-r--r-- 1 user group 10 Dec 10 12:00 a.py\n"
+        "total 4\nd2:\n"
+        "-rw-r--r-- 1 user group 20 Dec 10 12:00 a.py\n")
+    assert [e["name"] for e in entries] == ["d1/a.py", "d2/a.py"]
+    assert blocks == 12
+
+
+def test_partial_listing_keeps_entries_and_error():
+    _cls_mod, cls = _plugin()
+    doc = _doc("-rw-r--r-- 1 user group 10 Dec 10 12:00 good.py\n",
+               err="ls: cannot access bad: No such file or directory\n", code=2)
+    out = cls().transform(doc)
+    assert out.verdict == "failed"
+    assert out.answer_counts["entries"] == 1
+    assert any("cannot access" in it for it in out.items)
+
+
+def test_parse_loose_fallback_and_bad_size():
+    mod = _plugin()[0]
+    assert mod._size_bytes("abc") == 0
+    assert mod._size_bytes("1,024") == 0
+    entries, _blocks = mod._parse(
+        "-rw-r--r-- 1 user group abc 2024-01-02 12:00 weird.txt\n"
+        "-rw-r--r-- 1 user group abc 2024-01-02 12:00 .\n")
+    assert [e["name"] for e in entries] == ["weird.txt"]
+    assert entries[0]["size"] == 0
+    assert entries[0]["kind"] == "file"

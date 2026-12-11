@@ -10,8 +10,8 @@ class Tsc(Plugin):
     caption = "typescript findings grouped by file"
     argv_prefix = ("tsc",)
     always_view = True
-    hint = "-watch: tsc --noEmit -w; один файл: tsc --noEmit file.ts"
-    hint_ok = "type check clean — do NOT read stdout/view."
+    hint = "-watch: tsc --noEmit -w; single file: tsc --noEmit file.ts"
+    hint_ok = "status: ok; answer: view; type check: clean"
 
     def transform(self, doc):
         return doc.group_by_lines(r"^([^:(]+)\(").truncate_lines(300)

@@ -10,7 +10,7 @@ class Kubectl(Plugin):
     caption = "kubectl output digest"
     argv_prefix = ("kubectl",)
     always_view = True
-    hint = "события: kubectl get events; описания: kubectl describe <res>"
+    hint = "events: kubectl get events; descriptions: kubectl describe <res>"
 
     def transform(self, doc):
         return doc.remove_lines(r"^\s*$").truncate_lines(240)

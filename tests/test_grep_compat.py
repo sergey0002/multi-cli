@@ -1288,7 +1288,7 @@ def test_flat_empty_filter_expression_keeps_truncated_row(capsys, monkeypatch, t
     code, rows, meta = run(capsys, ['--root', str(tmp_path), '--flat', '--filter', '||',
                                     '--truncate', '12', 'needle'])
     assert code == 0 and len(rows) == 1 and rows[0]['match'] == 'need...[cut]'
-    assert meta['skipped'] == 0 and 'filter_truncated' not in meta
+    assert meta.get('skipped', 0) == 0 and 'filter_truncated' not in meta
 
 
 @pytest.mark.parametrize('fallback', [False, True])
@@ -1443,7 +1443,7 @@ def test_strict_tree_counts_per_directory_and_filter(capsys, monkeypatch, tmp_pa
     monkeypatch.setattr(search_mod.config, 'load_config', lambda: {**cfg, 'max_files_per_dir': 1})
     args = ['--root', str(tmp_path), '--strict-limits', '--rank', 'none', '--filter', '|KEEP', 'needle']
     code, rows, meta = run(capsys, args)
-    assert code == 0 and rows == [] and meta['truncated'] is False
+    assert code == 0 and rows == [] and meta.get('truncated', False) is False
     assert meta['total'] == 2 and len(meta['tree']['dirs']) == 2
     args.remove('--filter')
     args.remove('|KEEP')

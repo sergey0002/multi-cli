@@ -16,9 +16,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "начало файла: head -n 100 FILE",
+      "hint": "file start: head -n 100 FILE",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "empty",
@@ -32,9 +33,10 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "начало файла: head -n 100 FILE",
+      "hint": "file start: head -n 100 FILE",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "large",
@@ -48,25 +50,27 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "начало файла: head -n 100 FILE полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout file start: head -n 100 FILE",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nвсе ошибки всех прогонов: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
+      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nall run errors: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
       "has_view": true,
       "applied": [
         "plugin:read/tail",
         "errors_section"
       ],
       "state": "applied",
-      "hint": "начало файла: head -n 100 FILE",
+      "hint": "file start: head -n 100 FILE",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "binary not cut",
@@ -79,9 +83,10 @@
         "nul_stdout_passthrough"
       ],
       "state": "skipped_nul_stdout",
-      "hint": "NUL-delimited stdout: use stdout.path or --expand --bytes начало файла: head -n 100 FILE",
+      "hint": "NUL-delimited stdout: stdout.path, --expand --bytes file start: head -n 100 FILE",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "follow refuse",
@@ -99,10 +104,11 @@
         "plugin:read/tail",
         "refuse:tail -f is a stream"
       ],
-      "state": "applied",
-      "hint": "начало файла: head -n 100 FILE",
+      "state": "skipped_no_answer",
+      "hint": "file start: head -n 100 FILE",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "missing",
@@ -115,9 +121,10 @@
         "plugin:read/tail"
       ],
       "state": "skipped_not_smaller",
-      "hint": "начало файла: head -n 100 FILE",
+      "hint": "file start: head -n 100 FILE",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     }
   ]
 }

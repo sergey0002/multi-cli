@@ -17,9 +17,10 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "один пакет: npm ls <name>; глубина: npm ls --depth=0",
+      "hint": "single package: npm ls <name>; depth: npm ls --depth=0",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -27,47 +28,51 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:pkg/npm-ls",
-        "on_empty:warn"
+        "on_empty:warn",
+        "answer_kept_digest"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "один пакет: npm ls <name>; глубина: npm ls --depth=0",
+      "state": "applied",
+      "hint": "single package: npm ls <name>; depth: npm ls --depth=0",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
       "input": "project@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\nproject@1.0.0 /project\n├── express@4.0.0\n└── lodash@4.17.21\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: ok\ncounts: objects=399\nitems: 4\nitem: project@1.0.0 /project\nitem: ├── express@4.0.0\nitem: └── lodash@4.17.21\nitem: ... 279 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "view": "verdict: ok\ncounts: objects=399\nitems: 3\nitem: project@1.0.0 /project\nitem: ├── express@4.0.0\nitem: └── lodash@4.17.21\nomitted: 279\nwhere: full=<spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:pkg/npm-ls",
         "preview"
       ],
       "state": "applied",
-      "hint": "один пакет: npm ls <name>; глубина: npm ls --depth=0",
+      "hint": "failures: <spill>/2026-12-11/<id>.errors full output: <spill>/2026-12-11/<id>.stdout single package: npm ls <name>; depth: npm ls --depth=0",
       "answers": "inventory",
-      "expect_answer": "verdict: ok\ncounts: objects=399\nitems: 4\nitem: project@1.0.0 /project\nitem: ├── express@4.0.0\nitem: └── lodash@4.17.21\nitem: ... 279 lines omitted ...\nwhere: full=<spill>/2026-12-11/<id>.stdout"
+      "expect_answer": "verdict: ok\ncounts: objects=399\nitems: 3\nitem: project@1.0.0 /project\nitem: ├── express@4.0.0\nitem: └── lodash@4.17.21\nomitted: 279\nwhere: full=<spill>/2026-12-11/<id>.stdout",
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "verdict: failed\ncounts: objects=1\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "view": "verdict: failed\ncounts: objects=0\nitems: 1\nitem: error: simulated failure\nwhere: none",
       "has_view": true,
       "applied": [
         "plugin:pkg/npm-ls",
         "errors_section"
       ],
       "state": "applied",
-      "hint": "один пакет: npm ls <name>; глубина: npm ls --depth=0",
+      "hint": "single package: npm ls <name>; depth: npm ls --depth=0",
       "answers": "inventory",
-      "expect_answer": "verdict: failed\ncounts: objects=1\nitems: 1\nitem: error: simulated failure\nwhere: none"
+      "expect_answer": "verdict: failed\ncounts: objects=0\nitems: 1\nitem: error: simulated failure\nwhere: none",
+      "expect_verdict": "failed"
     }
   ]
 }

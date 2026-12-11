@@ -146,3 +146,21 @@ class TestFail:
     def test_fail_custom_code(self):
         code = cli_mod.fail("x", code=1)
         assert code == 1
+
+
+def test_budget_footer_second_fallback_keeps_failed_and_omitted(capsys):
+    rows = [{"id": "a"}]
+    rc = cli_mod.emit_budget_jsonl(rows, {"failed": 2, "hint": "x" * 500, "total": 1}, 150)
+    assert rc == 1
+    parsed = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    meta = parsed[-1]["_meta"]
+    assert meta["failed"] == 2 and meta["omitted"] == 0
+
+
+def test_budget_compact_row_preview(capsys):
+    rows = [{"id": "big", "status": "ok", "exit": 0,
+             "stdout_text": "BEGIN" + "x" * 1000 + "END"}]
+    rc = cli_mod.emit_budget_jsonl(rows, {"total": 1}, 400)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "BEGIN" in out and "END" in out

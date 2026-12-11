@@ -9,7 +9,7 @@ class DockerLogs(Plugin):
     caption = "docker logs tail"
     argv_prefix = ("docker", "logs")
     always_view = True
-    hint = "следить: -f; строки: --since 10m"
+    hint = "follow flag: -f; lines: --since 10m"
 
     def transform(self, doc):
         return doc.remove_lines(r"^\s*$").truncate_lines(300)

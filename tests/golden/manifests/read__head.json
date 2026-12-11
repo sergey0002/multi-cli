@@ -16,9 +16,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
+      "hint": "next: tail -n +101 FILE; --read FILE +101 100",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "empty",
@@ -32,9 +33,10 @@
         "on_empty:ok"
       ],
       "state": "skipped_not_smaller",
-      "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
+      "hint": "next: tail -n +101 FILE; --read FILE +101 100",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "large",
@@ -48,25 +50,27 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout next: tail -n +101 FILE; --read FILE +101 100",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "failure",
       "input": "",
       "stderr": "error: simulated failure\n",
       "exit": 1,
-      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nвсе ошибки всех прогонов: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
+      "view": "\n\nSUMMARY: 1 error line(s)\n[1] error: simulated failure\nall run errors: multi-search --results \"error\" --root <spill> --include \"*.errors\"\n",
       "has_view": true,
       "applied": [
         "plugin:read/head",
         "errors_section"
       ],
       "state": "applied",
-      "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
+      "hint": "next: tail -n +101 FILE; --read FILE +101 100",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "binary not cut",
@@ -79,9 +83,10 @@
         "nul_stdout_passthrough"
       ],
       "state": "skipped_nul_stdout",
-      "hint": "NUL-delimited stdout: use stdout.path or --expand --bytes дальше: tail -n +101 FILE или --read FILE +101 100",
+      "hint": "NUL-delimited stdout: stdout.path, --expand --bytes next: tail -n +101 FILE; --read FILE +101 100",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "numbered",
@@ -101,9 +106,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
+      "hint": "next: tail -n +101 FILE; --read FILE +101 100",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "missing",
@@ -116,9 +122,10 @@
         "plugin:read/head"
       ],
       "state": "skipped_not_smaller",
-      "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
+      "hint": "next: tail -n +101 FILE; --read FILE +101 100",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     }
   ]
 }

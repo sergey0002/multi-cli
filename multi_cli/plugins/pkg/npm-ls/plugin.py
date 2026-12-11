@@ -9,7 +9,7 @@ class NpmLs(Plugin):
     caption = "npm ls tree digest"
     argv_prefix = ("npm", "ls")
     always_view = True
-    hint = "один пакет: npm ls <name>; глубина: npm ls --depth=0"
+    hint = "single package: npm ls <name>; depth: npm ls --depth=0"
 
     def transform(self, doc):
         return (doc.remove_lines(r"^\s*$")

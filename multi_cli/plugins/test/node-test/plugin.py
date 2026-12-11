@@ -10,8 +10,8 @@ class TestNodeTest(Plugin):
     handles_failure = True
     on_empty = "warn"
     caption = "node test summary and failures"
-    hint = "полный отчёт: stdout.path; один тест: --test-name-pattern"
-    hint_ok = "tests passed; no output to inspect"
+    hint = "full report: stdout.path; single test: --test-name-pattern"
+    hint_ok = "status: ok; answer: view; tests: passed"
 
     def transform(self, doc):
         # Падения: не ok + diagnostic + итоговая сводка (# tests/# pass/…).

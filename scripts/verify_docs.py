@@ -88,8 +88,65 @@ def stale_reference_problems() -> list[str]:
     return problems
 
 
+def subkey_problems() -> list[str]:
+    text = DOC.read_text(encoding="utf-8")
+    documented = set(re.findall(r"^\| `([a-z_]+(?:\.[a-z_]+)+)` \|", text, re.M))
+    actual = {f"{k}.{sk}" for k, v in config.DEFAULT_CONFIG.items()
+              if isinstance(v, dict) for sk in v}
+    from multi_cli import rowview
+    actual |= {f"row.{k}" for k in rowview.DEFAULT_ROW}
+    problems = [f"02-cli-config.md: под-ключ {key!r} не описан"
+                for key in sorted(actual - documented)]
+    problems += [f"02-cli-config.md: под-ключ {key!r} отсутствует в DEFAULT_CONFIG/rowview"
+                 for key in sorted(documented - actual)]
+    return problems
+
+
+def version_problems() -> list[str]:
+    from multi_cli import __version__
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    match = re.search(r'(?m)^version\s*=\s*"([^"]+)"', text)
+    found = match.group(1) if match else None
+    if found != __version__:
+        return [f"версия расходится: pyproject={found!r} __init__={__version__!r}"]
+    return []
+
+
+def enum_problems() -> list[str]:
+    text = (ROOT / "doc" / "constitution.md").read_text(encoding="utf-8")
+    tokens = ("ok", "error", "timeout", "skipped",
+              "applied", "skipped_not_smaller", "skipped_no_answer",
+              "passthrough_inline", "skipped_protected", "skipped_duplicate",
+              "skipped_mtime", "skipped_nul_stdout", "binary_metadata",
+              "raw_bypass", "failed_fail_open", "skipped_requirement",
+              "empty_error", "original_only",
+              "lines", "json", "tree", "answer")
+    return [f"constitution.md: нет перечисления {tok!r}" for tok in tokens
+            if f"`{tok}`" not in text]
+
+
+def hints_key_problems() -> list[str]:
+    import json as _json
+    hints = _json.loads((ROOT / "multi_cli" / "hints.json").read_text(encoding="utf-8"))
+    flat: set[str] = set()
+
+    def walk(prefix: str, node) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(f"{prefix}.{k}" if prefix else k, v)
+        else:
+            flat.add(prefix)
+
+    walk("", hints)
+    doc = DOC.read_text(encoding="utf-8")
+    return [f"02-cli-config.md: ключ hints.json {key!r} не описан"
+            for key in sorted(flat) if f"`{key}`" not in doc]
+
+
 def main() -> int:
-    problems = config_key_problems() + yaml_problems() + stale_reference_problems()
+    problems = (config_key_problems() + yaml_problems() + stale_reference_problems()
+                + subkey_problems() + version_problems() + enum_problems()
+                + hints_key_problems())
     for line in problems:
         print(line)
     if not problems:

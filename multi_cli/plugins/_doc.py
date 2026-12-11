@@ -571,6 +571,7 @@ class OutputDoc:
         Ключи всегда присутствуют и идут в фиксированном порядке; усечение
         помечается ``omitted: N``.
         """
+        max_lines = max(int(max_lines), 2)
         lines = [f"verdict: {self.verdict or 'unknown'}"]
         counts = self.answer_counts
         if isinstance(counts, dict):
@@ -583,9 +584,21 @@ class OutputDoc:
 
         items = [str(it) for it in (self.items or [])]
         omitted = 0
+        cleaned: list[str] = []
+        for it in items:
+            marker = re.search(r"\[(\d+) lines omitted\]", it)
+            if marker:
+                omitted += int(marker.group(1))
+            else:
+                cleaned.append(it)
+        items = cleaned
         if len(items) > max_items:
-            omitted = len(items) - max_items
-            items = items[:max_items]
+            omitted += len(items) - max_items
+            tail_keep = max_items // 4
+            if tail_keep:
+                items = items[: max_items - tail_keep] + items[-tail_keep:]
+            else:
+                items = items[:max_items]
         lines.append(f"items: {len(items) if items else 'none'}")
         lines.extend(f"item: {it}" for it in items)
 
@@ -601,10 +614,20 @@ class OutputDoc:
         if omitted:
             lines.insert(len(lines) - 1, f"omitted: {omitted}")
 
-        out = [ln if len(ln) <= 200 else ln[:197] + "..." for ln in lines]
+        def _cap_value(line: str) -> str:
+            # §6.19/§6.31: значение ≤120 символов, строка ≤200; обрезка — маркером.
+            # where — пути-указатели: кап значения к нему не применяется (только строка).
+            key, sep, value = line.partition(": ")
+            if key != "where" and len(value) > 120:
+                line = key + sep + value[:117] + "…[cut]"
+            return line if len(line) <= 200 else line[:194] + "…[cut]"
+
+        out = [_cap_value(ln) for ln in lines]
         if len(out) > max_lines:
             dropped = len(out) - (max_lines - 1)
-            out = out[: max_lines - 1] + [f"omitted: {omitted + dropped}"]
+            where_line = next(ln for ln in out if ln.startswith("where:"))
+            out = (out[: max_lines - 2]
+                   + [f"omitted: {omitted + dropped}", where_line])
         return "\n".join(out)
 
     # --- эмиссия (§2.2.1) ---------------------------------------------------

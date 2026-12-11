@@ -11,8 +11,8 @@ class CargoTest(Plugin):
     caption = "cargo test failures and summary"
     argv_prefix = ("cargo", "test")
     always_view = True
-    hint = "один тест: cargo test <name>; nocapture: cargo test -- --nocapture"
-    hint_ok = "tests passed — do NOT read stdout/view; nothing to inspect."
+    hint = "single test: cargo test <name>; nocapture: cargo test -- --nocapture"
+    hint_ok = "status: ok; answer: view; tests: passed"
 
     def transform(self, doc):
         if doc.has(r"^failures:"):

@@ -15,9 +15,10 @@
       "has_view": true,
       "applied": [],
       "state": "applied",
-      "hint": "логи: gh run view <id> --log; ретрай: gh run rerun <id>",
+      "hint": "logs: gh run view <id> --log; retry: gh run rerun <id>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "empty",
@@ -28,9 +29,10 @@
       "has_view": false,
       "applied": [],
       "state": "skipped_not_smaller",
-      "hint": "логи: gh run view <id> --log; ретрай: gh run rerun <id>",
+      "hint": "logs: gh run view <id> --log; retry: gh run rerun <id>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "large",
@@ -41,9 +43,10 @@
       "has_view": true,
       "applied": [],
       "state": "applied",
-      "hint": "логи: gh run view <id> --log; ретрай: gh run rerun <id>",
+      "hint": "logs: gh run view <id> --log; retry: gh run rerun <id>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "ok"
     },
     {
       "name": "failure",
@@ -54,9 +57,10 @@
       "has_view": false,
       "applied": [],
       "state": "skipped_not_smaller",
-      "hint": "логи: gh run view <id> --log; ретрай: gh run rerun <id>",
+      "hint": "logs: gh run view <id> --log; retry: gh run rerun <id>",
       "answers": "inventory",
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": "failed"
     }
   ]
 }

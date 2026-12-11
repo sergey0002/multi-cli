@@ -9,9 +9,19 @@ class Prettier(Plugin):
     answers = "verdict_failures"
     caption = "prettier formatting check"
     argv_prefix = ("prettier",)
+    streams = "both"
     always_view = True
-    hint = "формат: prettier --write ."
-    hint_ok = "format check clean — do NOT read stdout/view."
+    hint = "format: prettier --write ."
+    hint_ok = "status: ok; answer: view; format check: clean"
 
     def transform(self, doc):
+        argv = list(doc.argv or ())
+        if not any(a == "--check" or a == "-l" or a == "--list-different"
+                   or a.startswith("--check=") or a.startswith("--list-different")
+                   for a in argv):
+            # Форматирование/--write: stdout — содержимое, не находки.
+            doc.provenance["content_delivery"] = True
+            doc.answer_counts = {"lines": len(
+                [ln for ln in (doc.raw_text or "").splitlines() if ln.strip()])}
+            return doc
         return doc.remove_lines(r"^Checking formatting", r"^\s*$").truncate_lines(300)

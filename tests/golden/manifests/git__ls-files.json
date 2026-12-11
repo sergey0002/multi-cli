@@ -17,9 +17,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "paths listed; nothing else to read",
+      "hint": "status: ok; answer: view; paths: listed",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "--modified",
@@ -33,9 +34,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "paths listed; nothing else to read",
+      "hint": "status: ok; answer: view; paths: listed",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "--others",
@@ -49,9 +51,10 @@
         "ratio_gate"
       ],
       "state": "skipped_not_smaller",
-      "hint": "paths listed; nothing else to read",
+      "hint": "status: ok; answer: view; paths: listed",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "many paths",
@@ -64,9 +67,10 @@
         "plugin:git/ls-files"
       ],
       "state": "applied",
-      "hint": "paths listed; nothing else to read полный вывод: <spill>/2026-12-11/<id>.stdout",
+      "hint": "full output: <spill>/2026-12-11/<id>.stdout status: ok; answer: view; paths: listed",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "empty",
@@ -74,15 +78,16 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": false,
+      "has_view": true,
       "applied": [
         "plugin:git/ls-files",
         "on_empty:warn"
       ],
-      "state": "skipped_not_smaller",
-      "hint": "paths listed; nothing else to read",
+      "state": "applied",
+      "hint": "status: ok; answer: view; paths: listed",
       "answers": null,
-      "expect_answer": null
+      "expect_answer": null,
+      "expect_verdict": null
     }
   ]
 }
