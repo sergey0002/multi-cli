@@ -230,7 +230,7 @@ Kilo обнаруживает проектный навык в `.kilo/skills/mul
 
 ## Сохранённые правила работы
 
-Обновлённый [SKILL.md](SKILL.md) использует загрузку справочников по запросу и явно подчиняется активным инструкциям проекта. Уточнены `references/exec.md`, `output.md`, `plugins.md`, `config.md`, `search.md`, `efficiency.md` и `hints-playbook.md`; discovery-копия этих references находится в `.kilo/skills/multi-cli/`. `AGENTS.md`, `start.mdc` и уже исправленный `multi_cli/plugins/search/manifests/ls.yml` являются существующими изменениями рабочего дерева и здесь не перезаписывались. Конфиг multi-cli и тарифы не менялись.
+Обновлённый [SKILL.md](../SKILL.md) использует загрузку справочников по запросу и явно подчиняется активным инструкциям проекта. Уточнены `references/exec.md`, `output.md`, `plugins.md`, `config.md`, `search.md`, `efficiency.md` и `hints-playbook.md`; discovery-копия этих references находится в `.kilo/skills/multi-cli/`. `AGENTS.md`, `start.mdc` и уже исправленный `multi_cli/plugins/search/manifests/ls.yml` являются существующими изменениями рабочего дерева и здесь не перезаписывались. Конфиг multi-cli и тарифы не менялись.
 
 ### Официальные технические материалы Kilo
 
