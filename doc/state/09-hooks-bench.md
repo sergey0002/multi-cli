@@ -13,12 +13,12 @@ Opt-in интеграция с агентами через PreToolUse/PostToolUs
 - `allowed(cmd)` (`hooks.py:18`): allowlist = «есть Python-плагин»
   (`_pyplugin.match` по нормализованным токенам); запрещена рекурсия
   (`multi-exec`/`multi-search` в строке); ошибка матчинга — fail-open (`False`).
-- `_extract_cmd(data)` (`hooks.py:26`): `data.tool_input.command` или
+- `_extract_cmd(data)` (`hooks.py:32`): `data.tool_input.command` или
   `data.tool_input.cmd` (str), иначе `""`.
-- `pre()` (`hooks.py:37`): читает stdin JSON; при наличии команды логирует
+- `pre()` (`hooks.py:42`): читает stdin JSON; при наличии команды логирует
   deny-причину rewrite (`errlog` kind `pre_deny`) и пишет метрику `kind=hook`
   с `event=pre` и `deny_reason`. Всегда rc 0; ошибки подавляются.
-- `post()` (`hooks.py:60`): обрабатывает **уже полученный** `tool_response`, не
+- `post()` (`hooks.py:67`): обрабатывает **уже полученный** `tool_response`, не
   исполняя команду повторно:
   - `response` str → `out=response, err="", exit=None`;
   - dict → `stdout/stderr` (str) и `exitCode`/`exit_code` (int или None); иначе 0.
@@ -32,7 +32,7 @@ Opt-in интеграция с агентами через PreToolUse/PostToolUs
 - Идентичность сессии для метрик берётся из payload хука
   (`session_id`/`sessionId`/`conversation_id`) через `multi_cli.session.detect`.
 - `main(argv)`: `pre`/`post`; иначе Usage и rc 2.
-- Константа `HOOK_TIMEOUT = 5` (`hooks.py:13`) объявлена как заявленный бюджет
+- Константа `HOOK_TIMEOUT = 5` (`hooks.py:11`) объявлена как заявленный бюджет
   хука (в текущем коде не используется в логике).
 
 Обёртки:
@@ -66,7 +66,7 @@ JSON-массив объектов `{"id", "cmd", "must_preserve"?, "expected_ex
 - Возвращает `{tasks, passed, tokens_raw, tokens_used, tokens_saved,
   cost_per_success (tokens_used/passed или null), results[]}`.
 
-### 2.3 CLI `bench.main` (`bench.py:72`)
+### 2.3 CLI `bench.main` (`bench.py:76`)
 
 ```
 multi-bench tasks.json [--baseline base.json]

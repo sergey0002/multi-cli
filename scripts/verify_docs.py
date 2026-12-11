@@ -77,7 +77,12 @@ def stale_reference_problems() -> list[str]:
             if any(marker in line.lower() for marker in HISTORICAL_MARKER):
                 continue
             for name in REMOVED:
-                if name in line:
+                # `_manifest` в `test_manifest_golden.py` — имя теста, а не
+                # ссылка на удалённый модуль; требуем границы идентификатора.
+                pattern = (rf"(?<![A-Za-z0-9_]){re.escape(name)}"
+                           rf"(?![A-Za-z0-9_])" if name.startswith("_")
+                           else re.escape(name))
+                if re.search(pattern, line):
                     problems.append(
                         f"{path.relative_to(ROOT)}:{number}: ссылка на удалённое {name!r}")
     return problems

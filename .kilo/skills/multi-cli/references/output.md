@@ -31,9 +31,9 @@
 | `filter_expr`, `attrs`, `content_hash`, `source_error`, `filter_error`, `sidecar_error` | диагностика фильтра, атрибутов и целостности |
 | `hint` | подсказка по конкретной строке (например, следующее окно чтения) |
 
-Состояния `processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
+Состояния `processing.state`: `applied`, `passthrough_inline`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `skipped_no_answer`, `empty_error`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
 
-`_meta` батча: `{total, failed, timeout, ms, hint, plugins, truncated}`; при пропусках — `skipped`; при `--raw` — `raw_bypass`, `raw_tokens`; при `--gain` — `gain:{raw_tokens, view_tokens, saved, pct, [usd]}`; при токен-бюджете — `truncated/total/omitted`. `_meta.plugins` — агрегат `{plugin: {count, tokens_est, tokens_saved}}`.
+`_meta` батча: `{total, failed, timeout, ms, hint, plugins, truncated}`; при пропусках — `skipped`; при `--raw` — `raw_bypass`, `raw_tokens`; при `--gain` — `gain:{raw_tokens, view_tokens, saved, pct, [usd]}`; при токен-бюджете — `truncated/total/omitted`. `_meta.plugins` — агрегат `{plugin: {count, tokens_est, tokens_count, tokens_saved}}`.
 
 ## Как проверять результат
 
@@ -46,7 +46,7 @@
 
 ## Чтение результатов
 
-- При `--row compact --detail meta` малые текстовые каналы и `view` по умолчанию могут быть встроены до 200 B на канал. `--row full` раскрывает метаданные без такой подстановки. `--detail preview` встраивает ограниченные по строкам начало и конец, предпочитая `view`. Если в обычном превью есть stderr, ему выделяется `stderr_floor`. `--detail full` возвращает `stdout_text`/`stderr_text`/`read_text` для доступных путей, включая нефильтрованный текст. Ссылки `dup_of` сами не раскрываются.
+- При `--row compact --detail meta` малые текстовые каналы и `view` по умолчанию могут быть встроены до `row.inline_max_tokens` (50 токенов) на канал. `--row full` раскрывает метаданные без такой подстановки. `--detail preview` встраивает ограниченные по строкам начало и конец, предпочитая `view`. Если в обычном превью есть stderr, ему выделяется `stderr_floor`. `--detail full` возвращает `stdout_text`/`stderr_text`/`read_text` для доступных путей, включая нефильтрованный текст. Ссылки `dup_of` сами не раскрываются.
 - `view.path` — обработанная сводка, а не полный оригинал: плагин может группировать, сокращать или менять текст; view может отсутствовать. Критические ошибки распознаются эвристически, а не гарантированно. Для полноты обращайся к `stdout.path`, `stderr.path`, `read.path`.
 - Чтение — это выбранный срез, не обязательно весь файл: проверяй `offset`, `limit`, `total_lines`, `eof` и при необходимости запрашивай следующее окно с новым ID.
 - `--expand ID` — точные сохранённые байты; `--expand ID --view` — текст view; `--expand ID --text` — текст с заменой невалидного UTF-8; `--expand ID --group N` — байты узла `treegroup` из `<id>.groups` (сверяет `source.sha256`). Работает под тем же advisory-локом, что и запись. `--expand` — отдельный вызов, выводит **байты**, не JSON; stderr читай по `stderr.path` — expand его не переключает.
@@ -73,7 +73,7 @@
 ## Метрики и токен-бюджет
 
 - Токены (план 19): `multi_cli/tokens.py` считает точно через `cl100k_base` (extra `multi-cli[tokens]`; без него — `bytes // 4`); в записях `tokens_count` (точно), `tokens_est` (`bytes // 4`, для истории), `tokens_source`. `_meta.plugins` — агрегат по плагинам (`count`, `tokens_est`, `tokens_count`, `tokens_saved`); `--gain` — `{raw_tokens, view_tokens, saved, pct, source}` и `usd` при `economics.tiers.default > 0`. Записи метрик не содержат текста вывода.
-- `max_output_tokens` = 0 (выключено) или ≥ 8: вывод ограничивается `min(max_output, max_output_tokens × 4)` байт через `emit_budget_jsonl` — целые head/tail строки, при нехватке места компактные `{id, status, exit}` и превью с маркером `… [omitted ~N tokens]`; полный вывод остаётся в spill. `--expand`, `--symbols` и сообщения об ошибках аргументов бюджетом не ограничены.
+- `max_output_tokens` = 0 (выключено) или ≥ 8: вывод режется по **точному** числу токенов через `emit_budget_jsonl` (байтовый `max_output` остаётся внешним физическим cap'ом) — целые head/tail строки, при нехватке места компактные `{id, status, exit}` и превью с маркером `… [omitted ~N tokens]`; полный вывод остаётся в spill. `--expand`, `--symbols` и сообщения об ошибках аргументов бюджетом не ограничены.
 
 ## Целостность и ошибки обработки
 

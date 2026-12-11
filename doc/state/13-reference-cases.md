@@ -200,6 +200,6 @@ smart-case, вывод — JSONL, поиск рекурсивный с искл�
 проверяют parallel, `--json` и длинные формы grep-флагов. Результаты и
 известные несоответствия — в [отчёте](../../benchmark/audits/09-reference-report.md).
 
-Дополнительный аудит всех манифестов: [10-command-audit.md](../../benchmark/audits/10-command-audit.md); отдельные [баг-репорты](../bugreports/README.md).
+Дополнительный аудит всех плагинов: [10-command-audit.md](../../benchmark/audits/10-command-audit.md); отдельные [баг-репорты](../bugreports/README.md).
 
 Дифференциальная проверка 128 сочетаний grep-флагов на rg и fallback: [13-grep-matrix.md](../../benchmark/audits/13-grep-matrix.md).

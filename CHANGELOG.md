@@ -1,5 +1,18 @@
 # Changelog
 
+## Не выпущено — план 26: плагины по реальной истории Kilo (T00–T25)
+- Реализованы T00.1–T00.6 (wrapper-aware dispatch), T01–T13 и T20–T25: `unwrap_wrappers` разворачивает `cd … &&`, `env`, `VAR=value`, `timeout`, `nohup`, `exec`, `nice`, `bash -c` для матчинга (`applied: unwrap:<wrapper>`), не меняя исполняемую команду; `normalize_tokens` больше не портит bare-присваивания (`P=/path`).
+- Новые плагины: `script/{python-file,bash-file,pwsh-file}`, `php`, `sys/{wc,ps,diff}`, `test/{unittest,node-test}`, `docker/{exec,compose}`, `git/{grep,ls-files}`; ответы `script_result`, `verdict_failures`, `inventory` доведены до контракта 6.17–6.37 (D4: `read/*`, `gh/api`, `search/*`, `git/grep`, `git/ls-files` — `answers: none`).
+- Движок: усечённый view (`… [N lines omitted]`/`omitted:`) теперь оставляет в `hint` ссылку `полный вывод: <stdout.path>` (включая generic-строки), чтобы модель не оставалась без оригинала; `_view_truncated` скрыт compact-проекцией.
+- Golden расширен до 308 кейсов в 64 манифестах; `gen_plugin_golden.py --check/--update` — источник истины. Каталог — `doc/state/06-plugin-catalog.md` (64 класса).
+
+## Не выпущено — реплей истории Kilo: инвариант «без тупиков» и экономия
+- `scripts/kilo_replay.py`: 41 222 уникальных команды из `benchmark/kilo-history-stats.json`, синтетические выводы реальных форм и размеров (сырых выводов в репозитории нет), 12 вариаций на топ-2000 команд (обёртки, пайпы, `2>&1`, `|| true`, падение, пустой вывод) — 63 829 прогонов.
+- Аудит пяти сценариев тупика (план 26 §0.1): пустой успех, падение без причины, отказ без оригинала, `skipped_no_answer` без hint, усечение без ссылки. Результат: **0 тупиков**, `wrapper_mismatch` = 0.
+- Экономия: raw 73 319 516 → published 40 854 933 токенов (**−44.3%**) на прогоне; оценка на всю историю — 12 142 773 из 28 381 705 токенов (**42.8%**), именованными плагинами покрыто 55.1%.
+- Отчёты: `benchmark/17-kilo-replay.{md,json}`; тесты-гейты — `tests/test_kilo_replay.py`; найденные тупики движка исправлены (см. выше).
+
+
 ## Не выпущено — exec: понятная ошибка для `--require ''`
 - Ошибка значения `--require/--expect/--expect-re` больше не выдаёт подсказку от `--input` («--input unreadable…»): `_parse_gates` и `_load_items` разведены по разным `try`, флаговые ошибки получают hint `bad_gate` с форматом `ID=DEP[,DEP]`.
 - Починен шаблон `bad_input` в `hints.json`: фигурные скобки `{id,cmd}`/`{id,file,offset,limit}` не были экранированы, `str.format` падал по `KeyError`, и `{error}` оставался неподставленным (выводился литералом).

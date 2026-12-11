@@ -48,19 +48,25 @@ multi_cli/
 ├── session.py           # идентификация агента и сессии по окружению
 ├── metrics.py           # multi-metrics: отчёт по метрикам
 ├── rowview.py           # проекция row/_meta на emit-слое (signal-only)
+├── tokens.py / tokens/  # точный подсчёт токенов (cl100k_base; ранги в пакете)
+├── tools/               # переиспользуемые механизмы: table, text, rank, scan, group
 └── plugins/
     ├── __init__.py      # публичный API
     ├── _engine.py       # process() и pre_rewrite()
-    ├── _dispatch.py     # токенизация и нормализация аргументов
+    ├── _dispatch.py     # токенизация, нормализация, разворачивание обёрток
     ├── _pyplugin.py     # Plugin, реестр, матч, apply, children (§2.10.1)
+    ├── _loader.py       # загрузка builtin/drop-in Python-плагинов
     ├── _doc.py          # OutputDoc — строковые операции и ответ плагина
+    ├── _answers.py      # построение verdict/counts/items/where по слагу
     ├── _pre.py          # rewrite до subprocess (inject/defaults/env/deny)
     ├── _generic.py      # ansi_strip, noise_filter, json_compact, preview, stderr_floor
     ├── _critical.py     # критические строки, recovery, fact-recall
     ├── _git.py          # сводка lockfile-блоков git diff
     ├── _dedup.py        # дедуп и range-refs
     ├── _metrics.py      # запись, чтение и сводка метрик
-    └── <domain>/<name>/plugin.py  # git, search, read, test, lint, build_ops, pkg, gh, docker
+    ├── _script_base.py  # общий digest для script/* и php
+    ├── _treegroup.py    # иерархическая группировка вывода
+    └── <domain>/<name>/plugin.py  # git, search, read, test, lint, build, pkg, gh, docker, script, php, sys
 ```
 
 Логика плагинов — Python-классы в `<domain>/<name>/plugin.py`: метаданные
@@ -71,10 +77,10 @@ multi_cli/
 ## 5. Поток выполнения `multi-exec` (укрупнённо)
 
 ```
-main()                                  exec.py:838
+main()                                  exec.py:1156
  ├─ parse_argv (cli.parse_argv)         → values, positional
  ├─ валидация флагов/конфига            (detail, bytes/text, symbols, timeout, dates, max_output_tokens)
- ├─ load_settings()                     config.py:105
+ ├─ load_settings()                     config.py:215
  ├─ _load_items() + _item_order()       порядок --input/--cmd/--read как в CLI
  ├─ предвалидация всех --read           _parse_read(strict=True)
  ├─ проверка parallel-allowlist         _parallel_safe()
@@ -121,12 +127,12 @@ grep-fallback, собирает совпадения, применяет дат�
 
 - `multi-exec`: `0` — все элементы `ok`; `1` — хотя бы один не `ok`
   (JSON всё равно полный); `2` — ошибка аргументов/батча
-  (`exec.py:1093`, `cli.py:101-103`).
+  (`exec.py:1637`, `cli.py:118-119`).
 - `multi-search`: `0` — есть совпадения (даже если inline-строки скрыты лимитами);
   `1` — совпадений нет; `2` — ошибка аргументов/backend/нет rg и grep
-  (`search.py:44`, `search.py:1018`, `search.py:1035`).
+  (`search.py:44`, `search.py:1063`, `search.py:1083`).
 - `multi-bench`: `0` — все задачи прошли; `1` — есть провалы; `2` — ошибка ввода
-  (`bench.py:12`).
+  (`bench.py:123`, `bench.py:143`).
 - `multi-metrics`: `0` — записи есть; `1` — записей нет; `2` — ошибка
   аргументов/записи файла.
 - Все CLI при `--help`/`-h` печатают USAGE и возвращают `0`.
@@ -141,8 +147,10 @@ pip install .                     # ставит пакет и скрипты mu
 ./multi-metrics.sh --help
 ```
 
-Требуется `bash` (для `--cmd`), `python3`, `PyYAML` (для внешних YAML), а для
-`multi-search` желателен `rg` (иначе используется `grep -rn`).
+Требуется `bash` (для `--cmd`) и `python3`; внешних зависимостей нет
+(плагины — Python-классы, подсказки — `hints.json`). Для `multi-search`
+желателен `rg` (иначе используется `grep -rn`). Точный счёт токенов —
+опциональный extra `multi-cli[tokens]`.
 
 ## Как проверить по коду
 

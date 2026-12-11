@@ -45,7 +45,7 @@ description: Use multi-exec for batched Git checks, tests, builds or other known
 | `references/exec.md` | флаги и форматы multi-exec |
 | `references/search.md` | режимы, лимиты и backend multi-search |
 | `references/output.md` | JSONL, spill, expand, dedup, metrics |
-| `references/plugins.md` | жизненный цикл и манифесты plugins |
+| `references/plugins.md` | жизненный цикл движка и каталог Python-плагинов |
 | `references/config.md` | config, hooks, install, benchmark |
 | `references/planaudit.md` | результат и методика аудита |
 
