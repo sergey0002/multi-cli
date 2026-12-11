@@ -92,7 +92,7 @@
 ## 7. Ratchet-гейт ≥20% на плагин
 **Зачем:** новый/изменённый плагин не должен ухудшать экономию.
 **Сейчас:** `test_ratchet` проверяет размер/факты/golden, но не процент;
-`audit_ratchet` даёт 32/50 (см. [../../benchmark/16-ratchet-inventory.md](../../benchmark/16-ratchet-inventory.md)).
+`audit_ratchet` даёт 47/64 (см. [../../benchmark/16-ratchet-inventory.md](../../benchmark/16-ratchet-inventory.md)).
 **Как сделать:**
 1. Добавить `tests/test_ratchet_gate.py`: для каждого плагина — golden + sample
    с экономией ≥20% **или** обоснованный `SKIP` (короткий ввод/`min_input_length`/
