@@ -1,0 +1,76 @@
+{
+  "manifest": "sys/diff",
+  "argv": [
+    "diff",
+    "a",
+    "b"
+  ],
+  "cases": [
+    {
+      "name": "differences",
+      "input": "1c1\n< a\n---\n> b\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:sys/diff",
+        "answer_kept_digest",
+        "plugin_byte_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "полный diff: stdout.path; без контекста: diff -U0",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "same",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "hunks=0 added=0 deleted=0\n",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/diff",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "diff summarized; changes preserved",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "missing",
+      "input": "",
+      "stderr": "diff: missing: No such file or directory\n",
+      "exit": 2,
+      "view": "hunks=0 added=0 deleted=0\ndiff: missing: No such file or directory\n",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/diff",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "полный diff: stdout.path; без контекста: diff -U0",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "large differences",
+      "input": "1c1\n< a1\n---\n> b1\n2c2\n< a2\n---\n> b2\n3c3\n< a3\n---\n> b3\n4c4\n< a4\n---\n> b4\n5c5\n< a5\n---\n> b5\n6c6\n< a6\n---\n> b6\n7c7\n< a7\n---\n> b7\n8c8\n< a8\n---\n> b8\n9c9\n< a9\n---\n> b9\n10c10\n< a10\n---\n> b10\n11c11\n< a11\n---\n> b11\n12c12\n< a12\n---\n> b12\n13c13\n< a13\n---\n> b13\n14c14\n< a14\n---\n> b14\n15c15\n< a15\n---\n> b15\n16c16\n< a16\n---\n> b16\n17c17\n< a17\n---\n> b17\n18c18\n< a18\n---\n> b18\n19c19\n< a19\n---\n> b19\n20c20\n< a20\n---\n> b20\n21c21\n< a21\n---\n> b21\n22c22\n< a22\n---\n> b22\n23c23\n< a23\n---\n> b23\n24c24\n< a24\n---\n> b24\n25c25\n< a25\n---\n> b25\n26c26\n< a26\n---\n> b26\n27c27\n< a27\n---\n> b27\n28c28\n< a28\n---\n> b28\n29c29\n< a29\n---\n> b29\n30c30\n< a30\n---\n> b30\n31c31\n< a31\n---\n> b31\n32c32\n< a32\n---\n> b32\n33c33\n< a33\n---\n> b33\n34c34\n< a34\n---\n> b34\n35c35\n< a35\n---\n> b35\n36c36\n< a36\n---\n> b36\n37c37\n< a37\n---\n> b37\n38c38\n< a38\n---\n> b38\n39c39\n< a39\n---\n> b39\n40c40\n< a40\n---\n> b40\n41c41\n< a41\n---\n> b41\n42c42\n< a42\n---\n> b42\n43c43\n< a43\n---\n> b43\n44c44\n< a44\n---\n> b44\n45c45\n< a45\n---\n> b45\n46c46\n< a46\n---\n> b46\n47c47\n< a47\n---\n> b47\n48c48\n< a48\n---\n> b48\n49c49\n< a49\n---\n> b49\n50c50\n< a50\n---\n> b50\n51c51\n< a51\n---\n> b51\n52c52\n< a52\n---\n> b52\n53c53\n< a53\n---\n> b53\n54c54\n< a54\n---\n> b54\n55c55\n< a55\n---\n> b55\n56c56\n< a56\n---\n> b56\n57c57\n< a57\n---\n> b57\n58c58\n< a58\n---\n> b58\n59c59\n< a59\n---\n> b59\n60c60\n< a60\n---\n> b60\n61c61\n< a61\n---\n> b61\n62c62\n< a62\n---\n> b62\n63c63\n< a63\n---\n> b63\n64c64\n< a64\n---\n> b64\n65c65\n< a65\n---\n> b65\n66c66\n< a66\n---\n> b66\n67c67\n< a67\n---\n> b67\n68c68\n< a68\n---\n> b68\n69c69\n< a69\n---\n> b69\n70c70\n< a70\n---\n> b70\n71c71\n< a71\n---\n> b71\n72c72\n< a72\n---\n> b72\n73c73\n< a73\n---\n> b73\n74c74\n< a74\n---\n> b74\n75c75\n< a75\n---\n> b75\n76c76\n< a76\n---\n> b76\n77c77\n< a77\n---\n> b77\n78c78\n< a78\n---\n> b78\n79c79\n< a79\n---\n> b79\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "hunks=79 added=79 deleted=79\n1c1\n< a1\n---\n> b1\n2c2\n< a2\n---\n> b2\n3c3\n< a3\n---\n> b3\n4c4\n< a4\n---\n> b4\n5c5\n< a5\n---\n> b5\n6c6\n< a6\n---\n> b6\n7c7\n< a7\n---\n> b7\n8c8\n< a8\n---\n> b8\n9c9\n< a9\n---\n> b9\n10c10\n< a10\n---\n> b10\n11c11\n< a11\n---\n> b11\n12c12\n< a12\n---\n> b12\n13c13\n< a13\n---\n> b13\n14c14\n< a14\n---\n> b14\n15c15\n< a15\n---\n> b15\n16c16\n< a16\n---\n> b16\n17c17\n< a17\n---\n> b17\n18c18\n< a18\n---\n> b18\n19c19\n< a19\n---\n> b19\n20c20\n< a20\n---\n> b20\n21c21\n< a21\n---\n> b21\n22c22\n< a22\n---\n> b22\n23c23\n< a23\n---\n> b23\n24c24\n< a24\n---\n> b24\n25c25\n< a25\n---\n… [167 lines omitted · 100+50 shown]. Full output: <spill>/2026-12-11/<id>.stdout\n---\n> b67\n68c68\n< a68\n---\n> b68\n69c69\n< a69\n---\n> b69\n70c70\n< a70\n---\n> b70\n71c71\n< a71\n---\n> b71\n72c72\n< a72\n---\n> b72\n73c73\n< a73\n---\n> b73\n74c74\n< a74\n---\n> b74\n75c75\n< a75\n---\n> b75\n76c76\n< a76\n---\n> b76\n77c77\n< a77\n---\n> b77\n78c78\n< a78\n---\n> b78\n79c79\n< a79\n---\n> b79",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/diff",
+        "preview",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "полный diff: stdout.path; без контекста: diff -U0",
+      "answers": "inventory",
+      "expect_answer": null
+    }
+  ]
+}

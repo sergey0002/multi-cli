@@ -1,5 +1,6 @@
 """rg — та же логика, что grep; ранжирование — за multi-search."""
 from multi_cli.plugins import Plugin
+from multi_cli.plugins.search.grep.plugin import _cap
 
 
 class SearchRg(Plugin):
@@ -15,10 +16,14 @@ class SearchRg(Plugin):
     hint = "narrow: -w, --type, -g '!*test*'; дерево с реранком: multi-search PATTERN"
 
     def transform(self, doc):
+        if doc.has(r"^--$"):
+            doc.mark("context_lines")
+        if doc.exit_code not in (0, 1) and (doc.stderr_text or "").strip():
+            return _cap(doc.replace(doc.stderr_text))
         grouped = doc.search_groups_unambiguous()
         doc = doc.truncate_lines(300)
         if grouped:
             doc = doc.group_by_lines(r"^([^:]+):")
         else:
             doc.mark("search_group_ambiguous")
-        return doc
+        return _cap(doc)

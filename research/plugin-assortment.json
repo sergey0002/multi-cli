@@ -95,6 +95,56 @@
       }
     },
     {
+      "id": "build/go-build",
+      "family": "build",
+      "argv_prefix": [
+        "go",
+        "build"
+      ],
+      "status": "tier-b",
+      "tier": "B9",
+      "caption": "go build errors only",
+      "attrs": [],
+      "evidence": {
+        "impact": 0.4,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
+      "id": "build/gradle",
+      "family": "build",
+      "argv_prefix": [
+        "gradle"
+      ],
+      "status": "tier-b",
+      "tier": "B10",
+      "caption": "gradle tasks and errors",
+      "attrs": [
+        "handles_failure"
+      ],
+      "evidence": {
+        "impact": 0.45,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
+      "id": "build/make",
+      "family": "build",
+      "argv_prefix": [
+        "make"
+      ],
+      "status": "tier-a",
+      "tier": "A8",
+      "caption": "make progress removed, errors kept",
+      "attrs": [
+        "handles_failure"
+      ],
+      "evidence": {
+        "impact": 0.5,
+        "source": "research/06-plugin-candidates.md#5"
+      }
+    },
+    {
       "id": "build/npm-i",
       "family": "build",
       "argv_prefix": [
@@ -152,6 +202,55 @@
         "ratchet": {
           "golden": 1,
           "saving_pct": 97.0
+        },
+        "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "data/jq",
+      "family": "data",
+      "argv_prefix": [
+        "jq"
+      ],
+      "status": "tier-b",
+      "tier": "B14",
+      "caption": "jq output compaction",
+      "attrs": [],
+      "evidence": {
+        "impact": 0.3,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
+      "id": "docker/compose",
+      "family": "docker",
+      "argv_prefix": [
+        "docker",
+        "compose"
+      ],
+      "status": "tier-b",
+      "tier": "B12",
+      "caption": "docker compose ps/logs digest",
+      "attrs": [],
+      "evidence": {
+        "impact": 0.35,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
+      "id": "docker/exec",
+      "family": "docker",
+      "argv_prefix": [
+        "docker",
+        "exec"
+      ],
+      "status": "builtin",
+      "caption": "docker exec result and errors",
+      "attrs": [],
+      "evidence": {
+        "ratchet": {
+          "golden": 5,
+          "saving_pct": 68.6
         },
         "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
       }
@@ -216,6 +315,21 @@
       }
     },
     {
+      "id": "generic/shell-error",
+      "family": "generic",
+      "argv_prefix": [],
+      "status": "tier-a",
+      "tier": "A10",
+      "caption": "shell error normalization (content trigger)",
+      "attrs": [
+        "handles_failure"
+      ],
+      "evidence": {
+        "impact": 0.55,
+        "source": "research/06-plugin-candidates.md#5"
+      }
+    },
+    {
       "id": "gh/api",
       "family": "gh",
       "argv_prefix": [
@@ -231,6 +345,24 @@
           "saving_pct": 24.4
         },
         "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "gh/issue",
+      "family": "gh",
+      "argv_prefix": [
+        "gh",
+        "issue"
+      ],
+      "status": "tier-b",
+      "tier": "B13",
+      "caption": "gh issue list and checks",
+      "attrs": [
+        "attributes"
+      ],
+      "evidence": {
+        "impact": 0.35,
+        "source": "research/06-plugin-candidates.md#6"
       }
     },
     {
@@ -393,6 +525,22 @@
       }
     },
     {
+      "id": "git/grep",
+      "family": "git",
+      "argv_prefix": [
+        "git",
+        "grep"
+      ],
+      "status": "tier-a",
+      "tier": "A5",
+      "caption": "git grep grouped by file",
+      "attrs": [],
+      "evidence": {
+        "impact": 0.55,
+        "source": "research/06-plugin-candidates.md#5"
+      }
+    },
+    {
       "id": "git/log",
       "family": "git",
       "argv_prefix": [
@@ -415,6 +563,24 @@
       }
     },
     {
+      "id": "git/ls-files",
+      "family": "git",
+      "argv_prefix": [
+        "git",
+        "ls-files"
+      ],
+      "status": "tier-a",
+      "tier": "A4",
+      "caption": "git ls-files counts by directory",
+      "attrs": [
+        "truncate"
+      ],
+      "evidence": {
+        "impact": 0.65,
+        "source": "research/06-plugin-candidates.md#5"
+      }
+    },
+    {
       "id": "git/push",
       "family": "git",
       "argv_prefix": [
@@ -432,6 +598,25 @@
           "saving_pct": 90.3
         },
         "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "git/reflog",
+      "family": "git",
+      "argv_prefix": [
+        "git",
+        "reflog"
+      ],
+      "status": "tier-a",
+      "tier": "A3",
+      "caption": "git reflog digest",
+      "attrs": [
+        "defaults",
+        "env"
+      ],
+      "evidence": {
+        "impact": 0.55,
+        "source": "research/06-plugin-candidates.md#5"
       }
     },
     {
@@ -514,6 +699,39 @@
       }
     },
     {
+      "id": "git/worktree",
+      "family": "git",
+      "argv_prefix": [
+        "git",
+        "worktree"
+      ],
+      "status": "tier-b",
+      "tier": "B16",
+      "caption": "git worktree list digest",
+      "attrs": [],
+      "evidence": {
+        "impact": 0.3,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
+      "id": "lint/black",
+      "family": "lint",
+      "argv_prefix": [
+        "black"
+      ],
+      "status": "tier-b",
+      "tier": "B8",
+      "caption": "black check file list",
+      "attrs": [
+        "on_empty"
+      ],
+      "evidence": {
+        "impact": 0.35,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
       "id": "lint/clippy",
       "family": "lint",
       "argv_prefix": [
@@ -553,6 +771,23 @@
       }
     },
     {
+      "id": "lint/golangci-lint",
+      "family": "lint",
+      "argv_prefix": [
+        "golangci-lint"
+      ],
+      "status": "tier-b",
+      "tier": "B4",
+      "caption": "golangci-lint grouped by rule",
+      "attrs": [
+        "always_view"
+      ],
+      "evidence": {
+        "impact": 0.55,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
       "id": "lint/mypy",
       "family": "lint",
       "argv_prefix": [
@@ -569,6 +804,23 @@
           "saving_pct": -282.1
         },
         "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "lint/phpstan",
+      "family": "lint",
+      "argv_prefix": [
+        "phpstan"
+      ],
+      "status": "tier-b",
+      "tier": "B5",
+      "caption": "phpstan grouped by rule",
+      "attrs": [
+        "always_view"
+      ],
+      "evidence": {
+        "impact": 0.45,
+        "source": "research/06-plugin-candidates.md#6"
       }
     },
     {
@@ -591,6 +843,40 @@
       }
     },
     {
+      "id": "lint/pylint",
+      "family": "lint",
+      "argv_prefix": [
+        "pylint"
+      ],
+      "status": "tier-b",
+      "tier": "B7",
+      "caption": "pylint grouped by code",
+      "attrs": [
+        "always_view"
+      ],
+      "evidence": {
+        "impact": 0.45,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
+      "id": "lint/rubocop",
+      "family": "lint",
+      "argv_prefix": [
+        "rubocop"
+      ],
+      "status": "tier-b",
+      "tier": "B6",
+      "caption": "rubocop grouped by rule",
+      "attrs": [
+        "always_view"
+      ],
+      "evidence": {
+        "impact": 0.45,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
       "id": "lint/ruff",
       "family": "lint",
       "argv_prefix": [
@@ -610,6 +896,23 @@
       }
     },
     {
+      "id": "lint/shellcheck",
+      "family": "lint",
+      "argv_prefix": [
+        "shellcheck"
+      ],
+      "status": "tier-a",
+      "tier": "A7",
+      "caption": "shellcheck grouped by rule code",
+      "attrs": [
+        "always_view"
+      ],
+      "evidence": {
+        "impact": 0.65,
+        "source": "research/06-plugin-candidates.md#5"
+      }
+    },
+    {
       "id": "lint/tsc",
       "family": "lint",
       "argv_prefix": [
@@ -624,6 +927,23 @@
         "ratchet": {
           "golden": 1,
           "saving_pct": -355.4
+        },
+        "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "php",
+      "family": "php",
+      "argv_prefix": [
+        "php"
+      ],
+      "status": "builtin",
+      "caption": "php script output summary",
+      "attrs": [],
+      "evidence": {
+        "ratchet": {
+          "golden": 4,
+          "saving_pct": 76.9
         },
         "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
       }
@@ -686,6 +1006,23 @@
           "saving_pct": 97.3
         },
         "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "pkg/uv",
+      "family": "pkg",
+      "argv_prefix": [
+        "uv"
+      ],
+      "status": "tier-b",
+      "tier": "B11",
+      "caption": "uv sync/install digest",
+      "attrs": [
+        "on_empty"
+      ],
+      "evidence": {
+        "impact": 0.45,
+        "source": "research/06-plugin-candidates.md#6"
       }
     },
     {
@@ -771,6 +1108,93 @@
           "saving_pct": 34.5
         },
         "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "script/bash-file",
+      "family": "script",
+      "argv_prefix": [
+        "bash",
+        "*"
+      ],
+      "status": "builtin",
+      "caption": "bash script output summary",
+      "attrs": [],
+      "evidence": {
+        "ratchet": {
+          "golden": 4,
+          "saving_pct": 76.9
+        },
+        "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "script/pwsh-file",
+      "family": "script",
+      "argv_prefix": [
+        "pwsh",
+        "*"
+      ],
+      "status": "builtin",
+      "caption": "powershell script output summary",
+      "attrs": [],
+      "evidence": {
+        "ratchet": {
+          "golden": 4,
+          "saving_pct": 77.0
+        },
+        "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "script/python",
+      "family": "script",
+      "argv_prefix": [
+        "python",
+        "-c"
+      ],
+      "status": "tier-a",
+      "tier": "A9",
+      "caption": "python warnings and tracebacks",
+      "attrs": [
+        "on_empty"
+      ],
+      "evidence": {
+        "impact": 0.45,
+        "source": "research/06-plugin-candidates.md#5"
+      }
+    },
+    {
+      "id": "script/python-file",
+      "family": "script",
+      "argv_prefix": [
+        "python3",
+        "*"
+      ],
+      "status": "builtin",
+      "caption": "python script output summary",
+      "attrs": [],
+      "evidence": {
+        "ratchet": {
+          "golden": 4,
+          "saving_pct": 77.0
+        },
+        "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "search/fd",
+      "family": "search",
+      "argv_prefix": [
+        "fd"
+      ],
+      "status": "tier-b",
+      "tier": "B15",
+      "caption": "fd results grouped by directory",
+      "attrs": [],
+      "evidence": {
+        "impact": 0.4,
+        "source": "research/06-plugin-candidates.md#6"
       }
     },
     {
@@ -883,6 +1307,57 @@
       }
     },
     {
+      "id": "sys/diff",
+      "family": "sys",
+      "argv_prefix": [
+        "diff"
+      ],
+      "status": "tier-a",
+      "tier": "A6",
+      "caption": "unified diff hunks and lockfile summary",
+      "attrs": [
+        "truncate"
+      ],
+      "evidence": {
+        "impact": 0.65,
+        "source": "research/06-plugin-candidates.md#5"
+      }
+    },
+    {
+      "id": "sys/ps",
+      "family": "sys",
+      "argv_prefix": [
+        "ps"
+      ],
+      "status": "builtin",
+      "caption": "ps process table and top cpu",
+      "attrs": [],
+      "evidence": {
+        "ratchet": {
+          "golden": 5,
+          "saving_pct": 87.0
+        },
+        "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "sys/wc",
+      "family": "sys",
+      "argv_prefix": [
+        "wc"
+      ],
+      "status": "builtin",
+      "caption": "wc line word byte counts",
+      "attrs": [],
+      "evidence": {
+        "ratchet": {
+          "golden": 4,
+          "saving_pct": 68.7
+        },
+        "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
       "id": "test/cargo-test",
       "family": "test",
       "argv_prefix": [
@@ -900,6 +1375,22 @@
           "saving_pct": 70.5
         },
         "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "test/dotnet-test",
+      "family": "test",
+      "argv_prefix": [
+        "dotnet",
+        "test"
+      ],
+      "status": "tier-b",
+      "tier": "B3",
+      "caption": "dotnet test failed blocks",
+      "attrs": [],
+      "evidence": {
+        "impact": 0.45,
+        "source": "research/06-plugin-candidates.md#6"
       }
     },
     {
@@ -962,6 +1453,59 @@
       }
     },
     {
+      "id": "test/node-test",
+      "family": "test",
+      "argv_prefix": [
+        "node",
+        "--test"
+      ],
+      "status": "builtin",
+      "caption": "node test summary and failures",
+      "attrs": [],
+      "evidence": {
+        "ratchet": {
+          "golden": 5,
+          "saving_pct": 87.8
+        },
+        "source": "multi_cli/plugins/<domain>/<name>/plugin.py"
+      }
+    },
+    {
+      "id": "test/npm-test",
+      "family": "test",
+      "argv_prefix": [
+        "npm",
+        "test"
+      ],
+      "status": "tier-a",
+      "tier": "A2",
+      "caption": "npm test failures and summary",
+      "attrs": [
+        "handles_failure"
+      ],
+      "evidence": {
+        "impact": 0.72,
+        "source": "research/06-plugin-candidates.md#5"
+      }
+    },
+    {
+      "id": "test/phpunit",
+      "family": "test",
+      "argv_prefix": [
+        "phpunit"
+      ],
+      "status": "tier-b",
+      "tier": "B1",
+      "caption": "phpunit failures and errors",
+      "attrs": [
+        "handles_failure"
+      ],
+      "evidence": {
+        "impact": 0.55,
+        "source": "research/06-plugin-candidates.md#6"
+      }
+    },
+    {
       "id": "test/pytest",
       "family": "test",
       "argv_prefix": [
@@ -1002,196 +1546,6 @@
       }
     },
     {
-      "id": "test/vitest",
-      "family": "test",
-      "argv_prefix": [
-        "vitest"
-      ],
-      "status": "tier-a",
-      "tier": "A1",
-      "caption": "vitest failures and summary",
-      "attrs": [
-        "handles_failure",
-        "on_empty"
-      ],
-      "evidence": {
-        "impact": 0.8,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "test/npm-test",
-      "family": "test",
-      "argv_prefix": [
-        "npm",
-        "test"
-      ],
-      "status": "tier-a",
-      "tier": "A2",
-      "caption": "npm test failures and summary",
-      "attrs": [
-        "handles_failure"
-      ],
-      "evidence": {
-        "impact": 0.72,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "git/reflog",
-      "family": "git",
-      "argv_prefix": [
-        "git",
-        "reflog"
-      ],
-      "status": "tier-a",
-      "tier": "A3",
-      "caption": "git reflog digest",
-      "attrs": [
-        "defaults",
-        "env"
-      ],
-      "evidence": {
-        "impact": 0.55,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "git/ls-files",
-      "family": "git",
-      "argv_prefix": [
-        "git",
-        "ls-files"
-      ],
-      "status": "tier-a",
-      "tier": "A4",
-      "caption": "git ls-files counts by directory",
-      "attrs": [
-        "truncate"
-      ],
-      "evidence": {
-        "impact": 0.65,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "git/grep",
-      "family": "git",
-      "argv_prefix": [
-        "git",
-        "grep"
-      ],
-      "status": "tier-a",
-      "tier": "A5",
-      "caption": "git grep grouped by file",
-      "attrs": [],
-      "evidence": {
-        "impact": 0.55,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "sys/diff",
-      "family": "sys",
-      "argv_prefix": [
-        "diff"
-      ],
-      "status": "tier-a",
-      "tier": "A6",
-      "caption": "unified diff hunks and lockfile summary",
-      "attrs": [
-        "truncate"
-      ],
-      "evidence": {
-        "impact": 0.65,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "lint/shellcheck",
-      "family": "lint",
-      "argv_prefix": [
-        "shellcheck"
-      ],
-      "status": "tier-a",
-      "tier": "A7",
-      "caption": "shellcheck grouped by rule code",
-      "attrs": [
-        "always_view"
-      ],
-      "evidence": {
-        "impact": 0.65,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "build/make",
-      "family": "build",
-      "argv_prefix": [
-        "make"
-      ],
-      "status": "tier-a",
-      "tier": "A8",
-      "caption": "make progress removed, errors kept",
-      "attrs": [
-        "handles_failure"
-      ],
-      "evidence": {
-        "impact": 0.5,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "script/python",
-      "family": "script",
-      "argv_prefix": [
-        "python",
-        "-c"
-      ],
-      "status": "tier-a",
-      "tier": "A9",
-      "caption": "python warnings and tracebacks",
-      "attrs": [
-        "on_empty"
-      ],
-      "evidence": {
-        "impact": 0.45,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "generic/shell-error",
-      "family": "generic",
-      "argv_prefix": [],
-      "status": "tier-a",
-      "tier": "A10",
-      "caption": "shell error normalization (content trigger)",
-      "attrs": [
-        "handles_failure"
-      ],
-      "evidence": {
-        "impact": 0.55,
-        "source": "research/06-plugin-candidates.md#5"
-      }
-    },
-    {
-      "id": "test/phpunit",
-      "family": "test",
-      "argv_prefix": [
-        "phpunit"
-      ],
-      "status": "tier-b",
-      "tier": "B1",
-      "caption": "phpunit failures and errors",
-      "attrs": [
-        "handles_failure"
-      ],
-      "evidence": {
-        "impact": 0.55,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
       "id": "test/unittest",
       "family": "test",
       "argv_prefix": [
@@ -1209,234 +1563,21 @@
       }
     },
     {
-      "id": "test/dotnet-test",
+      "id": "test/vitest",
       "family": "test",
       "argv_prefix": [
-        "dotnet",
-        "test"
+        "vitest"
       ],
-      "status": "tier-b",
-      "tier": "B3",
-      "caption": "dotnet test failed blocks",
-      "attrs": [],
-      "evidence": {
-        "impact": 0.45,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "lint/golangci-lint",
-      "family": "lint",
-      "argv_prefix": [
-        "golangci-lint"
-      ],
-      "status": "tier-b",
-      "tier": "B4",
-      "caption": "golangci-lint grouped by rule",
+      "status": "tier-a",
+      "tier": "A1",
+      "caption": "vitest failures and summary",
       "attrs": [
-        "always_view"
-      ],
-      "evidence": {
-        "impact": 0.55,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "lint/phpstan",
-      "family": "lint",
-      "argv_prefix": [
-        "phpstan"
-      ],
-      "status": "tier-b",
-      "tier": "B5",
-      "caption": "phpstan grouped by rule",
-      "attrs": [
-        "always_view"
-      ],
-      "evidence": {
-        "impact": 0.45,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "lint/rubocop",
-      "family": "lint",
-      "argv_prefix": [
-        "rubocop"
-      ],
-      "status": "tier-b",
-      "tier": "B6",
-      "caption": "rubocop grouped by rule",
-      "attrs": [
-        "always_view"
-      ],
-      "evidence": {
-        "impact": 0.45,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "lint/pylint",
-      "family": "lint",
-      "argv_prefix": [
-        "pylint"
-      ],
-      "status": "tier-b",
-      "tier": "B7",
-      "caption": "pylint grouped by code",
-      "attrs": [
-        "always_view"
-      ],
-      "evidence": {
-        "impact": 0.45,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "lint/black",
-      "family": "lint",
-      "argv_prefix": [
-        "black"
-      ],
-      "status": "tier-b",
-      "tier": "B8",
-      "caption": "black check file list",
-      "attrs": [
+        "handles_failure",
         "on_empty"
       ],
       "evidence": {
-        "impact": 0.35,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "build/go-build",
-      "family": "build",
-      "argv_prefix": [
-        "go",
-        "build"
-      ],
-      "status": "tier-b",
-      "tier": "B9",
-      "caption": "go build errors only",
-      "attrs": [],
-      "evidence": {
-        "impact": 0.4,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "build/gradle",
-      "family": "build",
-      "argv_prefix": [
-        "gradle"
-      ],
-      "status": "tier-b",
-      "tier": "B10",
-      "caption": "gradle tasks and errors",
-      "attrs": [
-        "handles_failure"
-      ],
-      "evidence": {
-        "impact": 0.45,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "pkg/uv",
-      "family": "pkg",
-      "argv_prefix": [
-        "uv"
-      ],
-      "status": "tier-b",
-      "tier": "B11",
-      "caption": "uv sync/install digest",
-      "attrs": [
-        "on_empty"
-      ],
-      "evidence": {
-        "impact": 0.45,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "docker/compose",
-      "family": "docker",
-      "argv_prefix": [
-        "docker",
-        "compose"
-      ],
-      "status": "tier-b",
-      "tier": "B12",
-      "caption": "docker compose ps/logs digest",
-      "attrs": [],
-      "evidence": {
-        "impact": 0.35,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "gh/issue",
-      "family": "gh",
-      "argv_prefix": [
-        "gh",
-        "issue"
-      ],
-      "status": "tier-b",
-      "tier": "B13",
-      "caption": "gh issue list and checks",
-      "attrs": [
-        "attributes"
-      ],
-      "evidence": {
-        "impact": 0.35,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "data/jq",
-      "family": "data",
-      "argv_prefix": [
-        "jq"
-      ],
-      "status": "tier-b",
-      "tier": "B14",
-      "caption": "jq output compaction",
-      "attrs": [],
-      "evidence": {
-        "impact": 0.3,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "search/fd",
-      "family": "search",
-      "argv_prefix": [
-        "fd"
-      ],
-      "status": "tier-b",
-      "tier": "B15",
-      "caption": "fd results grouped by directory",
-      "attrs": [],
-      "evidence": {
-        "impact": 0.4,
-        "source": "research/06-plugin-candidates.md#6"
-      }
-    },
-    {
-      "id": "git/worktree",
-      "family": "git",
-      "argv_prefix": [
-        "git",
-        "worktree"
-      ],
-      "status": "tier-b",
-      "tier": "B16",
-      "caption": "git worktree list digest",
-      "attrs": [],
-      "evidence": {
-        "impact": 0.3,
-        "source": "research/06-plugin-candidates.md#6"
+        "impact": 0.8,
+        "source": "research/06-plugin-candidates.md#5"
       }
     }
   ]

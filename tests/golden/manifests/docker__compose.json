@@ -1,0 +1,104 @@
+{
+  "manifest": "docker/compose",
+  "argv": [
+    "docker",
+    "compose",
+    "ps"
+  ],
+  "cases": [
+    {
+      "name": "up",
+      "input": "Container app-1  Started\nContainer db-1  Started\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "Container app-1  Started\nContainer db-1  Started\n",
+      "has_view": true,
+      "applied": [
+        "plugin:docker/compose",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "service states listed; nothing else to read",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "down",
+      "input": "Container app-1  Exited\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "Container app-1  Exited\n",
+      "has_view": true,
+      "applied": [
+        "plugin:docker/compose",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "service states listed; nothing else to read",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "ps",
+      "input": "NAME IMAGE COMMAND SERVICE CREATED STATUS PORTS\napp-1 nginx \"nginx\" app 2 minutes ago Up 2 minutes 80/tcp\ndb-1 postgres \"postgres\" db 2 minutes ago Up 2 minutes 5432/tcp\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: services=2 started=2 failed=0\nitems: 2\nitem: service=app-1 state=Up\nitem: service=db-1 state=Up\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "plugin:docker/compose"
+      ],
+      "state": "applied",
+      "hint": "service states listed; nothing else to read",
+      "answers": "inventory",
+      "expect_answer": "verdict: ok\ncounts: services=2 started=2 failed=0\nitems: 2\nitem: service=app-1 state=Up\nitem: service=db-1 state=Up\nwhere: none"
+    },
+    {
+      "name": "logs",
+      "input": "app-1  | line 1\napp-1  | line 2\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "app-1  | line 1\napp-1  | line 2\n",
+      "has_view": true,
+      "applied": [
+        "plugin:docker/compose",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "service states listed; nothing else to read",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "error",
+      "input": "",
+      "stderr": "no configuration file provided: not found\n",
+      "exit": 1,
+      "view": "no configuration file provided: not found\n",
+      "has_view": true,
+      "applied": [
+        "plugin:docker/compose",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "логи: docker compose logs; состояние: docker compose ps",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "many services",
+      "input": "NAME IMAGE COMMAND SERVICE CREATED STATUS PORTS\nsvc-1 img1 \"run\" svc1 2 minutes ago Up 2 minutes 80/tcp\nsvc-2 img2 \"run\" svc2 2 minutes ago Up 2 minutes 80/tcp\nsvc-3 img3 \"run\" svc3 2 minutes ago Up 2 minutes 80/tcp\nsvc-4 img4 \"run\" svc4 2 minutes ago Up 2 minutes 80/tcp\nsvc-5 img5 \"run\" svc5 2 minutes ago Up 2 minutes 80/tcp\nsvc-6 img6 \"run\" svc6 2 minutes ago Up 2 minutes 80/tcp\nsvc-7 img7 \"run\" svc7 2 minutes ago Up 2 minutes 80/tcp\nsvc-8 img8 \"run\" svc8 2 minutes ago Up 2 minutes 80/tcp\nsvc-9 img9 \"run\" svc9 2 minutes ago Up 2 minutes 80/tcp\nsvc-10 img10 \"run\" svc10 2 minutes ago Up 2 minutes 80/tcp\nsvc-11 img11 \"run\" svc11 2 minutes ago Up 2 minutes 80/tcp\nsvc-12 img12 \"run\" svc12 2 minutes ago Up 2 minutes 80/tcp\nsvc-13 img13 \"run\" svc13 2 minutes ago Up 2 minutes 80/tcp\nsvc-14 img14 \"run\" svc14 2 minutes ago Up 2 minutes 80/tcp\nsvc-15 img15 \"run\" svc15 2 minutes ago Up 2 minutes 80/tcp\nsvc-16 img16 \"run\" svc16 2 minutes ago Up 2 minutes 80/tcp\nsvc-17 img17 \"run\" svc17 2 minutes ago Up 2 minutes 80/tcp\nsvc-18 img18 \"run\" svc18 2 minutes ago Up 2 minutes 80/tcp\nsvc-19 img19 \"run\" svc19 2 minutes ago Up 2 minutes 80/tcp\nsvc-20 img20 \"run\" svc20 2 minutes ago Up 2 minutes 80/tcp\nsvc-21 img21 \"run\" svc21 2 minutes ago Up 2 minutes 80/tcp\nsvc-22 img22 \"run\" svc22 2 minutes ago Up 2 minutes 80/tcp\nsvc-23 img23 \"run\" svc23 2 minutes ago Up 2 minutes 80/tcp\nsvc-24 img24 \"run\" svc24 2 minutes ago Up 2 minutes 80/tcp\nsvc-25 img25 \"run\" svc25 2 minutes ago Up 2 minutes 80/tcp\nsvc-26 img26 \"run\" svc26 2 minutes ago Up 2 minutes 80/tcp\nsvc-27 img27 \"run\" svc27 2 minutes ago Up 2 minutes 80/tcp\nsvc-28 img28 \"run\" svc28 2 minutes ago Up 2 minutes 80/tcp\nsvc-29 img29 \"run\" svc29 2 minutes ago Up 2 minutes 80/tcp\nsvc-30 img30 \"run\" svc30 2 minutes ago Up 2 minutes 80/tcp\nsvc-31 img31 \"run\" svc31 2 minutes ago Up 2 minutes 80/tcp\nsvc-32 img32 \"run\" svc32 2 minutes ago Up 2 minutes 80/tcp\nsvc-33 img33 \"run\" svc33 2 minutes ago Up 2 minutes 80/tcp\nsvc-34 img34 \"run\" svc34 2 minutes ago Up 2 minutes 80/tcp\nsvc-35 img35 \"run\" svc35 2 minutes ago Up 2 minutes 80/tcp\nsvc-36 img36 \"run\" svc36 2 minutes ago Up 2 minutes 80/tcp\nsvc-37 img37 \"run\" svc37 2 minutes ago Up 2 minutes 80/tcp\nsvc-38 img38 \"run\" svc38 2 minutes ago Up 2 minutes 80/tcp\nsvc-39 img39 \"run\" svc39 2 minutes ago Up 2 minutes 80/tcp\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: services=39 started=39 failed=0\nitems: 39\nitem: service=svc-1 state=Up\nitem: service=svc-2 state=Up\nitem: service=svc-3 state=Up\nitem: service=svc-4 state=Up\nitem: service=svc-5 state=Up\nitem: service=svc-6 state=Up\nitem: service=svc-7 state=Up\nitem: service=svc-8 state=Up\nitem: service=svc-9 state=Up\nitem: service=svc-10 state=Up\nitem: service=svc-11 state=Up\nitem: service=svc-12 state=Up\nitem: service=svc-13 state=Up\nitem: service=svc-14 state=Up\nitem: service=svc-15 state=Up\nitem: service=svc-16 state=Up\nitem: service=svc-17 state=Up\nitem: service=svc-18 state=Up\nitem: service=svc-19 state=Up\nitem: service=svc-20 state=Up\nitem: service=svc-21 state=Up\nitem: service=svc-22 state=Up\nitem: service=svc-23 state=Up\nitem: service=svc-24 state=Up\nitem: service=svc-25 state=Up\nitem: service=svc-26 state=Up\nitem: service=svc-27 state=Up\nitem: service=svc-28 state=Up\nitem: service=svc-29 state=Up\nitem: service=svc-30 state=Up\nitem: service=svc-31 state=Up\nitem: service=svc-32 state=Up\nitem: service=svc-33 state=Up\nitem: service=svc-34 state=Up\nitem: service=svc-35 state=Up\nitem: service=svc-36 state=Up\nitem: service=svc-37 state=Up\nitem: service=svc-38 state=Up\nitem: service=svc-39 state=Up\nwhere: stdout=<spill>/2026-12-11/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:docker/compose"
+      ],
+      "state": "applied",
+      "hint": "service states listed; nothing else to read",
+      "answers": "inventory",
+      "expect_answer": "verdict: ok\ncounts: services=39 started=39 failed=0\nitems: 39\nitem: service=svc-1 state=Up\nitem: service=svc-2 state=Up\nitem: service=svc-3 state=Up\nitem: service=svc-4 state=Up\nitem: service=svc-5 state=Up\nitem: service=svc-6 state=Up\nitem: service=svc-7 state=Up\nitem: service=svc-8 state=Up\nitem: service=svc-9 state=Up\nitem: service=svc-10 state=Up\nitem: service=svc-11 state=Up\nitem: service=svc-12 state=Up\nitem: service=svc-13 state=Up\nitem: service=svc-14 state=Up\nitem: service=svc-15 state=Up\nitem: service=svc-16 state=Up\nitem: service=svc-17 state=Up\nitem: service=svc-18 state=Up\nitem: service=svc-19 state=Up\nitem: service=svc-20 state=Up\nitem: service=svc-21 state=Up\nitem: service=svc-22 state=Up\nitem: service=svc-23 state=Up\nitem: service=svc-24 state=Up\nitem: service=svc-25 state=Up\nitem: service=svc-26 state=Up\nitem: service=svc-27 state=Up\nitem: service=svc-28 state=Up\nitem: service=svc-29 state=Up\nitem: service=svc-30 state=Up\nitem: service=svc-31 state=Up\nitem: service=svc-32 state=Up\nitem: service=svc-33 state=Up\nitem: service=svc-34 state=Up\nitem: service=svc-35 state=Up\nitem: service=svc-36 state=Up\nitem: service=svc-37 state=Up\nitem: service=svc-38 state=Up\nitem: service=svc-39 state=Up\nwhere: stdout=<spill>/2026-12-11/<id>.stdout"
+    }
+  ]
+}

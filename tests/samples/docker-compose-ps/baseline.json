@@ -1,0 +1,11 @@
+{
+  "cmd": "docker compose ps",
+  "plugin": "docker/compose",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "services=40",
+    "service="
+  ]
+}

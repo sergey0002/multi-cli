@@ -1,0 +1,11 @@
+{
+  "cmd": "pwsh -NoProfile -File s.ps1",
+  "plugin": "script/pwsh-file",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "lines: 500",
+    "errors: 0"
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "manifest": "test/unittest",
+  "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "-v"
+  ],
+  "cases": [
+    {
+      "name": "ok",
+      "input": "test_x (m.T) ... ok\n\nRan 1 test in 0.001s\n\nOK\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "test_x (m.T) ... ok\nRan 1 test in 0.001s\nOK\n",
+      "has_view": true,
+      "applied": [
+        "noise_filter",
+        "plugin:test/unittest",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "tests passed; no output to inspect",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "failures",
+      "input": "test_x (m.T) ... FAIL\n\nFAIL: test_x (m.T)\nAssertionError: 1 != 2\n\nRan 1 test in 0.001s\n\nFAILED (failures=1)\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=0\nitems: 2\nitem: FAIL: test_x (m.T)\nitem: AssertionError: 1 != 2\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "noise_filter",
+        "failure_retention",
+        "plugin:test/unittest",
+        "errors_section_skipped"
+      ],
+      "state": "applied",
+      "hint": "подробно: -v; один тест: python -m unittest module.Class.test",
+      "answers": "verdict_failures",
+      "expect_answer": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=0\nitems: 2\nitem: FAIL: test_x (m.T)\nitem: AssertionError: 1 != 2\nwhere: none"
+    },
+    {
+      "name": "errors",
+      "input": "ERROR: test_y (m.T)\nImportError: no module\n\nRan 1 test in 0.001s\n\nFAILED (errors=1)\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "ERROR: test_y (m.T)\nImportError: no module\nRan 1 test in 0.001s\nFAILED (errors=1)\n",
+      "has_view": true,
+      "applied": [
+        "noise_filter",
+        "plugin:test/unittest",
+        "errors_section_skipped",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "подробно: -v; один тест: python -m unittest module.Class.test",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "import error",
+      "input": "ImportError: no module named x\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "ImportError: no module named x\n",
+      "has_view": true,
+      "applied": [
+        "plugin:test/unittest",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "подробно: -v; один тест: python -m unittest module.Class.test",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "quiet",
+      "input": "Ran 3 tests in 0.002s\n\nOK\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "Ran 3 tests in 0.002s\nOK\n",
+      "has_view": true,
+      "applied": [
+        "noise_filter",
+        "plugin:test/unittest",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "tests passed; no output to inspect",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "empty discovery",
+      "input": "Ran 0 tests in 0.000s\n\nNO TESTS RAN\n",
+      "stderr": "",
+      "exit": 5,
+      "view": "Ran 0 tests in 0.000s\nNO TESTS RAN\n",
+      "has_view": true,
+      "applied": [
+        "noise_filter",
+        "plugin:test/unittest",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "подробно: -v; один тест: python -m unittest module.Class.test",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    }
+  ]
+}

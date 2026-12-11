@@ -30,6 +30,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:          # прямой запуск из scripts/
+    sys.path.insert(0, str(ROOT))
 GOLDEN = ROOT / "tests" / "golden" / "manifests"
 
 ANSWERS_CLOSED = {
@@ -43,13 +45,45 @@ ANSWER_EXEMPT = {"read/cat", "read/head", "read/tail", "read/sed", "read/nl",
                  # (byte-range groups) — это content delivery, answer-only
                  # обрезал бы совпадения.
                  "search/grep", "search/rg", "search/find", "search/ls",
-                 "search/tree"}
-DOMAIN_ANSWERS = {
-    "test": "verdict_failures", "lint": "verdict_failures",
-    "build": "verdict_failures", "pkg": "verdict_failures",
-    "search": "locations", "read": "locations",
-    "docker": "inventory", "gh": "inventory",
+                 "search/tree",
+                 # content/list delivery: digest — форма ответа (план 26)
+                 "git/grep", "git/ls-files"}
+# 6.18: slug определяется доменом (префиксом имени плагина).
+SLUG_DOMAINS = {
+    "verdict_failures": ("test/", "lint/", "build/", "pkg/"),
+    "change_set": ("git/status", "git/diff", "git/add", "git/stash"),
+    "history": ("git/log", "git/show", "git/blame"),
+    "locations": ("search/", "read/"),
+    "inventory": ("sys/", "docker/", "gh/"),
+    "ref_list": ("git/branch", "git/remote"),
+    "push_result": ("git/push",),
+    "commit_result": ("git/commit",),
+    "http_result": ("build/curl",),
+    "script_result": ("script/", "php"),
 }
+# Явные исключения из домена (6.18 + D4): content/list delivery и
+# инвентаризирующие листеры, чей slug не совпадает с доменом.
+SLUG_EXCEPTIONS = {
+    "search/ls-la": "inventory",
+    "pkg/npm-ls": "inventory",       # список пакетов, а не verdict
+    "read/cat": None, "read/head": None, "read/nl": None,
+    "read/sed": None, "read/tail": None,
+    "gh/api": None,
+    "git/grep": None, "git/ls-files": None,
+}
+
+
+def expected_answers(name: str):
+    """Ожидаемый slug по 6.18 (None — answers не объявляется)."""
+    if name in SLUG_EXCEPTIONS:
+        return SLUG_EXCEPTIONS[name]
+    for slug, prefixes in SLUG_DOMAINS.items():
+        if name in prefixes:               # точные имена приоритетнее домена
+            return slug
+    for slug, prefixes in SLUG_DOMAINS.items():
+        if any(name.startswith(p) for p in prefixes):
+            return slug
+    return None
 PATH_WORDS = re.compile(r"stdout\.path|stderr\.path|view\.path", re.I)
 IO_WORDS = re.compile(r"\bopen\s*\(|\bPath\s*\(|\bsocket\b|\brequests\b"
                       r"|\btime\.|\brandom\.|\bdatetime\b")
@@ -98,6 +132,12 @@ def audit(entries=None) -> list[dict]:
                              "severity": "error",
                              "message": f"неизвестный answers: {answers!r}"})
         else:
+            expected = expected_answers(name)
+            if expected is not None and answers != expected:
+                problems.append({"plugin": name, "rule": "6.18 domain",
+                                 "severity": "error",
+                                 "message": (f"answers={answers!r} не соответствует "
+                                             f"домену 6.18 (ожидается {expected!r})")})
             # 6.19: ответ строит движок (_answers.build) либо сам transform.
             from multi_cli.plugins import _answers
             if ".answer(" not in src and answers not in _answers.SLUGS:

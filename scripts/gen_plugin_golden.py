@@ -59,7 +59,9 @@ def _compute(data):
     answers = getattr(cls, "answers", None) if cls else None
     cases = []
     for index, case in enumerate(data["cases"]):
-        out, view = _run(data["argv"], f"gen-{data['manifest'].replace('/', '-')}-{index}",
+        # Кейс может переопределять argv (например, другой флаг sed/grep).
+        argv = case.get("argv") or data["argv"]
+        out, view = _run(argv, f"gen-{data['manifest'].replace('/', '-')}-{index}",
                          case["input"], case.get("stderr", ""),
                          int(case.get("exit", 0) or 0))
         fmt = (out.get("view") or {}).get("format")

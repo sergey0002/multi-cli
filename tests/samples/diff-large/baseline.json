@@ -1,0 +1,11 @@
+{
+  "cmd": "diff a b",
+  "plugin": "sys/diff",
+  "exit": 1,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "hunks=",
+    "added="
+  ]
+}

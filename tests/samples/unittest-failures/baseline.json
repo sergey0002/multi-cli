@@ -1,0 +1,12 @@
+{
+  "cmd": "python3 -m unittest -v",
+  "plugin": "test/unittest",
+  "exit": 1,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "verdict: failed",
+    "failed=20",
+    "FAIL:"
+  ]
+}

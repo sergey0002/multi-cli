@@ -1,0 +1,335 @@
+TAP version 13
+1..300
+ok 1 - test 1
+ok 2 - test 2
+ok 3 - test 3
+ok 4 - test 4
+ok 5 - test 5
+ok 6 - test 6
+ok 7 - test 7
+ok 8 - test 8
+ok 9 - test 9
+ok 10 - test 10
+ok 11 - test 11
+ok 12 - test 12
+ok 13 - test 13
+ok 14 - test 14
+ok 15 - test 15
+ok 16 - test 16
+ok 17 - test 17
+ok 18 - test 18
+ok 19 - test 19
+not ok 20 - test 20
+  error: boom
+  stack: |-
+ok 21 - test 21
+ok 22 - test 22
+ok 23 - test 23
+ok 24 - test 24
+ok 25 - test 25
+ok 26 - test 26
+ok 27 - test 27
+ok 28 - test 28
+ok 29 - test 29
+ok 30 - test 30
+ok 31 - test 31
+ok 32 - test 32
+ok 33 - test 33
+ok 34 - test 34
+ok 35 - test 35
+ok 36 - test 36
+ok 37 - test 37
+ok 38 - test 38
+ok 39 - test 39
+not ok 40 - test 40
+  error: boom
+  stack: |-
+ok 41 - test 41
+ok 42 - test 42
+ok 43 - test 43
+ok 44 - test 44
+ok 45 - test 45
+ok 46 - test 46
+ok 47 - test 47
+ok 48 - test 48
+ok 49 - test 49
+ok 50 - test 50
+ok 51 - test 51
+ok 52 - test 52
+ok 53 - test 53
+ok 54 - test 54
+ok 55 - test 55
+ok 56 - test 56
+ok 57 - test 57
+ok 58 - test 58
+ok 59 - test 59
+not ok 60 - test 60
+  error: boom
+  stack: |-
+ok 61 - test 61
+ok 62 - test 62
+ok 63 - test 63
+ok 64 - test 64
+ok 65 - test 65
+ok 66 - test 66
+ok 67 - test 67
+ok 68 - test 68
+ok 69 - test 69
+ok 70 - test 70
+ok 71 - test 71
+ok 72 - test 72
+ok 73 - test 73
+ok 74 - test 74
+ok 75 - test 75
+ok 76 - test 76
+ok 77 - test 77
+ok 78 - test 78
+ok 79 - test 79
+not ok 80 - test 80
+  error: boom
+  stack: |-
+ok 81 - test 81
+ok 82 - test 82
+ok 83 - test 83
+ok 84 - test 84
+ok 85 - test 85
+ok 86 - test 86
+ok 87 - test 87
+ok 88 - test 88
+ok 89 - test 89
+ok 90 - test 90
+ok 91 - test 91
+ok 92 - test 92
+ok 93 - test 93
+ok 94 - test 94
+ok 95 - test 95
+ok 96 - test 96
+ok 97 - test 97
+ok 98 - test 98
+ok 99 - test 99
+not ok 100 - test 100
+  error: boom
+  stack: |-
+ok 101 - test 101
+ok 102 - test 102
+ok 103 - test 103
+ok 104 - test 104
+ok 105 - test 105
+ok 106 - test 106
+ok 107 - test 107
+ok 108 - test 108
+ok 109 - test 109
+ok 110 - test 110
+ok 111 - test 111
+ok 112 - test 112
+ok 113 - test 113
+ok 114 - test 114
+ok 115 - test 115
+ok 116 - test 116
+ok 117 - test 117
+ok 118 - test 118
+ok 119 - test 119
+not ok 120 - test 120
+  error: boom
+  stack: |-
+ok 121 - test 121
+ok 122 - test 122
+ok 123 - test 123
+ok 124 - test 124
+ok 125 - test 125
+ok 126 - test 126
+ok 127 - test 127
+ok 128 - test 128
+ok 129 - test 129
+ok 130 - test 130
+ok 131 - test 131
+ok 132 - test 132
+ok 133 - test 133
+ok 134 - test 134
+ok 135 - test 135
+ok 136 - test 136
+ok 137 - test 137
+ok 138 - test 138
+ok 139 - test 139
+not ok 140 - test 140
+  error: boom
+  stack: |-
+ok 141 - test 141
+ok 142 - test 142
+ok 143 - test 143
+ok 144 - test 144
+ok 145 - test 145
+ok 146 - test 146
+ok 147 - test 147
+ok 148 - test 148
+ok 149 - test 149
+ok 150 - test 150
+ok 151 - test 151
+ok 152 - test 152
+ok 153 - test 153
+ok 154 - test 154
+ok 155 - test 155
+ok 156 - test 156
+ok 157 - test 157
+ok 158 - test 158
+ok 159 - test 159
+not ok 160 - test 160
+  error: boom
+  stack: |-
+ok 161 - test 161
+ok 162 - test 162
+ok 163 - test 163
+ok 164 - test 164
+ok 165 - test 165
+ok 166 - test 166
+ok 167 - test 167
+ok 168 - test 168
+ok 169 - test 169
+ok 170 - test 170
+ok 171 - test 171
+ok 172 - test 172
+ok 173 - test 173
+ok 174 - test 174
+ok 175 - test 175
+ok 176 - test 176
+ok 177 - test 177
+ok 178 - test 178
+ok 179 - test 179
+not ok 180 - test 180
+  error: boom
+  stack: |-
+ok 181 - test 181
+ok 182 - test 182
+ok 183 - test 183
+ok 184 - test 184
+ok 185 - test 185
+ok 186 - test 186
+ok 187 - test 187
+ok 188 - test 188
+ok 189 - test 189
+ok 190 - test 190
+ok 191 - test 191
+ok 192 - test 192
+ok 193 - test 193
+ok 194 - test 194
+ok 195 - test 195
+ok 196 - test 196
+ok 197 - test 197
+ok 198 - test 198
+ok 199 - test 199
+not ok 200 - test 200
+  error: boom
+  stack: |-
+ok 201 - test 201
+ok 202 - test 202
+ok 203 - test 203
+ok 204 - test 204
+ok 205 - test 205
+ok 206 - test 206
+ok 207 - test 207
+ok 208 - test 208
+ok 209 - test 209
+ok 210 - test 210
+ok 211 - test 211
+ok 212 - test 212
+ok 213 - test 213
+ok 214 - test 214
+ok 215 - test 215
+ok 216 - test 216
+ok 217 - test 217
+ok 218 - test 218
+ok 219 - test 219
+not ok 220 - test 220
+  error: boom
+  stack: |-
+ok 221 - test 221
+ok 222 - test 222
+ok 223 - test 223
+ok 224 - test 224
+ok 225 - test 225
+ok 226 - test 226
+ok 227 - test 227
+ok 228 - test 228
+ok 229 - test 229
+ok 230 - test 230
+ok 231 - test 231
+ok 232 - test 232
+ok 233 - test 233
+ok 234 - test 234
+ok 235 - test 235
+ok 236 - test 236
+ok 237 - test 237
+ok 238 - test 238
+ok 239 - test 239
+not ok 240 - test 240
+  error: boom
+  stack: |-
+ok 241 - test 241
+ok 242 - test 242
+ok 243 - test 243
+ok 244 - test 244
+ok 245 - test 245
+ok 246 - test 246
+ok 247 - test 247
+ok 248 - test 248
+ok 249 - test 249
+ok 250 - test 250
+ok 251 - test 251
+ok 252 - test 252
+ok 253 - test 253
+ok 254 - test 254
+ok 255 - test 255
+ok 256 - test 256
+ok 257 - test 257
+ok 258 - test 258
+ok 259 - test 259
+not ok 260 - test 260
+  error: boom
+  stack: |-
+ok 261 - test 261
+ok 262 - test 262
+ok 263 - test 263
+ok 264 - test 264
+ok 265 - test 265
+ok 266 - test 266
+ok 267 - test 267
+ok 268 - test 268
+ok 269 - test 269
+ok 270 - test 270
+ok 271 - test 271
+ok 272 - test 272
+ok 273 - test 273
+ok 274 - test 274
+ok 275 - test 275
+ok 276 - test 276
+ok 277 - test 277
+ok 278 - test 278
+ok 279 - test 279
+not ok 280 - test 280
+  error: boom
+  stack: |-
+ok 281 - test 281
+ok 282 - test 282
+ok 283 - test 283
+ok 284 - test 284
+ok 285 - test 285
+ok 286 - test 286
+ok 287 - test 287
+ok 288 - test 288
+ok 289 - test 289
+ok 290 - test 290
+ok 291 - test 291
+ok 292 - test 292
+ok 293 - test 293
+ok 294 - test 294
+ok 295 - test 295
+ok 296 - test 296
+ok 297 - test 297
+ok 298 - test 298
+ok 299 - test 299
+not ok 300 - test 300
+  error: boom
+  stack: |-
+# tests 300
+# pass 285
+# fail 15

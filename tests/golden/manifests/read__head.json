@@ -41,7 +41,7 @@
       "input": "alpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\n",
       "stderr": "",
       "exit": 0,
-      "view": "alpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\n… [299 lines omitted · 100+0 shown]. Full output: <spill>/2026-12-10/<id>.stdout",
+      "view": "alpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\n… [299 lines omitted · 100+0 shown]. Full output: <spill>/2026-12-11/<id>.stdout",
       "has_view": true,
       "applied": [
         "plugin:read/head",
@@ -64,6 +64,58 @@
         "errors_section"
       ],
       "state": "applied",
+      "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "binary not cut",
+      "input": "a\u0000b\u0000c\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "nul_stdout_passthrough"
+      ],
+      "state": "skipped_nul_stdout",
+      "hint": "NUL-delimited stdout: use stdout.path or --expand --bytes дальше: tail -n +101 FILE или --read FILE +101 100",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "numbered",
+      "input": "     1\tline one\n",
+      "stderr": "",
+      "exit": 0,
+      "argv": [
+        "head",
+        "-n",
+        "1",
+        "f.txt"
+      ],
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:read/head",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "missing",
+      "input": "",
+      "stderr": "head: cannot open 'missing.txt' for reading: No such file or directory\n",
+      "exit": 1,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:read/head"
+      ],
+      "state": "skipped_not_smaller",
       "hint": "дальше: tail -n +101 FILE или --read FILE +101 100",
       "answers": null,
       "expect_answer": null

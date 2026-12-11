@@ -41,7 +41,7 @@
       "input": "alpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\n",
       "stderr": "",
       "exit": 0,
-      "view": "alpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\n… [279 lines omitted · 100+20 shown]. Full output: <spill>/2026-12-10/<id>.stdout\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma",
+      "view": "alpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\n… [279 lines omitted · 100+20 shown]. Full output: <spill>/2026-12-11/<id>.stdout\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma\nalpha\nbeta\ngamma",
       "has_view": true,
       "applied": [
         "plugin:read/cat",
@@ -64,6 +64,57 @@
         "errors_section"
       ],
       "state": "applied",
+      "hint": "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "binary not cut",
+      "input": "a\u0000b\u0000c\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "nul_stdout_passthrough"
+      ],
+      "state": "skipped_nul_stdout",
+      "hint": "NUL-delimited stdout: use stdout.path or --expand --bytes окно целиком: --read FILE +1 100; ниже: --read FILE +121 100",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "numbered",
+      "input": "     1\tline one\n     2\tline two\n",
+      "stderr": "",
+      "exit": 0,
+      "argv": [
+        "cat",
+        "-n",
+        "f.txt"
+      ],
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:read/cat",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "missing",
+      "input": "",
+      "stderr": "cat: missing.txt: No such file or directory\n",
+      "exit": 1,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:read/cat"
+      ],
+      "state": "skipped_not_smaller",
       "hint": "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100",
       "answers": null,
       "expect_answer": null

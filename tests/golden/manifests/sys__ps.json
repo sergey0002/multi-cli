@@ -1,0 +1,88 @@
+{
+  "manifest": "sys/ps",
+  "argv": [
+    "ps",
+    "-eo",
+    "pid,comm,%cpu,%mem,args"
+  ],
+  "cases": [
+    {
+      "name": "-eo",
+      "input": "PID COMMAND %CPU %MEM ARGS\n1 init 0.0 0.1 /sbin/init\n2 node 12.5 3.2 node server.js\n3 python 4.0 1.0 python worker.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:sys/ps",
+        "answer_kept_digest",
+        "plugin_byte_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "processes listed; top rows included",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "--sort",
+      "input": "PID COMMAND %CPU %MEM ARGS\n1 p1 1.0 0.5 /bin/p1\n2 p2 2.0 0.5 /bin/p2\n3 p3 3.0 0.5 /bin/p3\n4 p4 4.0 0.5 /bin/p4\n5 p5 5.0 0.5 /bin/p5\n6 p6 6.0 0.5 /bin/p6\n7 p7 7.0 0.5 /bin/p7\n8 p8 8.0 0.5 /bin/p8\n9 p9 9.0 0.5 /bin/p9\n10 p10 0.0 0.5 /bin/p10\n11 p11 1.0 0.5 /bin/p11\n12 p12 2.0 0.5 /bin/p12\n13 p13 3.0 0.5 /bin/p13\n14 p14 4.0 0.5 /bin/p14\n15 p15 5.0 0.5 /bin/p15\n16 p16 6.0 0.5 /bin/p16\n17 p17 7.0 0.5 /bin/p17\n18 p18 8.0 0.5 /bin/p18\n19 p19 9.0 0.5 /bin/p19\n20 p20 0.0 0.5 /bin/p20\n21 p21 1.0 0.5 /bin/p21\n22 p22 2.0 0.5 /bin/p22\n23 p23 3.0 0.5 /bin/p23\n24 p24 4.0 0.5 /bin/p24\n25 p25 5.0 0.5 /bin/p25\n26 p26 6.0 0.5 /bin/p26\n27 p27 7.0 0.5 /bin/p27\n28 p28 8.0 0.5 /bin/p28\n29 p29 9.0 0.5 /bin/p29\n30 p30 0.0 0.5 /bin/p30\n31 p31 1.0 0.5 /bin/p31\n32 p32 2.0 0.5 /bin/p32\n33 p33 3.0 0.5 /bin/p33\n34 p34 4.0 0.5 /bin/p34\n35 p35 5.0 0.5 /bin/p35\n36 p36 6.0 0.5 /bin/p36\n37 p37 7.0 0.5 /bin/p37\n38 p38 8.0 0.5 /bin/p38\n39 p39 9.0 0.5 /bin/p39\n40 p40 0.0 0.5 /bin/p40\n41 p41 1.0 0.5 /bin/p41\n42 p42 2.0 0.5 /bin/p42\n43 p43 3.0 0.5 /bin/p43\n44 p44 4.0 0.5 /bin/p44\n45 p45 5.0 0.5 /bin/p45\n46 p46 6.0 0.5 /bin/p46\n47 p47 7.0 0.5 /bin/p47\n48 p48 8.0 0.5 /bin/p48\n49 p49 9.0 0.5 /bin/p49\n50 p50 0.0 0.5 /bin/p50\n51 p51 1.0 0.5 /bin/p51\n52 p52 2.0 0.5 /bin/p52\n53 p53 3.0 0.5 /bin/p53\n54 p54 4.0 0.5 /bin/p54\n55 p55 5.0 0.5 /bin/p55\n56 p56 6.0 0.5 /bin/p56\n57 p57 7.0 0.5 /bin/p57\n58 p58 8.0 0.5 /bin/p58\n59 p59 9.0 0.5 /bin/p59\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: processes=59\nitems: 20\nitem: pid=19 cpu=9.0 mem=0.5 cmd=/bin/p19\nitem: pid=29 cpu=9.0 mem=0.5 cmd=/bin/p29\nitem: pid=39 cpu=9.0 mem=0.5 cmd=/bin/p39\nitem: pid=49 cpu=9.0 mem=0.5 cmd=/bin/p49\nitem: pid=59 cpu=9.0 mem=0.5 cmd=/bin/p59\nitem: pid=9 cpu=9.0 mem=0.5 cmd=/bin/p9\nitem: pid=18 cpu=8.0 mem=0.5 cmd=/bin/p18\nitem: pid=28 cpu=8.0 mem=0.5 cmd=/bin/p28\nitem: pid=38 cpu=8.0 mem=0.5 cmd=/bin/p38\nitem: pid=48 cpu=8.0 mem=0.5 cmd=/bin/p48\nitem: pid=58 cpu=8.0 mem=0.5 cmd=/bin/p58\nitem: pid=8 cpu=8.0 mem=0.5 cmd=/bin/p8\nitem: pid=17 cpu=7.0 mem=0.5 cmd=/bin/p17\nitem: pid=27 cpu=7.0 mem=0.5 cmd=/bin/p27\nitem: pid=37 cpu=7.0 mem=0.5 cmd=/bin/p37\nitem: pid=47 cpu=7.0 mem=0.5 cmd=/bin/p47\nitem: pid=57 cpu=7.0 mem=0.5 cmd=/bin/p57\nitem: pid=7 cpu=7.0 mem=0.5 cmd=/bin/p7\nitem: pid=16 cpu=6.0 mem=0.5 cmd=/bin/p16\nitem: pid=26 cpu=6.0 mem=0.5 cmd=/bin/p26\nwhere: stdout=<spill>/2026-12-11/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/ps"
+      ],
+      "state": "applied",
+      "hint": "processes listed; top rows included",
+      "answers": "inventory",
+      "expect_answer": "verdict: ok\ncounts: processes=59\nitems: 20\nitem: pid=19 cpu=9.0 mem=0.5 cmd=/bin/p19\nitem: pid=29 cpu=9.0 mem=0.5 cmd=/bin/p29\nitem: pid=39 cpu=9.0 mem=0.5 cmd=/bin/p39\nitem: pid=49 cpu=9.0 mem=0.5 cmd=/bin/p49\nitem: pid=59 cpu=9.0 mem=0.5 cmd=/bin/p59\nitem: pid=9 cpu=9.0 mem=0.5 cmd=/bin/p9\nitem: pid=18 cpu=8.0 mem=0.5 cmd=/bin/p18\nitem: pid=28 cpu=8.0 mem=0.5 cmd=/bin/p28\nitem: pid=38 cpu=8.0 mem=0.5 cmd=/bin/p38\nitem: pid=48 cpu=8.0 mem=0.5 cmd=/bin/p48\nitem: pid=58 cpu=8.0 mem=0.5 cmd=/bin/p58\nitem: pid=8 cpu=8.0 mem=0.5 cmd=/bin/p8\nitem: pid=17 cpu=7.0 mem=0.5 cmd=/bin/p17\nitem: pid=27 cpu=7.0 mem=0.5 cmd=/bin/p27\nitem: pid=37 cpu=7.0 mem=0.5 cmd=/bin/p37\nitem: pid=47 cpu=7.0 mem=0.5 cmd=/bin/p47\nitem: pid=57 cpu=7.0 mem=0.5 cmd=/bin/p57\nitem: pid=7 cpu=7.0 mem=0.5 cmd=/bin/p7\nitem: pid=16 cpu=6.0 mem=0.5 cmd=/bin/p16\nitem: pid=26 cpu=6.0 mem=0.5 cmd=/bin/p26\nwhere: stdout=<spill>/2026-12-11/<id>.stdout"
+    },
+    {
+      "name": "aux",
+      "input": "USER PID %CPU %MEM VSZ RSS TTY STAT START TIME COMMAND\nroot 1 0.0 0.1 22560 9420 ? Ss 10:00 0:02 /sbin/init\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: processes=1\nitems: 1\nitem: pid=1 cpu=0.0 mem=0.1 cmd=/sbin/init\nwhere: none",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/ps"
+      ],
+      "state": "applied",
+      "hint": "processes listed; top rows included",
+      "answers": "inventory",
+      "expect_answer": "verdict: ok\ncounts: processes=1\nitems: 1\nitem: pid=1 cpu=0.0 mem=0.1 cmd=/sbin/init\nwhere: none"
+    },
+    {
+      "name": "many processes",
+      "input": "PID COMMAND %CPU %MEM ARGS\n1 proc1 1.0 0.5 /bin/proc1\n2 proc2 2.0 0.5 /bin/proc2\n3 proc3 3.0 0.5 /bin/proc3\n4 proc4 4.0 0.5 /bin/proc4\n5 proc5 5.0 0.5 /bin/proc5\n6 proc6 6.0 0.5 /bin/proc6\n7 proc7 7.0 0.5 /bin/proc7\n8 proc8 8.0 0.5 /bin/proc8\n9 proc9 9.0 0.5 /bin/proc9\n10 proc10 0.0 0.5 /bin/proc10\n11 proc11 1.0 0.5 /bin/proc11\n12 proc12 2.0 0.5 /bin/proc12\n13 proc13 3.0 0.5 /bin/proc13\n14 proc14 4.0 0.5 /bin/proc14\n15 proc15 5.0 0.5 /bin/proc15\n16 proc16 6.0 0.5 /bin/proc16\n17 proc17 7.0 0.5 /bin/proc17\n18 proc18 8.0 0.5 /bin/proc18\n19 proc19 9.0 0.5 /bin/proc19\n20 proc20 0.0 0.5 /bin/proc20\n21 proc21 1.0 0.5 /bin/proc21\n22 proc22 2.0 0.5 /bin/proc22\n23 proc23 3.0 0.5 /bin/proc23\n24 proc24 4.0 0.5 /bin/proc24\n25 proc25 5.0 0.5 /bin/proc25\n26 proc26 6.0 0.5 /bin/proc26\n27 proc27 7.0 0.5 /bin/proc27\n28 proc28 8.0 0.5 /bin/proc28\n29 proc29 9.0 0.5 /bin/proc29\n30 proc30 0.0 0.5 /bin/proc30\n31 proc31 1.0 0.5 /bin/proc31\n32 proc32 2.0 0.5 /bin/proc32\n33 proc33 3.0 0.5 /bin/proc33\n34 proc34 4.0 0.5 /bin/proc34\n35 proc35 5.0 0.5 /bin/proc35\n36 proc36 6.0 0.5 /bin/proc36\n37 proc37 7.0 0.5 /bin/proc37\n38 proc38 8.0 0.5 /bin/proc38\n39 proc39 9.0 0.5 /bin/proc39\n40 proc40 0.0 0.5 /bin/proc40\n41 proc41 1.0 0.5 /bin/proc41\n42 proc42 2.0 0.5 /bin/proc42\n43 proc43 3.0 0.5 /bin/proc43\n44 proc44 4.0 0.5 /bin/proc44\n45 proc45 5.0 0.5 /bin/proc45\n46 proc46 6.0 0.5 /bin/proc46\n47 proc47 7.0 0.5 /bin/proc47\n48 proc48 8.0 0.5 /bin/proc48\n49 proc49 9.0 0.5 /bin/proc49\n50 proc50 0.0 0.5 /bin/proc50\n51 proc51 1.0 0.5 /bin/proc51\n52 proc52 2.0 0.5 /bin/proc52\n53 proc53 3.0 0.5 /bin/proc53\n54 proc54 4.0 0.5 /bin/proc54\n55 proc55 5.0 0.5 /bin/proc55\n56 proc56 6.0 0.5 /bin/proc56\n57 proc57 7.0 0.5 /bin/proc57\n58 proc58 8.0 0.5 /bin/proc58\n59 proc59 9.0 0.5 /bin/proc59\n60 proc60 0.0 0.5 /bin/proc60\n61 proc61 1.0 0.5 /bin/proc61\n62 proc62 2.0 0.5 /bin/proc62\n63 proc63 3.0 0.5 /bin/proc63\n64 proc64 4.0 0.5 /bin/proc64\n65 proc65 5.0 0.5 /bin/proc65\n66 proc66 6.0 0.5 /bin/proc66\n67 proc67 7.0 0.5 /bin/proc67\n68 proc68 8.0 0.5 /bin/proc68\n69 proc69 9.0 0.5 /bin/proc69\n70 proc70 0.0 0.5 /bin/proc70\n71 proc71 1.0 0.5 /bin/proc71\n72 proc72 2.0 0.5 /bin/proc72\n73 proc73 3.0 0.5 /bin/proc73\n74 proc74 4.0 0.5 /bin/proc74\n75 proc75 5.0 0.5 /bin/proc75\n76 proc76 6.0 0.5 /bin/proc76\n77 proc77 7.0 0.5 /bin/proc77\n78 proc78 8.0 0.5 /bin/proc78\n79 proc79 9.0 0.5 /bin/proc79\n80 proc80 0.0 0.5 /bin/proc80\n81 proc81 1.0 0.5 /bin/proc81\n82 proc82 2.0 0.5 /bin/proc82\n83 proc83 3.0 0.5 /bin/proc83\n84 proc84 4.0 0.5 /bin/proc84\n85 proc85 5.0 0.5 /bin/proc85\n86 proc86 6.0 0.5 /bin/proc86\n87 proc87 7.0 0.5 /bin/proc87\n88 proc88 8.0 0.5 /bin/proc88\n89 proc89 9.0 0.5 /bin/proc89\n90 proc90 0.0 0.5 /bin/proc90\n91 proc91 1.0 0.5 /bin/proc91\n92 proc92 2.0 0.5 /bin/proc92\n93 proc93 3.0 0.5 /bin/proc93\n94 proc94 4.0 0.5 /bin/proc94\n95 proc95 5.0 0.5 /bin/proc95\n96 proc96 6.0 0.5 /bin/proc96\n97 proc97 7.0 0.5 /bin/proc97\n98 proc98 8.0 0.5 /bin/proc98\n99 proc99 9.0 0.5 /bin/proc99\n100 proc100 0.0 0.5 /bin/proc100\n101 proc101 1.0 0.5 /bin/proc101\n102 proc102 2.0 0.5 /bin/proc102\n103 proc103 3.0 0.5 /bin/proc103\n104 proc104 4.0 0.5 /bin/proc104\n105 proc105 5.0 0.5 /bin/proc105\n106 proc106 6.0 0.5 /bin/proc106\n107 proc107 7.0 0.5 /bin/proc107\n108 proc108 8.0 0.5 /bin/proc108\n109 proc109 9.0 0.5 /bin/proc109\n110 proc110 0.0 0.5 /bin/proc110\n111 proc111 1.0 0.5 /bin/proc111\n112 proc112 2.0 0.5 /bin/proc112\n113 proc113 3.0 0.5 /bin/proc113\n114 proc114 4.0 0.5 /bin/proc114\n115 proc115 5.0 0.5 /bin/proc115\n116 proc116 6.0 0.5 /bin/proc116\n117 proc117 7.0 0.5 /bin/proc117\n118 proc118 8.0 0.5 /bin/proc118\n119 proc119 9.0 0.5 /bin/proc119\n120 proc120 0.0 0.5 /bin/proc120\n121 proc121 1.0 0.5 /bin/proc121\n122 proc122 2.0 0.5 /bin/proc122\n123 proc123 3.0 0.5 /bin/proc123\n124 proc124 4.0 0.5 /bin/proc124\n125 proc125 5.0 0.5 /bin/proc125\n126 proc126 6.0 0.5 /bin/proc126\n127 proc127 7.0 0.5 /bin/proc127\n128 proc128 8.0 0.5 /bin/proc128\n129 proc129 9.0 0.5 /bin/proc129\n130 proc130 0.0 0.5 /bin/proc130\n131 proc131 1.0 0.5 /bin/proc131\n132 proc132 2.0 0.5 /bin/proc132\n133 proc133 3.0 0.5 /bin/proc133\n134 proc134 4.0 0.5 /bin/proc134\n135 proc135 5.0 0.5 /bin/proc135\n136 proc136 6.0 0.5 /bin/proc136\n137 proc137 7.0 0.5 /bin/proc137\n138 proc138 8.0 0.5 /bin/proc138\n139 proc139 9.0 0.5 /bin/proc139\n140 proc140 0.0 0.5 /bin/proc140\n141 proc141 1.0 0.5 /bin/proc141\n142 proc142 2.0 0.5 /bin/proc142\n143 proc143 3.0 0.5 /bin/proc143\n144 proc144 4.0 0.5 /bin/proc144\n145 proc145 5.0 0.5 /bin/proc145\n146 proc146 6.0 0.5 /bin/proc146\n147 proc147 7.0 0.5 /bin/proc147\n148 proc148 8.0 0.5 /bin/proc148\n149 proc149 9.0 0.5 /bin/proc149\n150 proc150 0.0 0.5 /bin/proc150\n151 proc151 1.0 0.5 /bin/proc151\n152 proc152 2.0 0.5 /bin/proc152\n153 proc153 3.0 0.5 /bin/proc153\n154 proc154 4.0 0.5 /bin/proc154\n155 proc155 5.0 0.5 /bin/proc155\n156 proc156 6.0 0.5 /bin/proc156\n157 proc157 7.0 0.5 /bin/proc157\n158 proc158 8.0 0.5 /bin/proc158\n159 proc159 9.0 0.5 /bin/proc159\n160 proc160 0.0 0.5 /bin/proc160\n161 proc161 1.0 0.5 /bin/proc161\n162 proc162 2.0 0.5 /bin/proc162\n163 proc163 3.0 0.5 /bin/proc163\n164 proc164 4.0 0.5 /bin/proc164\n165 proc165 5.0 0.5 /bin/proc165\n166 proc166 6.0 0.5 /bin/proc166\n167 proc167 7.0 0.5 /bin/proc167\n168 proc168 8.0 0.5 /bin/proc168\n169 proc169 9.0 0.5 /bin/proc169\n170 proc170 0.0 0.5 /bin/proc170\n171 proc171 1.0 0.5 /bin/proc171\n172 proc172 2.0 0.5 /bin/proc172\n173 proc173 3.0 0.5 /bin/proc173\n174 proc174 4.0 0.5 /bin/proc174\n175 proc175 5.0 0.5 /bin/proc175\n176 proc176 6.0 0.5 /bin/proc176\n177 proc177 7.0 0.5 /bin/proc177\n178 proc178 8.0 0.5 /bin/proc178\n179 proc179 9.0 0.5 /bin/proc179\n180 proc180 0.0 0.5 /bin/proc180\n181 proc181 1.0 0.5 /bin/proc181\n182 proc182 2.0 0.5 /bin/proc182\n183 proc183 3.0 0.5 /bin/proc183\n184 proc184 4.0 0.5 /bin/proc184\n185 proc185 5.0 0.5 /bin/proc185\n186 proc186 6.0 0.5 /bin/proc186\n187 proc187 7.0 0.5 /bin/proc187\n188 proc188 8.0 0.5 /bin/proc188\n189 proc189 9.0 0.5 /bin/proc189\n190 proc190 0.0 0.5 /bin/proc190\n191 proc191 1.0 0.5 /bin/proc191\n192 proc192 2.0 0.5 /bin/proc192\n193 proc193 3.0 0.5 /bin/proc193\n194 proc194 4.0 0.5 /bin/proc194\n195 proc195 5.0 0.5 /bin/proc195\n196 proc196 6.0 0.5 /bin/proc196\n197 proc197 7.0 0.5 /bin/proc197\n198 proc198 8.0 0.5 /bin/proc198\n199 proc199 9.0 0.5 /bin/proc199\n200 proc200 0.0 0.5 /bin/proc200\n201 proc201 1.0 0.5 /bin/proc201\n202 proc202 2.0 0.5 /bin/proc202\n203 proc203 3.0 0.5 /bin/proc203\n204 proc204 4.0 0.5 /bin/proc204\n205 proc205 5.0 0.5 /bin/proc205\n206 proc206 6.0 0.5 /bin/proc206\n207 proc207 7.0 0.5 /bin/proc207\n208 proc208 8.0 0.5 /bin/proc208\n209 proc209 9.0 0.5 /bin/proc209\n210 proc210 0.0 0.5 /bin/proc210\n211 proc211 1.0 0.5 /bin/proc211\n212 proc212 2.0 0.5 /bin/proc212\n213 proc213 3.0 0.5 /bin/proc213\n214 proc214 4.0 0.5 /bin/proc214\n215 proc215 5.0 0.5 /bin/proc215\n216 proc216 6.0 0.5 /bin/proc216\n217 proc217 7.0 0.5 /bin/proc217\n218 proc218 8.0 0.5 /bin/proc218\n219 proc219 9.0 0.5 /bin/proc219\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "verdict: ok\ncounts: processes=219\nitems: 20\nitem: pid=109 cpu=9.0 mem=0.5 cmd=/bin/proc109\nitem: pid=119 cpu=9.0 mem=0.5 cmd=/bin/proc119\nitem: pid=129 cpu=9.0 mem=0.5 cmd=/bin/proc129\nitem: pid=139 cpu=9.0 mem=0.5 cmd=/bin/proc139\nitem: pid=149 cpu=9.0 mem=0.5 cmd=/bin/proc149\nitem: pid=159 cpu=9.0 mem=0.5 cmd=/bin/proc159\nitem: pid=169 cpu=9.0 mem=0.5 cmd=/bin/proc169\nitem: pid=179 cpu=9.0 mem=0.5 cmd=/bin/proc179\nitem: pid=189 cpu=9.0 mem=0.5 cmd=/bin/proc189\nitem: pid=19 cpu=9.0 mem=0.5 cmd=/bin/proc19\nitem: pid=199 cpu=9.0 mem=0.5 cmd=/bin/proc199\nitem: pid=209 cpu=9.0 mem=0.5 cmd=/bin/proc209\nitem: pid=219 cpu=9.0 mem=0.5 cmd=/bin/proc219\nitem: pid=29 cpu=9.0 mem=0.5 cmd=/bin/proc29\nitem: pid=39 cpu=9.0 mem=0.5 cmd=/bin/proc39\nitem: pid=49 cpu=9.0 mem=0.5 cmd=/bin/proc49\nitem: pid=59 cpu=9.0 mem=0.5 cmd=/bin/proc59\nitem: pid=69 cpu=9.0 mem=0.5 cmd=/bin/proc69\nitem: pid=79 cpu=9.0 mem=0.5 cmd=/bin/proc79\nitem: pid=89 cpu=9.0 mem=0.5 cmd=/bin/proc89\nwhere: stdout=<spill>/2026-12-11/<id>.stdout",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/ps"
+      ],
+      "state": "applied",
+      "hint": "processes listed; top rows included",
+      "answers": "inventory",
+      "expect_answer": "verdict: ok\ncounts: processes=219\nitems: 20\nitem: pid=109 cpu=9.0 mem=0.5 cmd=/bin/proc109\nitem: pid=119 cpu=9.0 mem=0.5 cmd=/bin/proc119\nitem: pid=129 cpu=9.0 mem=0.5 cmd=/bin/proc129\nitem: pid=139 cpu=9.0 mem=0.5 cmd=/bin/proc139\nitem: pid=149 cpu=9.0 mem=0.5 cmd=/bin/proc149\nitem: pid=159 cpu=9.0 mem=0.5 cmd=/bin/proc159\nitem: pid=169 cpu=9.0 mem=0.5 cmd=/bin/proc169\nitem: pid=179 cpu=9.0 mem=0.5 cmd=/bin/proc179\nitem: pid=189 cpu=9.0 mem=0.5 cmd=/bin/proc189\nitem: pid=19 cpu=9.0 mem=0.5 cmd=/bin/proc19\nitem: pid=199 cpu=9.0 mem=0.5 cmd=/bin/proc199\nitem: pid=209 cpu=9.0 mem=0.5 cmd=/bin/proc209\nitem: pid=219 cpu=9.0 mem=0.5 cmd=/bin/proc219\nitem: pid=29 cpu=9.0 mem=0.5 cmd=/bin/proc29\nitem: pid=39 cpu=9.0 mem=0.5 cmd=/bin/proc39\nitem: pid=49 cpu=9.0 mem=0.5 cmd=/bin/proc49\nitem: pid=59 cpu=9.0 mem=0.5 cmd=/bin/proc59\nitem: pid=69 cpu=9.0 mem=0.5 cmd=/bin/proc69\nitem: pid=79 cpu=9.0 mem=0.5 cmd=/bin/proc79\nitem: pid=89 cpu=9.0 mem=0.5 cmd=/bin/proc89\nwhere: stdout=<spill>/2026-12-11/<id>.stdout"
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "processes: 0\n",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/ps",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "processes listed; top rows included",
+      "answers": "inventory",
+      "expect_answer": null
+    }
+  ]
+}

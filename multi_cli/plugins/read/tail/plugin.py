@@ -1,5 +1,6 @@
-"""tail — хвост файла, хинт на начало."""
+"""tail — хвост файла, хинт на начало; tail -f — поток, не digest."""
 from multi_cli.plugins import Plugin
+from multi_cli.plugins.read.cat.plugin import _is_binary
 
 
 class ReadTail(Plugin):
@@ -10,4 +11,11 @@ class ReadTail(Plugin):
     hint = "начало файла: head -n 100 FILE"
 
     def transform(self, doc):
+        argv = list(doc.argv or ())
+        if any(a in ("-f", "--follow") or a.startswith("--follow=")
+               for a in argv):
+            # Поток не завершается —digest окном невозможен (6.27).
+            return doc.refuse("tail -f is a stream")
+        if _is_binary(doc) or doc.exit_code != 0:
+            return doc
         return doc.truncate_lines(300)

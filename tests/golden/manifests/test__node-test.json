@@ -1,0 +1,92 @@
+{
+  "manifest": "test/node-test",
+  "argv": [
+    "node",
+    "--test",
+    "x.js"
+  ],
+  "cases": [
+    {
+      "name": "tap ok",
+      "input": "TAP version 13\n1..2\nok 1 - a\nok 2 - b\n# tests 2\n# pass 2\n# fail 0\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "TAP version 13\n1..2\nok 1 - a\nok 2 - b\n# tests 2\n# pass 2\n# fail 0\n",
+      "has_view": true,
+      "applied": [
+        "plugin:test/node-test",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "tests passed; no output to inspect",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "tap fail",
+      "input": "TAP version 13\n1..2\nok 1 - a\nnot ok 2 - b\n  error: boom\n# tests 2\n# pass 1\n# fail 1\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "not ok 2 - b\n  error: boom\n# tests 2\n# pass 1\n# fail 1\n",
+      "has_view": true,
+      "applied": [
+        "plugin:test/node-test",
+        "errors_section_skipped",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "полный отчёт: stdout.path; один тест: --test-name-pattern",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "spec",
+      "input": "✔ a\n✖ b\n# tests 2\n# pass 1\n# fail 1\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "✔ a\n✖ b\n# tests 2\n# pass 1\n# fail 1\n",
+      "has_view": true,
+      "applied": [
+        "plugin:test/node-test",
+        "errors_section_skipped",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "полный отчёт: stdout.path; один тест: --test-name-pattern",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "dot",
+      "input": ".....\n# tests 5\n# pass 5\n# fail 0\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "# tests 5\n# pass 5\n# fail 0\n",
+      "has_view": true,
+      "applied": [
+        "plugin:test/node-test",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "tests passed; no output to inspect",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:test/node-test",
+        "on_empty:warn"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "tests passed; no output to inspect",
+      "answers": "verdict_failures",
+      "expect_answer": null
+    }
+  ]
+}

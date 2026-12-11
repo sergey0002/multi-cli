@@ -1,0 +1,11 @@
+{
+  "cmd": "git ls-files",
+  "plugin": "git/ls-files",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "src/",
+    "tests/"
+  ]
+}

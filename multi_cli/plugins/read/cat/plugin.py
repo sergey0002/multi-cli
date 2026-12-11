@@ -1,5 +1,9 @@
-"""cat — окно 100+20 с omitted-маркером."""
+"""cat — окно 100+20 с omitted-маркером; binary не режется по строкам."""
 from multi_cli.plugins import Plugin
+
+
+def _is_binary(doc) -> bool:
+    return "\x00" in (doc.raw_text or "")
 
 
 class ReadCat(Plugin):
@@ -13,6 +17,8 @@ class ReadCat(Plugin):
     hint = "окно целиком: --read FILE +1 100; ниже: --read FILE +121 100"
 
     def transform(self, doc):
-        if doc.is_json:            # однострочный JSON нельзя резать построчно
+        if doc.is_json or _is_binary(doc):
+            return doc
+        if doc.exit_code != 0:            # missing: stderr + hint --read
             return doc
         return doc.truncate_lines(300)

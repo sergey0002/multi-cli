@@ -1,6 +1,6 @@
 # 26-T. Задачи реализации плагинов (к плану 26)
 
-**Статус:** НЕ НАЧАТ · **Дата:** 2026-12-11 · **Связан:** [26-plugin-development.md](26-plugin-development.md)
+**Статус:** ВЫПОЛНЕН (T00.1–T00.6, T01–T13, T20–T25; гейты зелёные, coverage 100%) · **Дата:** 2026-12-11 · **Связан:** [26-plugin-development.md](26-plugin-development.md)
 (обоснование, аудит конституции, матрица ответов), `doc/constitution.md` 6.17–6.37,
 `doc/state/06-plugin-catalog.md`.
 

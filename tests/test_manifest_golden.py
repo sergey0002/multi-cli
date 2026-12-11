@@ -46,7 +46,9 @@ def _run(monkeypatch, manifest: str, argv: list[str], ident: str,
 def test_manifest_golden(path, monkeypatch):
     data = json.loads(path.read_text(encoding="utf-8"))
     for index, case in enumerate(data["cases"]):
-        out, view = _run(monkeypatch, data["manifest"], data["argv"],
+        # Кейс может переопределять argv (другой флаг sed/grep/ls).
+        out, view = _run(monkeypatch, data["manifest"],
+                         case.get("argv") or data["argv"],
                          f"gt-{data['manifest'].replace('/', '-')}-{index}",
                          case["input"], case.get("stderr", ""),
                          int(case.get("exit", 0) or 0))
