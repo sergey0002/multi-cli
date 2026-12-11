@@ -4,7 +4,9 @@
 (версия 3.0.0). Реализованное и подтверждённое кодом описано в
 [../state/](../state/README.md); дефекты — в
 [../bugreports/](../bugreports/README.md); замеры и аудиты — в
-[../../benchmark/](../../benchmark/README.md).
+[../../benchmark/](../../benchmark/README.md). Реализованные планы (24, 26)
+сохранены как исполнительные спецификации и помечены статусом «ВЫПОЛНЕН»;
+новые требования добавляются только с ответственными файлами и приёмкой.
 
 Исходные файлы `plan/*` после сверки распределены сюда, в `doc/state`,
 `doc/bugreports` и `benchmark/` и больше не являются источником истины.
@@ -31,8 +33,8 @@
 | [23-next-steps](23-next-steps.md) | статус после 20–22, приоритеты (E5, план 19, ассортимент v1), факт экономии 34,7% | 4 |
 | [24-kilo-checkpoint](24-kilo-checkpoint.md) | E5 выполнен: артефакты Kilo, замер `realized` 137 646, приёмка | 5 |
 | [25-full-read-reduction](25-full-read-reduction.md) | следующий этап: снижение `F` (полных чтений) — разбор причин, точечные `answers`, UX ranged-read, повторный замер | 6 |
-| [26-plugin-development](26-plugin-development.md) | разработка плагинов по полной истории Kilo: аудит по конституции, wrapper-aware dispatch (P0), generic-ответы для скриптов (P1), точечные плагины по объёму (P2), digest-обогащение read/search (P3) | 6 |
-| [26-plugin-tasks](26-plugin-tasks.md) | исполнительные карточки T00–T25: файлы, атрибуты, transform, ответы, golden, ratchet-сэмплы и приёмка каждого плагина | 6 |
+| [26-plugin-development](26-plugin-development.md) | разработка плагинов по полной истории Kilo: аудит по конституции, wrapper-aware dispatch (P0), generic-ответы для скриптов (P1), точечные плагины по объёму (P2), digest-обогащение read/search (P3). **Реализован** (T00–T25, проверено реплеем Kilo) | 6 |
+| [26-plugin-tasks](26-plugin-tasks.md) | исполнительные карточки T00–T25: файлы, атрибуты, transform, ответы, golden, ratchet-сэмплы и приёмка каждого плагина. **ВЫПОЛНЕН** | 6 |
 | [formats](formats.md) | dual-cap, JSON-поля, cap-классы, `bypassed`, `wants_exit_code`, `metadata.truncated`, attributes | 7 |
 
 Пересечения: cap-классы (`01 §3` и `17 T5`), scoring/traceback (`04 §1`,
@@ -50,7 +52,7 @@
 
 ## Проверка
 ```bash
-PYTHONPATH=$PWD python3 doc/state/verify_docs.py     # state ↔ код
+PYTHONPATH=$PWD python3 scripts/verify_docs.py       # state ↔ код
 PYTHONPATH=$PWD python3 -m pytest -q --no-cov         # тесты
 python3 scripts/audit_ratchet.py                      # инвентаризация ratchet
 ```

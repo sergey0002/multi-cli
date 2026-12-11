@@ -5,7 +5,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 
 ## 1. `cli.py` — парсер аргументов и вывод
 
-### 1.1 `parse_argv(argv, spec)` (`cli.py:9`)
+### 1.1 `parse_argv(argv, spec)` (`cli.py:10`)
 
 - `spec` — словарь `{ "--flag": {"type": str|int|"flag", "multi": bool, "default": ...} }`.
 - Инициализация значений: `type=="flag"` → `False`; `multi` → `[]`; иначе `default`.
@@ -17,7 +17,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
   `ValueError("unknown flag: FLAG")`.
 - Возвращает `(values, positional)`.
 
-### 1.2 `emit_jsonl(rows, meta, max_output, keep_defaults=True)` (`cli.py:84`)
+### 1.2 `emit_jsonl(rows, meta, max_output, keep_defaults=True)` (`cli.py:85`)
 
 - Сериализует строки `rows` в JSON (`ensure_ascii=False`), пока суммарная длина
   не превысит `max_output`; при превышении — `meta["truncated"]=True`.
@@ -27,10 +27,10 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
   пустой `hint` и `truncated: false`.
 - Возвращает: `EXIT_ARGS` (2), если `rows` пуст и в meta нет `tree` и `output`;
   иначе `EXIT_FAIL` (1), если `meta["failed"]`, иначе `EXIT_OK` (0).
-- Вспомогательная `_jsonl_prefix(rows, max_output)` (`cli.py:69`) — префикс строк,
+- Вспомогательная `_jsonl_prefix(rows, max_output)` (`cli.py:70`) — префикс строк,
   укладывающийся в бюджет, и флаг усечения.
 
-### 1.3 `emit_budget_jsonl(rows, meta, max_bytes, keep_defaults=True, stats=None, max_tokens=0)` (`cli.py:151`)
+### 1.3 `emit_budget_jsonl(rows, meta, max_bytes, keep_defaults=True, stats=None, max_tokens=0)` (`cli.py:171`)
 
 Жёсткий байтовый cap + **точный токен-бюджет** (`max_output_tokens` в `exec`,
 план 19 T5): `max_tokens` считается по реальному счёту токенов (tiktoken), а не
@@ -46,7 +46,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 - `keep_defaults=False` не публикует `truncated: false` и пустой `hint`.
 - Возвращает `EXIT_FAIL`, если `meta["failed"]`, иначе `EXIT_OK`.
 
-### 1.4 `fail(msg, hint="", code=EXIT_ARGS, tool="")` (`cli.py:106`)
+### 1.4 `fail(msg, hint="", code=EXIT_ARGS, tool="")` (`cli.py:122`)
 
 - Печатает в stdout JSON `{"error": msg, "hint": hint}` и в stderr строки
   `error: msg` и (если есть) `hint: hint`.
@@ -56,10 +56,10 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 
 ### 1.5 `truncate(text, limit)` и `tail_lines(text, n, line_trunc)`
 
-- `truncate` (`cli.py:129`): если `len(text) <= limit` — без изменений; иначе
+- `truncate` (`cli.py:145`): если `len(text) <= limit` — без изменений; иначе
   `text[:limit-len(CUT_MARKER)] + CUT_MARKER`. `CUT_MARKER = "...[cut]"`.
   Ограничение по числу символов (не байт).
-- `tail_lines` (`cli.py:139`): последние `n` строк, каждая обрезана до
+- `tail_lines` (`cli.py:155`): последние `n` строк, каждая обрезана до
   `line_trunc` **токенов** (план 19; `0` — не резать); сохраняет завершающий
   перевод строки, если он был.
 
@@ -74,7 +74,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 
 Берётся первый существующий и валидный (dict) файл; он `dict.update` поверх
 дефолтов (не рекурсивно). Затем строковые значения, которые можно привести к
-`int`, приводятся к `int` (`config.py:77-82`); для устаревших `truncate_line` /
+`int`, приводятся к `int` (`config.py:179-190`); для устаревших `truncate_line` /
 `min_input_length` нечисловая строка превращается в `null` (ключ не задан).
 
 Приоритет токеновых ключей (план 19, `config.token_limit`): `truncate_line_tokens`
@@ -195,14 +195,14 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 
 ### 2.3 `load_config(force)` и `load_settings(force)`
 
-- `load_config` (`config.py:60`) кеширует результат в `_CONFIG_CACHE`;
+- `load_config` (`config.py:164`) кеширует результат в `_CONFIG_CACHE`;
   `force=True` перечитывает.
-- `deep_merge(base, over)` (`config.py:94`) рекурсивно сливает dict-в-dict.
-- `load_settings` (`config.py:105`) дополнительно «разворачивает» секцию
+- `deep_merge(base, over)` (`config.py:204`) рекурсивно сливает dict-в-dict.
+- `load_settings` (`config.py:215`) дополнительно «разворачивает» секцию
   `plugins`: для каждого `cfg["plugins"][name]` создаёт отдельный ключ `name` с
   deep-merge дефолтов и overrides. Движок (`_engine._settings`) повторяет deep-merge
   на уровне плагина.
-- `reset_cache()` (`config.py:88`) сбрасывает кеш (используется в тестах).
+- `reset_cache()` (`config.py:198`) сбрасывает кеш (используется в тестах).
 
 ## 3. `hints.py` — подсказки для агентов
 

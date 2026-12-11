@@ -3,7 +3,7 @@
 Сводка структур, которыми обмениваются модули. Поля соответствуют коду,
 формирующему их; для каждого блока указан источник.
 
-## 1. Row команды (`exec._run_cmd_locked`, `exec.py:277-364`)
+## 1. Row команды (`exec._run_cmd_locked`, `exec.py:417-600`)
 
 ```json
 {
@@ -41,8 +41,9 @@
 - `cmd_executed` — фактически исполненная команда (после rewrite);
 - `processing`: `plugin` (может быть `a->b` при chain), `applied[]` (список
   стадий/решений), `defaults_used`, `ratio` (view/raw), `state`
-  (`applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`,
-  `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`,
+  (`applied`, `passthrough_inline`, `skipped_not_smaller`, `skipped_protected`,
+  `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`,
+  `skipped_requirement`, `skipped_no_answer`, `empty_error`,
   `binary_metadata`, `raw_bypass`, `failed_fail_open`);
 - `skipped_by` (список блокирующих id либо `--stop-on-error`) и
   `skipped_reason` (`requirement` | `stop_on_error`) — при `status=skipped`
@@ -51,6 +52,15 @@
   `--expect`/`--expect-re`; `status` становится `error`, `exit` не меняется;
 - `output_incomplete` + `output_incomplete_reason` — неполный захват при таймауте;
 - `filter_expr`/`attrs` — при `--filter`/`--since/--until/--attr`;
+- `applied[]` — стадии и решения: `ansi_strip`, `noise_filter`, `json_compact`,
+  `min_input_length`, `lockfile_summary`, `treegroup`/`treegroup_capped`/
+  `treegroup_disabled:<reason>`, `unwrap:<wrapper>` (развёрнутые `cd`/`env`/
+  `VAR=value`/`timeout`/`nohup`/`exec`/`nice`/`shell`), `on_empty[:policy]`,
+  `filter`, `preview`, `safe_list`, `stderr_diagnostics`, `errors_inline_cap`,
+  `critical_recovery`, `errors_section[_skipped]`, `ratio_gate`,
+  `answer_kept_digest`, `answer_byte_gate`/`plugin_byte_gate`,
+  `refuse:<reason>`, `attr:KEY`, `protected`, `lossless`, `nul_stdout_passthrough`,
+  `preserve_status_format`, `filter_fallback`, `fail_open`;
 - `errors` — `{count, file}` (sidecar с критическими строками);
 - `view` — см. §2; `groups` — индекс узлов treegroup (см. §2.1);
   `source_error`, `filter_error`, `sidecar_error`, `content_hash` —
@@ -101,7 +111,7 @@ int-счётчики `lines`, `bytes` рядом с `text`, `timeout: false`, `e
 `eof`, `content_hash` (при полном файле), `skipped:"mtime"`; для бинаря —
 `binary` и `content_hash` без текста; для символов — `symbols:meta`.
 
-### 1.2 Row дубля (`exec.py:277-303`, `512-533`)
+### 1.2 Row дубля (`exec.py:496-530`, `734-761`)
 
 - stdout-дубль: `stdout = {"dup_of": "<id>", "sha256", "bytes", "path": null}`,
   `processing.state="skipped_duplicate"`, `hint` «same output as id=...».
@@ -120,7 +130,7 @@ int-счётчики `lines`, `bytes` рядом с `text`, `timeout: false`, `e
 ```
 
 - `based_on` — hash источника (stdout/read), по которому построен view;
-- `format` — `lines` (по умолчанию) или `json` (из манифеста), с откатом в `lines`
+- `format` — `lines` (по умолчанию) или `json` (атрибут класса `view_format`), с откатом в `lines`
   при фильтре/невалидном JSON;
 - содержимое view пишется в `<id>.view`.
 
@@ -130,7 +140,7 @@ int-счётчики `lines`, `bytes` рядом с `text`, `timeout: false`, `e
 sha256}}`; `range` — байтовые смещения в исходном spill. Раскрытие:
 `multi-exec --expand ID --group N` (проверяет hash и границы).
 
-## 3. `_meta` батча `multi-exec` (`exec.py:1129-1147`)
+## 3. `_meta` батча `multi-exec` (`exec.py:1583-1615`)
 
 ```json
 {"total": 3, "failed": 1, "timeout": 0, "ms": 120,
@@ -187,12 +197,12 @@ sha256}}`; `range` — байтовые смещения в исходном spi
 - нет совпадений: `{patterns, files:0, shown:0, total:0, rank, hint}`.
 
 `tree.dirs[<dir>] = {count, files_total, files:{<file>:{count,[best_score]}},
-[files_overflow]}`; корень `tree = {total, dirs}` (`_build_tree`, `search.py:625`).
+[files_overflow]}`; корень `tree = {total, dirs}` (`_build_tree`, `search.py:634`).
 
 Файлы совпадений (`matches_file`/`overflow_file`/`results_file`) —
 `{path, bytes, lines, sha256}`.
 
-## 5. Errors-sidecar (`_engine._errors_sidecar`, `_engine.py:168`)
+## 5. Errors-sidecar (`_engine._errors_sidecar`, `_engine.py:172`)
 
 - Файл `<id>.errors`: по строке на уникальную критическую строку; повторы —
   `<line> ×N`.

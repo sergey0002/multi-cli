@@ -72,7 +72,7 @@ def main() -> int:
             stats.setdefault(plugin, {'golden':0,'samples':[]})['samples'].append(item)
 
     lines=['# 16. Инвентаризация ratchet-фикстур','',
-           'Запуск: `.venv/bin/python scripts/audit_ratchet.py`. Это инвентаризация встроенных манифестов, а не доказательство качества; input синтетический, status и exit берутся из baseline (по умолчанию ok/0), критические строки проверяются целиком через view или sidecar с учётом точных ×N и неоднозначных коллизий.',
+           'Запуск: `.venv/bin/python scripts/audit_ratchet.py`. Это инвентаризация встроенных плагинов, а не доказательство качества; input синтетический, status и exit берутся из baseline (по умолчанию ok/0), критические строки проверяются целиком через view или sidecar с учётом точных ×N и неоднозначных коллизий.',
            'Экономия относится только к конкретной фикстуре и не является итоговой приёмкой плагина. «Проходных» — с непустыми фактами во view/sidecar, сохранёнными critical и экономией ≥20%; пустые raw, отсутствие golden и прочие пробелы не считаются приёмкой.', '',
            '| Плагин | Golden | Ratchet sample: saving %, critical, facts, gate |', '|---|---:|---|']
     for name,item in sorted(stats.items()):

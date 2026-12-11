@@ -21,7 +21,7 @@
 - Последовательный и параллельный режимы; параллельный ограничен allowlist'ом read-only команд.
 - Дерево «каталог → файлы» со счётчиками совпадений как карта поиска; плоский список по требованию.
 - BM25-реранк совпадений (токенизация `word`/`code`), оглавление символов файла (regex).
-- Движок плагинов: 50 Python-классов для git / search / read / test / lint / build / pkg / gh / docker — сжатие вывода, группировка, сводки ошибок.
+- Движок плагинов: 64 Python-класса для git / search / read / test / lint / build / pkg / gh / docker / script / php / sys — сжатие вывода, группировка, сводки ошибок, структурированные ответы (`verdict`/`counts`/`items`).
 - Контракт ответа (6.17–6.26): плагин объявляет вопрос (`answers`), движок строит структурированный ответ (`verdict`/`counts`/`items`/`where`) — агенту не нужно читать stdout. Одиночная короткая команда публикуется inline (pass-through 4.20). Достаточность ответов проверяется аудитом `scripts/audit_sufficiency.py` (6.20): решающие факты извлекаются из row+view, провал объяснён, `verdict` есть в строке даже при digest.
 - Дедупликация повторных выводов и повторных срезов чтения (content-addressed снапшоты).
 - Строгий OR-фильтр строк, фильтры по датам, атрибуты плагинов, токен-бюджет вывода.
@@ -95,10 +95,15 @@ multi-cli/
 │   ├── store.py                      # spill, локи, снапшоты, приватные журналы, cleanup
 │   ├── exec.py                       # multi-exec
 │   ├── search.py                     # multi-search (rg + grep fallback)
-│   ├── rerank.py                     # BM25
-│   ├── symbols.py                    # regex-оглавление символов
+│   ├── rerank.py                     # BM25 (обёртка над tools/rank.py)
+│   ├── symbols.py                    # regex-оглавление символов (tools/scan.py)
+│   ├── rowview.py                    # проекция row/_meta «signal-only» (--row compact)
+│   ├── session.py                    # идентификация агента и сессии
+│   ├── tokens.py / tokens/           # точный подсчёт токенов (cl100k_base, extra [tokens])
+│   ├── metrics.py                    # multi-metrics
 │   ├── hooks.py                      # Pre/PostToolUse
 │   ├── bench.py / bench_ab.py / bench_validation.py
+│   ├── tools/                        # переиспользуемые механизмы (table, text, rank, scan, group)
 │   └── plugins/                      # движок + <domain>/<name>/plugin.py
 └── tests/                            # pytest, 100% покрытие ветвей, ratchet-сэмплы
 ```
@@ -145,6 +150,7 @@ multi-exec [--input FILE] [--cmd "id=X :: command"]... [--read "id=X :: path [+o
 | `--filter "\|a\|b"` | str | строгий OR-фильтр строк (для view) |
 | `--since` / `--until` | `YYYY-MM-DD` | фильтр по дате (UTC, включительно) |
 | `--attr key=value` | str, повторяемый | атрибуты плагина (`attributes` класса) |
+| `--row compact\|full` | str | проекция вывода: `compact` (по умолчанию) скрывает служебные поля, `full` — полный row |
 | `--symbols FILE` | str | standalone: оглавление символов файла |
 
 Взаимные ограничения: `--bytes`/`--text` требуют `--expand` и несовместимы друг с другом; `--view` требует `--expand`; `--expand` и `--symbols` — standalone (нельзя сочетать с `--cmd/--read/--input`); `--detail` валидируется до запуска; `--require` и `--stop-on-error` несовместимы с `--mode parallel` (нужен порядок).
@@ -345,7 +351,8 @@ Grep-совместимость: `-e PATTERN`, `-i`, `-w`, `-F`, `-x`, `-n`/`-H`
 
 ```
 pre_rewrite (до subprocess) → subprocess → spill → process:
-generic → плагин/фильтр → preview → safe-list → recovery/sidecar → ratio-gate → view → метрики
+матч по нормализованным токенам → generic → плагин/фильтр → preview
+→ safe-list → recovery/sidecar → ratio-gate → view → hint → метрики
 ```
 
 **pre (rewrite).** По атрибутам класса плагина команда дополняется `inject.args`, `defaults.args` и `env` (например `GIT_PAGER=cat`, `git status --porcelain=v1 -b`, `git log -n 10`). Отказ от rewrite при streaming (`tail -f`, `watch`, `docker logs -f`), интерактивных командах, `sudo`, env-префиксах, process substitution, рекурсии (`multi-exec`/`multi-search`), фоновых и state-changing командах, shell-операторах и незакрытых кавычках.
@@ -355,30 +362,34 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 - **ratio-gate** (`ratio_gate`, 0.9): view публикуется только если он не меньше 90% от исходного канала, кроме случаев `always_view`, фильтра, protected, lossless и явного view. Иначе `state="skipped_not_smaller"` и используется оригинал.
 - **Критические строки** (`error`, `failed`, `fatal`, `panic`, `traceback`, `timeout`, `exception`, errno `E[A-Z]{3,}`, сигналы `SIG[A-Z]{3,}`) не теряются: они попадают в view или в `<id>.errors`; при потере движок дописывает их хвостом (`recover_critical_lines`, 20).
 - **errors-sidecar** для `test/*`, `lint/*`, `build/*`, `pkg/*` пишется всегда (даже пустой). Inline-секция: `SUMMARY: N error line(s)`, первые `errors.max_inline` (10) уникальных строк, «ещё K → file» и подсказка на `multi-search --results`.
-- **line_ops DSL**: `keep_lines`, `remove_lines`, `strip_lines_matching`, `from_marker`, `truncate_line_at`, `dedup` (`×N`), `aggregate`, `group_by` (несопоставленные — `other (N unmatched)`), `regex_extract`, `replace`, `head`/`tail`, `truncate_bytes` (UTF-8-безопасно).
+- **Обработка** — методы `OutputDoc` в `transform(doc)`: `keep_lines`, `remove_lines`, `strip_lines`, `from_marker`, `cut_from_marker`, `truncate_lines`, `dedup_lines` (`×N`), `aggregate_lines`, `group_by_lines` (несопоставленные — `other (N unmatched)`), `extract_lines`, `replace_lines`, `head_tail`, `truncate_bytes` (UTF-8-безопасно).
+- **Обёртки и ответы.** `cd … &&`, `env`, `VAR=value`, `timeout`, `nohup`, `nice`, `bash -c` разворачиваются для матчинга (`applied: unwrap:<wrapper>`); команда исполняется без изменений. Плагин с `answers` получает структурированный ответ (`verdict`/`counts`/`items`/`where`); `verdict` публикуется в `processing.verdict` даже при `answer_kept_digest`.
 - **Целостность**: движок сверяет sha256 spill-файлов; изменённый/удалённый источник → `source_error` и fail-open. При аварии плагина — `state="failed_fail_open"`, ошибка в журнал, raw остаётся доступен; sidecar пересобирается из проверенных каналов или сообщается `sidecar_error`.
 - **Секреты**: `protected` — отказ от lossy-сжатия, а не маскирование. Секрет может попасть в `cmd`, `stdout`, `view` и spill-файлы; фильтр не является redaction. Не запускайте команды с секретами и ограничьте доступ к каталогу spill.
 - **Маркеры агентов** (`<system-reminder>`, `<tool_use`, `<antml:`) заменяются на `[unsafe marker removed]` в view (в том числе при `--lossless`); raw, `--detail full`, `--expand` и имена файлов могут содержать исходные маркеры.
 
-## Каталог плагинов (51 плагин)
+## Каталог плагинов (64 класса)
 
 Плагины — Python-классы: `multi_cli/plugins/<domain>/<name>/plugin.py` (метаданные — атрибуты класса, обработка — `transform(doc)`); drop-in-каталоги задаются через `MULTI_CLI_PLUGINS` (через `:`), по умолчанию — все встроенные.
 
 | Домен | Кол-во | Плагины |
 |-------|--------|---------|
-| `git` | 12 | `_parent`, `status`, `diff`, `log`, `show`, `add`, `commit`, `push`, `stash`, `branch`, `remote`, `blame` |
+| `git` | 13 | `status`, `diff`, `log`, `show`, `add`, `commit`, `push`, `stash`, `branch`, `remote`, `blame`, `grep`, `ls-files` |
 | `search` | 6 | `grep`, `rg`, `find`, `ls`, `ls-la`, `tree` |
 | `read` | 5 | `cat`, `head`, `tail`, `sed`, `nl` |
-| `test` | 6 | `pytest`, `pytest-module`, `jest`, `jest-npx`, `go-test`, `cargo-test` |
+| `test` | 8 | `pytest`, `pytest-module`, `jest`, `jest-npx`, `go-test`, `cargo-test`, `unittest`, `node-test` |
 | `lint` | 6 | `ruff`, `clippy`, `eslint`, `tsc`, `mypy`, `prettier` |
-| `build_ops` | 7 | `cargo`, `cargo-build`, `npm-install`, `npm-i`, `npm-run`, `docker-build`, `curl` |
+| `build` | 7 | `cargo`, `cargo-build`, `npm-install`, `npm-i`, `npm-run`, `docker-build`, `curl` |
 | `pkg` | 3 | `pip-install`, `pip3-install`, `npm-ls` |
 | `gh` | 4 | `api`, `pr`, `run`, `run-view` |
-| `docker` | 3 | `ps`, `logs`, `kubectl` |
+| `docker` | 5 | `ps`, `logs`, `kubectl`, `exec`, `compose` |
+| `script` | 3 | `python-file`, `bash-file`, `pwsh-file` |
+| `php` | 1 | `php` |
+| `sys` | 3 | `wc`, `ps`, `diff` |
 
 Диспетчер выбирает самый длинный и точный префикс, поэтому `cargo build` → `build/cargo-build`, `cargo clippy` → `lint/clippy`, `cargo test` → `test/cargo-test`, `npm i` → `build/npm-i`, `gh run list` → `gh/run`, `ls -la` → `search/ls-la`, `python -m pytest` → `test/pytest-module` (wildcard `*`). Общая логика — наследование классов (`git/_base.py`), синонимы (`pip3 install`, `npm i`, `npx jest`) — отдельные классы с тем же `transform`.
 
-Контракт плагина (класс): `name`, `argv_prefix`, `inject`, `defaults`, `env`, `on_empty` (политика 6.34), `original` (политика 6.28), `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `streams`, `exclude_argv`, `children`, `view_format`, `hint` (любой исход), `hint_ok` (только зелёный прогон: `status=ok`, `exit=0`, без таймаута и без critical-строк в errors-sidecar; при наличии заменяет `hint` на успехе), `tests` (golden), а также переопределения `preview_*`, `min_input_length`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`. Обработка — `transform(doc)` методами `OutputDoc` (`keep_lines`, `group_by_lines`, `head_tail`, `truncate_bytes`, …).
+Контракт плагина (класс): `name`, `argv_prefix`, `caption` (ASCII ≤80), `answers` (вопрос из закрытого списка 6.18; `none` — content delivery), `inject`, `defaults`, `env`, `on_empty` (политика 6.34), `original` (политика 6.28), `always_view`, `preview`, `attributes`, `redacts_secrets`, `handles_failure`, `streams`, `exclude_argv`, `children`, `view_format`, `treegroup`, `hint` (любой исход), `hint_ok` (только зелёный прогон: `status=ok`, `exit=0`, без таймаута и без critical-строк в errors-sidecar; при наличии заменяет `hint` на успехе), `tests` (golden), а также переопределения `preview_*`, `min_input_tokens`, `ratio_gate`, `recover_critical_lines`, `noise_lines`, `json_compact`, `ansi`. Обработка — `transform(doc)` методами `OutputDoc` (`keep_lines`, `group_by_lines`, `head_tail`, `truncate_bytes`, …).
 
 ---
 
@@ -434,6 +445,10 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 | `economics` | `{"tiers": {}}` | ставки для `--gain` |
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
 | `dedup` | `{"enabled": true, "range_refs": true, "ttl_hours": 0.5}` | дедуп |
+| `metrics` | `{"enabled": true, "keep_days": 30}` | запись метрик в `<root>/_metrics/` и их удержание |
+| `row` | `{"compact": true, "drop": [...], "keep": []}` | проекция row/_meta на выходе (`rowview.py`); `compact: false` — полный row |
+| `passthrough` | `{"enabled": true, "max_bytes": 1500, ...}` | 4.20: одиночная короткая команда публикуется inline, spill сохраняется |
+| `treegroup` | `{"max_levels": 4, "max_nodes": 20, ...}` | параметры иерархической группировки вывода |
 | `max_output_tokens` | 0 | 0 — выключено; иначе бюджет вывода в токенах (точный счёт) |
 
 Переменные окружения: `MULTI_CLI_CONFIG`, `MULTI_CLI_RESULTS`, `MULTI_CLI_HINTS`, `MULTI_CLI_ERROR_LOG`, `MULTI_CLI_PLUGINS`, `MULTI_CLI_NO_PROJECT_PLUGINS` (аварийное отключение drop-in), `MULTI_CLI_HOOKS`, `MULTI_CLI_TOKENIZER` (путь к своим рангам `.tiktoken` или `heuristic`).
@@ -460,7 +475,7 @@ python3 -m pytest            # полный прогон: 100% покрытие 
 python3 -m pytest -q --no-cov  # быстрый прогон
 ```
 
-Набор: 25 тестовых модулей, 64 ratchet-сэмпла (`tests/samples/*` с `baseline.json`), byte-for-byte golden-тесты плагинов (52 кейса), матрицы строгого фильтра и errors-sidecar, регрессии целостности и безопасности, реестр плагинов (`tests/ratchet_known_plugins.json`) и сверка документации (`scripts/verify_docs.py`). Покрытие не гарантирует функциональную совместимость с внешними инструментами.
+Набор: 56 тестовых модулей, 81 ratchet-сэмпл (`tests/samples/*` с `baseline.json`), byte-for-byte golden-тесты плагинов (308 кейсов в 64 манифестах), матрицы строгого фильтра и errors-sidecar, регрессии целостности и безопасности, реестр плагинов (`tests/ratchet_known_plugins.json`), реплей истории Kilo (`tests/test_kilo_replay.py`) и сверка документации (`scripts/verify_docs.py`). Покрытие не гарантирует функциональную совместимость с внешними инструментами.
 
 ---
 
@@ -472,7 +487,7 @@ python3 -m pytest -q --no-cov  # быстрый прогон
 - Полная совместимость с GNU grep не заявлена: диалекты regex, glob-семантика, скрытые файлы и ignore-файлы различаются между `rg` и fallback.
 - Фильтр — не redaction: raw-каналы, `--detail full`, `--expand` и `--raw` не фильтруются. `protected` лишь отключает lossy-сжатие.
 - Строгий фильтр и движок: фильтр fail-closed, движок fail-open; при невозможности собрать фильтрованный fallback сообщается `filter_error`, а raw остаётся нефильтрованным.
-- Оценка токенов — `bytes / 4`; хеши подтверждают целостность файлов на момент чтения, но не аутентифицируют метаданные и не защищают от внешних процессов.
+- Токены: с extra `multi-cli[tokens]` — точный счёт `cl100k_base` (ранги в пакете, без сети), без него — эвристика `bytes // 4` (погрешность 1,3–1,6× на коде/JSON); хеши подтверждают целостность файлов на момент чтения, но не аутентифицируют метаданные и не защищают от внешних процессов.
 - Таймаут убивает группу процессов SIGKILL; процессы, самостоятельно вышедшие из группы, не изолированы. Самостоятельный exit 124 таймаутом не считается.
 - Группировка вывода встроенных `grep`/`rg` включается только для однозначного формата `file:line:match` при явных `-n`/`-H`; неоднозначные случаи остаются без группировки (`search_group_ambiguous`).
 

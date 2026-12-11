@@ -1,9 +1,9 @@
 # 03. `multi-exec` — пакетный запуск команд и чтений
 
-Модуль: `multi_cli/exec.py` (точка входа `main` — `exec.py:838`, `main_entry` —
-`exec.py:1153`). USAGE — `exec.py:32`.
+Модуль: `multi_cli/exec.py` (точка входа `main` — `exec.py:1156`, `main_entry` —
+`exec.py:1640`). USAGE — `exec.py:45`.
 
-## 1. Флаги (`exec.py:839-858`)
+## 1. Флаги (`exec.py:1157-1182`)
 
 | Флаг | Тип | Значение |
 |------|-----|----------|
@@ -29,56 +29,57 @@
 | `--attr key=value` | str, multi | атрибуты плагина |
 | `--group N` | str | с `--expand`: раскрыть узел treegroup (байты) |
 | `--symbols FILE` | str | оглавление символов файла (standalone) |
+| `--row compact\|full` | str | проекция вывода: `compact` (по умолчанию) или полный row (`§6.1`) |
 
 Взаимные ограничения (проверяются в `main`):
 
 - `--bytes`/`--text` требуют `--expand`; `--bytes` и `--text` несовместимы
-  (`exec.py:879-884`).
+  (`exec.py:1211-1216`).
 - `--symbols` — standalone, несовместим с `--cmd/--read/--input/--expand`
-  (`exec.py:886-893`).
-- `--expand` — standalone, несовместим с `--cmd/--read/--input` (`exec.py:895-904`).
-- `--view` требует `--expand` (`exec.py:906-907`).
-- `--detail` валидируется до запуска (`exec.py:870-877`).
+  (`exec.py:1240-1246`).
+- `--expand` — standalone, несовместим с `--cmd/--read/--input` (`exec.py:1255-1261`).
+- `--view` требует `--expand` (`exec.py:1275-1276`).
+- `--detail` валидируется до запуска (`exec.py:1194-1201`).
 - `--require`/`--stop-on-error` несовместимы с `--mode parallel` — нужен порядок
-  выполнения (`exec.py:1289-1294`).
+  выполнения (`exec.py:1445-1451`).
 - Гейты (`--require`/`--expect`/`--expect-re`) валидируются до запуска любой
-  позиции (`exec.py:1284-1288`): неизвестный id, зависимость от самого себя,
+  позиции (`exec.py:1440-1444`): неизвестный id, зависимость от самого себя,
   зависимость от более поздней позиции, пустое значение, некомпилируемый regex.
 
 ## 2. Элементы батча и порядок
 
-### 2.1 `--input FILE` (`_load_items`, `exec.py:712`)
+### 2.1 `--input FILE` (`_load_items`, `exec.py:808`)
 
 JSON-массив объектов; каждый обязан иметь `id` (непустая строка). Элемент задаёт
 либо `{"id","cmd"}`, либо `{"id","file","offset","limit"}` (offset/limit по
 умолчанию 1 и 100, должны быть положительными целыми). Иначе — ошибка.
 Дополнительно элемент может нести гейты: `require` (строка или список id),
 `expect` (подстрока), `expect_re` (regex) — они складываются в общий словарь
-`gates` (`_add_require` `exec.py:140`, `_add_expect` `exec.py:148`); неверные
+`gates` (`_add_require` `exec.py:148`, `_add_expect` `exec.py:156`); неверные
 типы и некомпилируемый regex — ошибка до запуска.
 
 ### 2.2 Порядок `--cmd`/`--read`/`--input`
 
-`_item_order` (`exec.py:632`) восстанавливает порядок элементов строго как в CLI.
+`_item_order` (`exec.py:893`) восстанавливает порядок элементов строго как в CLI.
 Повторный `--input` учитывается только последний (как в `parse_argv`). Если порядок
 не передан (внутренние вызовы), используется исторический порядок: `--input`, затем
-все `--cmd`, затем все `--read` (`exec.py:610-614`).
+все `--cmd`, затем все `--read` (`exec.py:893-913`).
 
 ### 2.3 Формат записей
 
-- `--cmd`: `id=X :: command` (`_parse_entry`, `exec.py:62`).
+- `--cmd`: `id=X :: command` (`_parse_entry`, `exec.py:86`).
 - `--read`: `id=X :: path [+offset] [limit] [signatures]` (`_parse_read`,
-  `exec.py:69`). Полный существующий путь выигрывает у legacy-синтаксиса; поддержаны
+  `exec.py:93`). Полный существующий путь выигрывает у legacy-синтаксиса; поддержаны
   пробелы в пути при наличии окна. Дефолт: offset 1, limit 100.
 
 ### 2.4 Предвалидация
 
 - Все `--read` разбираются в strict-режиме до запуска любой команды
-  (`exec.py:997-1006`): запрещены пустой путь, NUL, нечисловые/неположительные
+  (`exec.py:1415-1424`): запрещены пустой путь, NUL, нечисловые/неположительные
   offset/limit, лишние аргументы, дубли `signatures`.
-- Дубли `id` в батче — ошибка (`exec.py:1008-1014`).
-- Пустой батч — ошибка (`exec.py:1015-1020`).
-- При наличии `--cmd` проверяется доступность `bash` (`exec.py:1022-1025`).
+- Дубли `id` в батче — ошибка (`exec.py:1426-1432`).
+- Пустой батч — ошибка (`exec.py:1433-1438`).
+- При наличии `--cmd` проверяется доступность `bash` (`exec.py:1455-1458`).
 
 ### 2.5 Зависимости и критерии успеха (гейты)
 
@@ -88,13 +89,13 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 
 - `--require "ID=DEP[,DEP]"` — позиция `ID` запускается только если все `DEP`
   получили `status=ok`. Иначе она не запускается вовсе: `_skipped_row`
-  (`exec.py:249`) даёт `status="skipped"`, `exit=null`, `ms=0`,
+  (`exec.py:319`) даёт `status="skipped"`, `exit=null`, `ms=0`,
   `timeout=false`, `skipped_by=[DEP…]`, `skipped_reason="requirement"`,
   `processing.state="skipped_requirement"` и `hint` «not run: …».
 - `--stop-on-error` — после первой не-`ok` позиции (включая `skipped`) остальные
   получают `skipped_by=["--stop-on-error"]`, `skipped_reason="stop_on_error"`.
 - `--expect "ID=text"` / `--expect-re "ID=regex"` — `_apply_expect`
-  (`exec.py:228`) проверяет **вывод** позиции через `_row_text` (`exec.py:205`):
+  (`exec.py:298`) проверяет **вывод** позиции через `_row_text` (`exec.py:275`):
   для команды `stdout` + `stderr`, для чтения `read`, а при дедупе (`path: null`,
   `dup_of`) — снапшот из `store.object_path(sha256)`. Проверка выполняется только
   для `status=ok`; провал переводит строку в `status="error"`, добавляет
@@ -102,16 +103,16 @@ JSON-массив объектов; каждый обязан иметь `id` (�
   Несколько ожиданий одного id объединяются по И; пустой или недоступный вывод
   считается провалом.
 
-Разбор и валидация: `_parse_gate_entry` (`exec.py:154`), `_parse_gates`
-(`exec.py:165`, флаги CLI), `_validate_gates` (`exec.py:185`, ссылки и порядок).
-Исполнение — цикл `main` (`exec.py:1341-1362`): статусы уже выполненных позиций
+Разбор и валидация: `_parse_gate_entry` (`exec.py:162`), `_parse_gates`
+(`exec.py:173`, флаги CLI), `_validate_gates` (`exec.py:255`, ссылки и порядок).
+Исполнение — цикл `main` (`exec.py:1511-1525`): статусы уже выполненных позиций
 собираются в `status_by_id`, `skipped` считается не-`ok` и сам блокирует
 зависимые позиции. В parallel-режиме `--expect`/`--expect-re` применяются к
-результатам после пула (`exec.py:1342-1344`), а `--require`/`--stop-on-error`
+результатам после пула (`exec.py:1504-1507`), а `--require`/`--stop-on-error`
 отклоняются до запуска. `_meta.skipped` публикуется при наличии пропусков
-(`exec.py:1427-1429`); `skipped` входит в `_meta.failed` (rc 1).
+(`exec.py:1591-1593`); `skipped` входит в `_meta.failed` (rc 1).
 
-## 3. Выполнение команды (`_run_cmd_locked`, `exec.py:190`)
+## 3. Выполнение команды (`_run_cmd_locked`, `exec.py:417`)
 
 Последовательность:
 
@@ -121,12 +122,12 @@ JSON-массив объектов; каждый обязан иметь `id` (�
    (`applied=["raw_bypass"]`, plugin `generic`).
 3. `subprocess.Popen(["bash","-c",exec_cmd], start_new_session=True)`.
    Таймаут → `SIGKILL` группы, попытка добить чтение за 0.5 с; при неудаче —
-   `output_incomplete=True`; exit code 124 (`exec.py:211-244`).
+   `output_incomplete=True`; exit code 124 (`exec.py:429-459`).
 4. `status`: `timeout` при таймауте, `ok` при exit 0, иначе `error`
-   (`_detect_status`, `exec.py:265`). Поверх этого `main` может понизить `ok` до
+   (`_detect_status`, `exec.py:335`). Поверх этого `main` может понизить `ok` до
    `error` при провале `--expect`/`--expect-re` и добавить `skipped` для
    незапущенных позиций (см. §2.5).
-5. **Дедуп stdout** (`exec.py:249-303`): при включённом дедупе, успехе, непустом
+5. **Дедуп stdout** (`exec.py:496-530`): при включённом дедупе, успехе, непустом
    текстовом stdout без NUL, без stderr, без critical-строк и без
    filter/attr/date/raw — поиск свежего дубля в индексе дня. При находке строка
    получает `stdout.dup_of`, `processing.state="skipped_duplicate"`, `ref`-снапшот
@@ -138,14 +139,14 @@ JSON-массив объектов; каждый обязан иметь `id` (�
    `output_incomplete` (при неполном захвате), `filter_expr`, `attrs` при наличии.
 8. При отсутствии `--raw`: `plugins.process(row, cfg)` (движок); иначе
    `processing.state="raw_bypass"`.
-9. **Индексация дедупа** (`exec.py:345-352`): успешный stdout (не protected,
+9. **Индексация дедупа** (`exec.py:578-584`): успешный stdout (не protected,
    не metadata-sensitive, не raw) записывается в индекс; секреты (`_has_secret`)
    не индексируются.
 10. `stderr.tail` при ошибке/таймауте (если stderr непуст) — последние
     `tail_lines_error` строк; `stdout.tail` при успехе, если `tail_lines_ok > 0`.
 11. При ошибке/таймауте и наличии stderr добавляется hint на полный stderr-файл.
 
-## 4. Чтение файла (`_run_read_locked`, `exec.py:377`)
+## 4. Чтение файла (`_run_read_locked`, `exec.py:615`)
 
 1. `store.clear_spills(id)`.
 2. Открытие файла; при `--since/--until` — сравнение mtime с эпохами дат; при
@@ -155,26 +156,26 @@ JSON-массив объектов; каждый обязан иметь `id` (�
    чтения → `error` со строкой исключения.
 4. Декодирование UTF-8; бинарный (NUL или ошибка декодирования) → сохраняется
    точный `binary`-спил, row содержит `binary`, `content_hash`; окна/signatures для
-   бинаря запрещены (`exec.py:427-439`).
-5. `signatures` (`exec.py:440-472`) → оглавление символов (см.
+   бинаря запрещены (`exec.py:661-677`).
+5. `signatures` (`exec.py:678-733`) → оглавление символов (см.
    [08-symbols-rerank.md](08-symbols-rerank.md)); окно символов `offset/limit`.
 6. Обычное чтение: строки через `io.StringIO(text, newline="").readlines()`
    (универсальные переводы строк, точные байты сохраняются в spill). `offset`
    больше числа строк (при непустом файле) → ошибка `offset beyond EOF`.
 7. Срез `[off-1 : off-1+lim]` → `store.spill(id,"read",...)`; row: `file, offset,
    limit, total_lines, read, eof`; `content_hash` при полном файле (`off==1` и eof).
-8. **Range-refs** (`exec.py:496-533`): если включён дедуп и `range_refs`, срез уже
+8. **Range-refs** (`exec.py:734-761`): если включён дедуп и `range_refs`, срез уже
    читали — row получает `read.dup_of`, `read.lines`, `state="skipped_duplicate"`,
    ref-снапшот и (если есть) view-снапшот.
 9. `plugins.process(row,cfg)` (кроме `--raw`), затем запись в индекс дедупа
-   (`exec.py:562-565`).
+   (`exec.py:801-804`).
 
-## 5. Параллельный режим (`_run_parallel`, `exec.py:654`)
+## 5. Параллельный режим (`_run_parallel`, `exec.py:915`)
 
 - `--mode parallel` выполняет элементы через `ThreadPoolExecutor` (subprocess
   I/O-bound), число потоков `min(len(items), parallel_workers)`.
 - Порядок результатов = порядок items.
-- **Allowlist** (`_parallel_safe`, `exec.py:46`, `PARALLEL_ALLOW` `exec.py:26`):
+- **Allowlist** (`_parallel_safe`, `exec.py:70`, `PARALLEL_ALLOW` `exec.py:29`):
   пропускаются только команды, начинающиеся с `rg|grep|git (log|diff|show|blame|
   status)|php -l|php -m|php --version|ls|cat|head|tail|wc|file|stat|python3
   .doc/jsondoc_scripts/jsondoc.py (get|batch)`, при отсутствии deny-причины
@@ -182,13 +183,13 @@ JSON-массив объектов; каждый обязан иметь `id` (�
   --pre --pre-glob`). Это консервативный guard, **не песочница**.
 - Для `--read` пробой служит `cat`.
 - Нарушение allowlist → `fail(... "parallel denied for ID")` до запуска батча
-  (`exec.py:1027-1041`).
-- `parallel_workers` валидируется как положительное целое (`exec.py:1028-1030`).
+  (`exec.py:1464-1490`).
+- `parallel_workers` валидируется как положительное целое (`exec.py:1460-1463`).
 
-## 6. `--detail` (`exec.py:1075-1091`)
+## 6. `--detail` (`exec.py:1527-1540`)
 
 - `meta` (по умолчанию): только метаданные.
-- `preview`: `_inline_preview(row,cfg)` (`exec.py:775`) — head+tail по каналу;
+- `preview`: `_inline_preview(row,cfg)` (`exec.py:1093`) — head+tail по каналу;
   при наличии view и активном фильтре — превью view с пометкой об усечении; при
   наличии stderr — разделение cap по `stderr_floor`; при `source_error` — без
   превью.
@@ -214,7 +215,7 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 - Состав скрываемых полей и структурные правила — `doc/state/02-cli-config.md`
   §2.2.1 и `doc/state/11-data-formats.md` §1.0.
 
-## 7. `--expand` (`_expand_id`, `exec.py:686`)
+## 7. `--expand` (`_expand_id`, `exec.py:947`)
 
 - Берёт advisory-лок id (как у писателей).
 - Если есть `<id>.ref`: ref версии 2 — читает объект-снапшот по sha256 и проверяет
@@ -230,7 +231,7 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 файлом канала, вырезает байтовый диапазон `[start,end)` и пишет точные байты.
 Нет индекса/узла/битый JSON/несовпадение hash → `fail(...)` rc 2.
 
-## 8. `--symbols FILE` (`_symbols_cmd`, `exec.py:672`)
+## 8. `--symbols FILE` (`_symbols_cmd`, `exec.py:933`)
 
 - `symbols.scan(path)` → строки JSON + `_meta`, либо `fail` при нечитаемом файле.
 - rc: `0` при пустом списке, иначе rc из `emit_jsonl`.
@@ -239,15 +240,15 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 
 - `--filter "|a|b"` кладётся в `cfg["_filter"]`; строгий OR-фильтр строк
   применяется движком (для read — `_process_read`, для cmd — `_filter_lines`).
-- `--since/--until` (`exec.py:952-970`): формат строго `YYYY-MM-DD`; `since` не
+- `--since/--until` (`exec.py:1359-1377`): формат строго `YYYY-MM-DD`; `since` не
   позже `until`; преобразуются в UTC-эпохи (`since` — начало дня, `until` — конец
   дня). Для команд даты применимы только к простому `git log`; иначе — fail
-  (`exec.py:1043-1057`). Для `--read` — фильтр по mtime.
-- `--attr key=value` (`exec.py:945-951`): значения складываются в `cfg["_attrs"]`,
-  попадают в row `attrs`; объявленные в манифесте атрибуты отмечаются в
-  `processing.applied` как `attr:KEY` (`_engine.py:422-428`).
+  (`exec.py:1480-1490`). Для `--read` — фильтр по mtime.
+- `--attr key=value` (`exec.py:1349-1358`): значения складываются в `cfg["_attrs"]`,
+  попадают в row `attrs`; объявленные в классе плагина (`attributes`) атрибуты отмечаются в
+  `processing.applied` как `attr:KEY` (`_engine.py:561`).
 
-## 10. Токен-бюджет (`exec.py:927-938`)
+## 10. Токен-бюджет (`exec.py:1329-1341`)
 
 - `max_output_tokens` из конфига: `0` — выключено; иначе `cap = min(max_output,
   tokens*4)` байт. Недопустимые значения → fail. При активном бюджете вывод идёт
@@ -255,9 +256,9 @@ JSON-массив объектов; каждый обязан иметь `id` (�
 
 ## 11. Ошибки, подсказки, метрики
 
-- Таймауты и ошибки чтения пишутся в `errlog` (`exec.py:1100-1106`).
+- Таймауты и ошибки чтения пишутся в `errlog` (`exec.py:1554-1557`).
 - `_meta.hint` выбирается по исходу: успех/таймаут/все провалились/частично
-  (`exec.py:1108-1125`).
+  (`exec.py:1561-1573`).
 - `_meta.plugins` — агрегат по плагинам (`_metrics.aggregate`).
 - `_meta.skipped` — число позиций со `status="skipped"` (только при >0).
 - При `--raw` — `_meta.raw_bypass` и `_meta.raw_tokens`.

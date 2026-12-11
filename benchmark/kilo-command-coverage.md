@@ -3,6 +3,12 @@
 Сгенерировано: `2026-12-11` · Источник: `benchmark/kilo-history-stats.json`
 (все проекты, всё время) · Реестр: `research/plugin-assortment.json`.
 
+> **Снимок до плана 26.** Кандидаты из §5 (`test/unittest`, `git/grep`,
+> `docker/compose`, `sys/diff`, `git/ls-files`, `php`, `docker exec`, `wc`,
+> `pwsh`) реализованы; актуальное покрытие после плана 26 — 55.1% токенов
+> истории, экономия и инвариант «без тупиков» — в
+> [17-kilo-replay.md](17-kilo-replay.md).
+
 ## 0. Срез
 
 | Показатель | Значение |

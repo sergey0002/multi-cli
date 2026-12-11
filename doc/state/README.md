@@ -21,18 +21,18 @@ Python и внешние `rg`/`grep`/`bash`.
 
 | Домен | Файл | Код |
 |-------|------|-----|
-| Продукт, границы, решения | [00-product-scope.md](00-product-scope.md) | `multi_cli/__init__.py`, `plugins/*/manifests/*.yml` |
+| Продукт, границы, решения | [00-product-scope.md](00-product-scope.md) | `multi_cli/__init__.py`, `plugins/*/*/plugin.py` |
 | Архитектура, установка, точки входа | [01-architecture.md](01-architecture.md) | `multi_cli/__init__.py`, `pyproject.toml`, `multi-exec.sh`, `multi-search.sh` |
 | CLI-парсер, конфиг, подсказки, журнал ошибок | [02-cli-config.md](02-cli-config.md) | `cli.py`, `config.py`, `hints.py`, `errlog.py`, `hints.json` |
 | `multi-exec`: команды, чтения, режимы, expand, detail | [03-exec.md](03-exec.md) | `exec.py` |
 | `multi-search`: backend-ы, grep-совместимость, дерево, BM25 | [04-search.md](04-search.md) | `search.py`, `rerank.py` |
 | Движок плагинов: dispatch, pre, post, страховки | [05-plugin-engine.md](05-plugin-engine.md) | `plugins/_engine.py`, `_dispatch.py`, `_pyplugin.py`, `_doc.py`, `_pre.py`, `_generic.py`, `_critical.py`, `_git.py` |
-| Каталог плагинов (50 классов) | [06-plugin-catalog.md](06-plugin-catalog.md) | `plugins/*/*/plugin.py` |
+| Каталог плагинов (64 класса) | [06-plugin-catalog.md](06-plugin-catalog.md) | `plugins/*/*/plugin.py` |
 | Spill-хранилище, дедуп, метрики, сессия, `multi-metrics` | [07-storage-dedup-metrics.md](07-storage-dedup-metrics.md) | `store.py`, `plugins/_dedup.py`, `plugins/_metrics.py`, `session.py`, `metrics.py` |
 | Символы файла, BM25-реранкер | [08-symbols-rerank.md](08-symbols-rerank.md) | `symbols.py`, `rerank.py` |
 | Хуки агентов, бенчмарк | [09-hooks-bench.md](09-hooks-bench.md) | `hooks.py`, `bench.py`, `bench_ab.py`, `bench_validation.py`, `hooks/*.sh`, `scripts/` |
 | Тесты, ratchet, покрытие | [10-testing-quality.md](10-testing-quality.md) | `tests/`, `pyproject.toml` |
-| Форматы данных и контракты | [11-data-formats.md](11-data-formats.md) | row/view/_meta, схема манифеста, конфиг |
+| Форматы данных и контракты | [11-data-formats.md](11-data-formats.md) | row/view/_meta, контракт плагина, конфиг |
 | Политика пакетных вызовов агента | [12-agent-usage.md](12-agent-usage.md) | `hints.json`, `start.mdc` |
 | Справочник команд/атрибутов (приёмочные случаи) | [13-reference-cases.md](13-reference-cases.md) | `scripts/smoke_reference.py` |
 
@@ -44,15 +44,20 @@ Python и внешние `rg`/`grep`/`bash`.
 
 ## Общая проверка соответствия
 
-Автоматический верификатор документации сверяет её с кодом (счётчики манифестов,
-ключи конфига, имена плагинов, константы, ссылки `file.py:LINE`):
+Автоматический верификатор документации (`scripts/verify_docs.py`) сверяет её
+с кодом: каждый ключ `DEFAULT_CONFIG` описан в таблице 2.2 (и наоборот),
+устаревшие ключи помечены, в пакете нет YAML-файлов/манифестов, а актуальные
+документы не ссылаются на удалённые модули. Ссылки `file.py:LINE` в
+`doc/state/*.md` должны указывать на существующие строки (проверяется при
+обновлении документации):
 
 ```bash
-PYTHONPATH=$PWD python3 scripts/verify_docs.py         # DOC VERIFY: OK
+PYTHONPATH=$PWD python3 scripts/verify_docs.py         # verify_docs: ok (33 ключа)
 ```
 
 ```bash
 # документация соответствует коду (ключи конфига, отсутствие YAML):
+PYTHONPATH=$PWD python3 scripts/verify_docs.py          # сверка doc ↔ код
 PYTHONPATH=$PWD python3 -m pytest -q --no-cov          # unit-тесты
 PYTHONPATH=$PWD python3 -m multi_cli.exec --help        # USAGE multi-exec, rc 0
 PYTHONPATH=$PWD python3 -m multi_cli.search --help      # USAGE multi-search, rc 0

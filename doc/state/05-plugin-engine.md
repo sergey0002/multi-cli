@@ -5,7 +5,7 @@
 
 ```
 pre_rewrite (до subprocess) → subprocess → spill → process (post):
-generic → плагин/фильтр → preview → safe-list → recovery/sidecar → ratio-gate → view → metrics
+generic → плагин/фильтр → preview → safe-list → recovery/sidecar → ratio-gate → view → hint → metrics
 ```
 
 ## Ответ плагина и pass-through (6.17–6.26, 4.20)
@@ -38,12 +38,18 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 - `tokenize(cmd)` — quote-aware: кавычки и `\` защищают пробелы/`|`; незакрытая
   кавычка просто не закрывается (deny-логика ловит это отдельно).
 - `normalize_tokens(tokens)` — у первого токена убирается путь: `/usr/bin/git` →
-  `git` (только для матчинга).
+  `git` (только для матчинга). `VAR=value` — не путь, а присваивание: его
+  `normalize_tokens` не трогает, иначе `unwrap_wrappers` не увидит префикс.
+- `unwrap_wrappers(tokens)` — разворачивает обёртки `cd … &&`, `env`,
+  `VAR=value`, `timeout`, `nohup`, `exec`, `nice`, `bash -c` (и режет по `&&`,
+  `||`, `;`, `|`); возвращает `(argv, applied)` с записями `unwrap:<wrapper>`.
+  Разворачивание — только для матчинга и разбора вывода: команда исполняется
+  ровно в том виде, в котором пришла (6.2/6.6).
 - Матч плагина — `_pyplugin.match(argv)`: совпадение по `argv_prefix`; `*` в
   префиксе = любой токен. Учитывается длина префикса и число точных совпадений;
   при равенстве — меньшее `name` (детерминизм). `exclude_argv` исключает команду.
-- В движке матчатся **нормализованные** токены:
-  `_pyplugin.match(tuple(_dispatch.normalize_tokens(_dispatch.tokenize(cmd))))`.
+- В движке матчатся **нормализованные и развёрнутые** токены:
+  `_pyplugin.match(unwrap_wrappers(normalize_tokens(tokenize(cmd)))[0])`.
 
 ## 3. Загрузчик плагинов (`_loader.py`, `_pyplugin.py`)
 
@@ -81,6 +87,10 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 - shell-операторы `| & ; < > ( ) \` $` → `shell_operator`/`shell_expansion`;
 - незакрытая кавычка/escape → `shell_syntax`.
 
+Отказ rewrite не отменяет post-обработку: обёрнутая команда (`cd … && …`,
+`VAR=value cmd`, `timeout … cmd`) всё равно матчится плагином через
+`unwrap_wrappers` (§2).
+
 ### 4.2 Изменения команды
 
 - `inject.args` (+`skip_if_present`) — добавить аргументы, если не задан
@@ -93,7 +103,7 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 - Итог: `applied` содержит `inject:...`, `defaults:...`, `env:...`, `rewrite`.
 - `is_state_change(cmd)` — `cd/export/source` в начале.
 
-## 5. Фаза post — `process(row, cfg)` (`_engine.py:284`)
+## 5. Фаза post — `process(row, cfg)` (`_engine.py:304`)
 
 - Идемпотентность: ключ `_mc_processed` (`PROCESSED_KEY`); повторный вызов — no-op.
 - Нет `stdout` и `read` — возврат как есть.
@@ -102,7 +112,7 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
   `sha256`, если он есть; изменение/удаление → `source_error` + fail-open) и
   вызывает `_process_inner`; любое исключение → `_fail_open`.
 
-### 5.1 `_process_inner` (`_engine.py:386`)
+### 5.1 `_process_inner` (`_engine.py:513`)
 
 Порядок стадий:
 
@@ -168,11 +178,17 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
     (view нет, используется оригинал).
 23. `view` пишется в `<id>.view` с метаданными (`_write_view`); формат — из
     атрибута класса `view_format` (по умолчанию `lines`; при фильтре/невалидном
-    JSON — `lines`). `original` публикуется отдельным полем `row["original"]`
-    (6.28) по политике класса `original = never|always|on_error|only`.
-24. `_finish`: `processing.ratio`, `state`, запись метрики (`_metrics.append_metric`).
+    JSON — `lines`). При усечении (`… [N lines omitted]` / `omitted:`)
+    `_write_view` ставит служебный `_view_truncated` (в проекции скрыт).
+    `original` публикуется отдельным полем `row["original"]` (6.28) по политике
+    класса `original = never|always|on_error|only`.
+24. **Подсказка** (`_attach_plugin_hint`): `hint`/`hint_ok` класса плагина
+    публикуются на всех путях обработки. Если view усечён и в hint ещё нет
+    ссылки на вывод, `_append_truncated_path` добавляет `полный вывод:
+    <stdout.path>` — модель не остаётся без оригинала (6.31/6.37).
+25. `_finish`: `processing.ratio`, `state`, запись метрики (`_metrics.append_metric`).
 
-### 5.2 `_process_read` (`_engine.py:202`)
+### 5.2 `_process_read` (`_engine.py:222`)
 
 - Читает `read`-спил (сверяя `sha256`), строит заголовок
   `[view by read | lines A-B of TOTAL · omitted X above / Y below]`.
@@ -182,7 +198,7 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 - При наличии строк ниже — hint со следующим окном `--read FILE +N LIM`.
 - `_finish` с ratio = view/read.
 
-## 6. `_fail_open` (`_engine.py:337`)
+## 6. `_fail_open` (`_engine.py:463`)
 
 - Логирует в `errlog` (`kind="fail_open"`), `state="failed_fail_open"`,
   `applied += ["fail_open"]`, снимает `view`/`_errors_section`.
