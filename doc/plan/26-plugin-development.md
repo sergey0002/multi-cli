@@ -6,6 +6,7 @@
 `benchmark/kilo-command-coverage.md` · **Зависимости:** [20](20-plugin-tools.md),
 [21](21-plugin-implementation.md), [22](22-plugin-hardening.md) (контракт
 6.17–6.37), [25](25-full-read-reduction.md), `doc/constitution.md`.
+**Задачи реализации:** [26-plugin-tasks.md](26-plugin-tasks.md).
 
 Сессии в статистике — старые: команды шли напрямую, минуя multi-cli. План
 строится по трём осям: **вывод команды** (что печатает, как флаги меняют
