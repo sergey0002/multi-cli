@@ -152,6 +152,10 @@ def _filter_lines(text: str, expr: str) -> tuple[str, dict]:
 
 def _write_view(row: dict, text: str, plugin: str, fmt: str,
                 based_on: str, applied: list[str]) -> dict:
+    # 6.31: усечённый view обязан оставить ссылку на полный вывод —
+    # маркер читается из текста, а не из applied (плагин мог добавить его сам).
+    if "… [" in text or "omitted:" in text:
+        row["_view_truncated"] = True
     meta = store.spill(row["id"], "view", text)
     return {
         "path": meta["path"],
@@ -358,6 +362,7 @@ def _attach_plugin_hint(row: dict) -> dict:
     except Exception:
         return row  # fail-open: подсказка — необязательная надстройка
     if cls is None:
+        _append_truncated_path(row)
         return row
     ok = (row.get("status") == "ok" and row.get("exit", 0) == 0
           and not row.get("timeout")
@@ -370,7 +375,26 @@ def _attach_plugin_hint(row: dict) -> dict:
     text = text or getattr(cls, "hint", None) or ""
     if isinstance(text, str) and text.strip():
         row["hint"] = (row.get("hint", "") + " " + text.strip()).strip()
+    # 6.31/6.37: усечённый view без ссылки в hint получает stdout.path —
+    # иначе агент видит «… [N omitted]» и не знает, где взять остаток.
+    _append_truncated_path(row)
     return row
+
+
+def _append_truncated_path(row: dict) -> None:
+    """6.31/6.37: усечённый view без ссылки в hint получает stdout.path.
+
+    Иначе агент видит «… [N omitted]» и не знает, где взять остаток;
+    относится и к generic-строкам без плагина (preview режет длинный вывод).
+    """
+    if not row.get("_view_truncated"):
+        return
+    if any(marker in row.get("hint", "")
+           for marker in ("stdout.path", "--read", "--expand", "stderr.path")):
+        return
+    path = (row.get("stdout") or {}).get("path", "")
+    if path:
+        row["hint"] = (row.get("hint", "") + f" полный вывод: {path}").strip()
 
 
 def _process_impl(row: dict, cfg: dict) -> dict:

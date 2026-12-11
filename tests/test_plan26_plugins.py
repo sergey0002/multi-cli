@@ -267,3 +267,42 @@ def test_engine_matches_plugin_through_wrappers(monkeypatch, tmp_path):
     out = process(row, {})
     assert out["processing"]["plugin"] == "test/pytest"
     assert "unwrap:cd" in out["processing"]["applied"]
+
+
+# --- kilo replay: обёртки и усечение без ссылки --------------------------
+
+def test_normalize_tokens_keeps_assignment_prefix():
+    assert _dispatch.normalize_tokens(["P=/opt/x", "ls"]) == ["P=/opt/x", "ls"]
+    assert _dispatch.normalize_tokens(["/usr/bin/git", "status"]) == [
+        "git", "status"]
+
+
+def test_unwrap_wrappers_strips_bare_assignment():
+    argv, applied = _dispatch.unwrap_wrappers(_dispatch.normalize_tokens(
+        _dispatch.tokenize('P=/opt/x/lib; ls "$P" | head -30')))
+    assert argv[:2] == ["ls", "$P"] and applied == ["env"]
+
+
+def test_generic_truncated_view_gets_path_hint(monkeypatch, tmp_path):
+    monkeypatch.setenv("MULTI_CLI_RESULTS", str(tmp_path))
+    from multi_cli import store
+    from multi_cli.plugins import process
+    text = "".join(f"line {i} unique payload {i}\n" for i in range(500))
+    row = {"id": "g1", "cmd": "mytool --run", "status": "ok", "exit": 0,
+           "stdout": store.spill("g1", "stdout", text),
+           "stderr": store.spill("g1", "stderr", ""), "attrs": {}}
+    out = process(row, {})
+    assert out.get("_view_truncated") is True
+    assert out["stdout"]["path"] in out["hint"]
+
+
+def test_view_truncated_flag_is_hidden_in_projection():
+    from multi_cli import rowview
+    assert "_view_truncated" in rowview.DEFAULT_DROP
+
+
+def test_truncated_view_without_stdout_path_keeps_hint():
+    from multi_cli.plugins import _engine
+    row = {"_view_truncated": True, "hint": "окно", "stdout": {}}
+    _engine._append_truncated_path(row)
+    assert row["hint"] == "окно"

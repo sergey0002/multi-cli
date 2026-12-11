@@ -1,0 +1,449 @@
+{
+  "schema": 1,
+  "source": "benchmark/kilo-history-stats.json",
+  "commands": 41222,
+  "runs": 63829,
+  "dead_ends": {},
+  "examples": {},
+  "raw_tokens": 73319516,
+  "published_tokens": 40854933,
+  "channels": {
+    "view": 33780,
+    "passthrough": 22174,
+    "read": 7875
+  },
+  "by_plugin": {
+    "git/status": {
+      "runs": 934,
+      "raw_tokens": 442438,
+      "published_tokens": 427362,
+      "dead_ends": 0,
+      "calls": 1220
+    },
+    "script/python-file": {
+      "runs": 4808,
+      "raw_tokens": 3412950,
+      "published_tokens": 1302021,
+      "dead_ends": 0,
+      "calls": 3596
+    },
+    "git/diff": {
+      "runs": 1144,
+      "raw_tokens": 3045745,
+      "published_tokens": 500245,
+      "dead_ends": 0,
+      "calls": 755
+    },
+    "build/curl": {
+      "runs": 481,
+      "raw_tokens": 221619,
+      "published_tokens": 52336,
+      "dead_ends": 0,
+      "calls": 467
+    },
+    "script/bash-file": {
+      "runs": 1571,
+      "raw_tokens": 1950309,
+      "published_tokens": 518012,
+      "dead_ends": 0,
+      "calls": 1194
+    },
+    "test/unittest": {
+      "runs": 527,
+      "raw_tokens": 478653,
+      "published_tokens": 54044,
+      "dead_ends": 0,
+      "calls": 394
+    },
+    "generic": {
+      "runs": 16838,
+      "raw_tokens": 16810345,
+      "published_tokens": 9565160,
+      "dead_ends": 0,
+      "calls": 12030
+    },
+    "php": {
+      "runs": 867,
+      "raw_tokens": 654533,
+      "published_tokens": 642921,
+      "dead_ends": 0,
+      "calls": 761
+    },
+    "search/ls-la": {
+      "runs": 2019,
+      "raw_tokens": 1745130,
+      "published_tokens": 421345,
+      "dead_ends": 0,
+      "calls": 1560
+    },
+    "git/ls-files": {
+      "runs": 116,
+      "raw_tokens": 30900,
+      "published_tokens": 30206,
+      "dead_ends": 0,
+      "calls": 97
+    },
+    "search/ls": {
+      "runs": 2406,
+      "raw_tokens": 1608676,
+      "published_tokens": 1054798,
+      "dead_ends": 0,
+      "calls": 2008
+    },
+    "git/push": {
+      "runs": 118,
+      "raw_tokens": 9824,
+      "published_tokens": 5761,
+      "dead_ends": 0,
+      "calls": 90
+    },
+    "read/sed": {
+      "runs": 9861,
+      "raw_tokens": 17038127,
+      "published_tokens": 11927163,
+      "dead_ends": 0,
+      "calls": 6607
+    },
+    "docker/compose": {
+      "runs": 201,
+      "raw_tokens": 331343,
+      "published_tokens": 80279,
+      "dead_ends": 0,
+      "calls": 153
+    },
+    "read/cat": {
+      "runs": 1714,
+      "raw_tokens": 3024452,
+      "published_tokens": 1772903,
+      "dead_ends": 0,
+      "calls": 1158
+    },
+    "search/grep": {
+      "runs": 9081,
+      "raw_tokens": 10177645,
+      "published_tokens": 6268099,
+      "dead_ends": 0,
+      "calls": 7311
+    },
+    "search/rg": {
+      "runs": 3577,
+      "raw_tokens": 4619224,
+      "published_tokens": 2762482,
+      "dead_ends": 0,
+      "calls": 2821
+    },
+    "read/head": {
+      "runs": 305,
+      "raw_tokens": 373984,
+      "published_tokens": 193772,
+      "dead_ends": 0,
+      "calls": 259
+    },
+    "search/find": {
+      "runs": 894,
+      "raw_tokens": 769200,
+      "published_tokens": 407371,
+      "dead_ends": 0,
+      "calls": 715
+    },
+    "test/node-test": {
+      "runs": 252,
+      "raw_tokens": 433952,
+      "published_tokens": 26025,
+      "dead_ends": 0,
+      "calls": 111
+    },
+    "git/log": {
+      "runs": 730,
+      "raw_tokens": 495121,
+      "published_tokens": 210326,
+      "dead_ends": 0,
+      "calls": 616
+    },
+    "docker/exec": {
+      "runs": 990,
+      "raw_tokens": 453750,
+      "published_tokens": 226819,
+      "dead_ends": 0,
+      "calls": 951
+    },
+    "sys/wc": {
+      "runs": 515,
+      "raw_tokens": 653330,
+      "published_tokens": 56187,
+      "dead_ends": 0,
+      "calls": 367
+    },
+    "git/branch": {
+      "runs": 169,
+      "raw_tokens": 44952,
+      "published_tokens": 34384,
+      "dead_ends": 0,
+      "calls": 150
+    },
+    "git/grep": {
+      "runs": 462,
+      "raw_tokens": 677046,
+      "published_tokens": 475222,
+      "dead_ends": 0,
+      "calls": 235
+    },
+    "git/show": {
+      "runs": 1216,
+      "raw_tokens": 1612952,
+      "published_tokens": 696069,
+      "dead_ends": 0,
+      "calls": 692
+    },
+    "docker/ps": {
+      "runs": 218,
+      "raw_tokens": 67485,
+      "published_tokens": 53481,
+      "dead_ends": 0,
+      "calls": 182
+    },
+    "script/pwsh-file": {
+      "runs": 510,
+      "raw_tokens": 344519,
+      "published_tokens": 165162,
+      "dead_ends": 0,
+      "calls": 431
+    },
+    "git/remote": {
+      "runs": 30,
+      "raw_tokens": 2535,
+      "published_tokens": 2804,
+      "dead_ends": 0,
+      "calls": 22
+    },
+    "read/tail": {
+      "runs": 313,
+      "raw_tokens": 524331,
+      "published_tokens": 434692,
+      "dead_ends": 0,
+      "calls": 237
+    },
+    "docker/logs": {
+      "runs": 104,
+      "raw_tokens": 132241,
+      "published_tokens": 110320,
+      "dead_ends": 0,
+      "calls": 50
+    },
+    "sys/ps": {
+      "runs": 139,
+      "raw_tokens": 262715,
+      "published_tokens": 51545,
+      "dead_ends": 0,
+      "calls": 112
+    },
+    "build/npm-run": {
+      "runs": 46,
+      "raw_tokens": 8451,
+      "published_tokens": 2051,
+      "dead_ends": 0,
+      "calls": 15
+    },
+    "test/pytest-module": {
+      "runs": 109,
+      "raw_tokens": 53936,
+      "published_tokens": 12195,
+      "dead_ends": 0,
+      "calls": 80
+    },
+    "git/add": {
+      "runs": 115,
+      "raw_tokens": 13002,
+      "published_tokens": 4181,
+      "dead_ends": 0,
+      "calls": 106
+    },
+    "git/blame": {
+      "runs": 234,
+      "raw_tokens": 522317,
+      "published_tokens": 183178,
+      "dead_ends": 0,
+      "calls": 108
+    },
+    "build/docker-build": {
+      "runs": 28,
+      "raw_tokens": 34362,
+      "published_tokens": 6944,
+      "dead_ends": 0,
+      "calls": 17
+    },
+    "git/commit": {
+      "runs": 25,
+      "raw_tokens": 8516,
+      "published_tokens": 7136,
+      "dead_ends": 0,
+      "calls": 26
+    },
+    "build/npm-i": {
+      "runs": 1,
+      "raw_tokens": 36,
+      "published_tokens": 14,
+      "dead_ends": 0,
+      "calls": 2
+    },
+    "lint/prettier": {
+      "runs": 5,
+      "raw_tokens": 2517,
+      "published_tokens": 939,
+      "dead_ends": 0,
+      "calls": 6
+    },
+    "sys/diff": {
+      "runs": 51,
+      "raw_tokens": 69602,
+      "published_tokens": 25840,
+      "dead_ends": 0,
+      "calls": 52
+    },
+    "git/stash": {
+      "runs": 27,
+      "raw_tokens": 15604,
+      "published_tokens": 7820,
+      "dead_ends": 0,
+      "calls": 27
+    },
+    "read/nl": {
+      "runs": 62,
+      "raw_tokens": 139733,
+      "published_tokens": 74596,
+      "dead_ends": 0,
+      "calls": 62
+    },
+    "build/npm-install": {
+      "runs": 8,
+      "raw_tokens": 920,
+      "published_tokens": 520,
+      "dead_ends": 0,
+      "calls": 8
+    },
+    "pkg/pip-install": {
+      "runs": 6,
+      "raw_tokens": 405,
+      "published_tokens": 152,
+      "dead_ends": 0,
+      "calls": 6
+    },
+    "lint/ruff": {
+      "runs": 1,
+      "raw_tokens": 89,
+      "published_tokens": 51,
+      "dead_ends": 0,
+      "calls": 1
+    },
+    "test/pytest": {
+      "runs": 1,
+      "raw_tokens": 0,
+      "published_tokens": 0,
+      "dead_ends": 0,
+      "calls": 1
+    }
+  },
+  "wrapper_mismatch": [],
+  "unmatched": 10244,
+  "matched": 30978,
+  "history": {
+    "history_tokens": 28381705,
+    "covered_tokens": 28381705,
+    "covered_pct": 100.0,
+    "plugin_covered_pct": 55.1,
+    "saved_tokens": 12142773,
+    "saved_pct": 42.8,
+    "top_families": [
+      {
+        "family": "cd",
+        "plugin": "generic",
+        "tokens": 9022002,
+        "saved_pct": 43.1
+      },
+      {
+        "family": "sed",
+        "plugin": "read/sed",
+        "tokens": 4571625,
+        "saved_pct": 30.0
+      },
+      {
+        "family": "grep",
+        "plugin": "search/grep",
+        "tokens": 2749975,
+        "saved_pct": 38.4
+      },
+      {
+        "family": "rg",
+        "plugin": "search/rg",
+        "tokens": 1503081,
+        "saved_pct": 40.2
+      },
+      {
+        "family": "multi-exec.sh",
+        "plugin": "generic",
+        "tokens": 1153178,
+        "saved_pct": 43.1
+      },
+      {
+        "family": "ls",
+        "plugin": "search/ls",
+        "tokens": 1006768,
+        "saved_pct": 34.4
+      },
+      {
+        "family": "cat",
+        "plugin": "read/cat",
+        "tokens": 901409,
+        "saved_pct": 41.4
+      },
+      {
+        "family": "git diff",
+        "plugin": "git/diff",
+        "tokens": 801260,
+        "saved_pct": 83.6
+      },
+      {
+        "family": "git show",
+        "plugin": "git/show",
+        "tokens": 620320,
+        "saved_pct": 56.8
+      },
+      {
+        "family": "echo",
+        "plugin": "generic",
+        "tokens": 401742,
+        "saved_pct": 43.1
+      },
+      {
+        "family": "git log",
+        "plugin": "git/log",
+        "tokens": 282952,
+        "saved_pct": 57.5
+      },
+      {
+        "family": "find",
+        "plugin": "search/find",
+        "tokens": 238260,
+        "saved_pct": 47.0
+      },
+      {
+        "family": "python3 harness_mirror.py",
+        "plugin": "script/python-file",
+        "tokens": 199665,
+        "saved_pct": 61.9
+      },
+      {
+        "family": "for f",
+        "plugin": "generic",
+        "tokens": 190000,
+        "saved_pct": 43.1
+      },
+      {
+        "family": "php",
+        "plugin": "php",
+        "tokens": 178989,
+        "saved_pct": 1.8
+      }
+    ]
+  }
+}

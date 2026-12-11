@@ -64,7 +64,7 @@
         "plugin:git/ls-files"
       ],
       "state": "applied",
-      "hint": "paths listed; nothing else to read",
+      "hint": "paths listed; nothing else to read полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": null,
       "expect_answer": null
     },

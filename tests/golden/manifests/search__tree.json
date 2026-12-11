@@ -48,7 +48,7 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "по содержимому: multi-search PATTERN --root DIR",
+      "hint": "по содержимому: multi-search PATTERN --root DIR полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": null,
       "expect_answer": null
     },

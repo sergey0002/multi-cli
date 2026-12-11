@@ -23,7 +23,7 @@ DEFAULT_DROP = [
     "view.applied",     "content_hash", "_explicit_view",
     "processing.plugin", "processing.applied", "processing.ratio",
     "processing.defaults_used",
-    "_mc_processed", "_mc_hint_attached", "_passthrough",
+    "_mc_processed", "_mc_hint_attached", "_passthrough", "_view_truncated",
     "processing.state@applied", "processing.state@skipped_not_smaller",
     "filter_expr", "attrs", "filter.expr",
     "file", "offset", "limit", "symbols.offset", "symbols.limit",

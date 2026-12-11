@@ -48,7 +48,7 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate",
+      "hint": "поля: gh api repos/x --jq .name; листинг: gh api --paginate полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": null,
       "expect_answer": null
     },
