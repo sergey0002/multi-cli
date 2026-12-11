@@ -1,0 +1,11 @@
+{
+  "cmd": "bash run.sh",
+  "plugin": "script/bash-file",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "lines: 500",
+    "errors: 0"
+  ]
+}

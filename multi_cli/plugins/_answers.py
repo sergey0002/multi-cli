@@ -20,6 +20,7 @@ from ._doc import OutputDoc
 SLUGS = frozenset({
     "verdict_failures", "change_set", "history", "ref_list", "push_result",
     "commit_result", "locations", "inventory", "http_result",
+    "script_result",
 })
 
 _ERROR_LINE_RX = re.compile(r"(?i)\b(error|fatal|panic|exception|traceback)\b")
@@ -224,6 +225,26 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
             items = _items(text, (r"^error", r"^warning:", r"-->",
                                   r"expected ", r"^\s*\d*\|"))
         failed = errors
+    elif kind == "unittest":
+        ran = _count(r"Ran (\d+) tests?", text)
+        failed = _count(r"failures=(\d+)", text)
+        errors = _count(r"errors=(\d+)", text)
+        skipped = _count(r"skipped=(\d+)", text)
+        passed = max(ran - failed - errors - skipped, 0) if ran else 0
+        if re.search(r"^OK\b", text, re.M) and not failed and not errors:
+            passed = ran
+        items = _items(text, (r"^FAIL:", r"^ERROR:", r"^Traceback",
+                              r"^\s*File \"", r"^\s*AssertionError"))
+    elif kind == "node-test":
+        passed = (_count(r"# pass (\d+)", text)
+                  or len(re.findall(r"^ok \d+", text, re.M)))
+        failed = (_count(r"# fail (\d+)", text)
+                  or len(re.findall(r"^not ok ", text, re.M)))
+        skipped = (_count(r"# skipped (\d+)", text)
+                   + _count(r"# todo (\d+)", text))
+        errors = _count(r"# errored (\d+)", text)
+        items = _items(text, (r"^not ok ", r"^\s+error:", r"^\s+stack:",
+                              r"^\s+at "))
     else:  # cargo / npm / pip / docker build, npm run
         errors = len(re.findall(
             r"(?im)^(npm err!|npm error|err!|error:|error\[|fatal:|panic:|"
@@ -257,6 +278,22 @@ def _change_set(doc: OutputDoc, kind: str) -> bool:
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
         _finish(doc, "ok" if doc.exit_code == 0 else "failed",
                 {"stashes": len(lines)}, _head_tail(lines))
+        return True
+    argv = list(doc.argv or ())
+    if "--check" in argv:
+        # git diff --check: whitespace-ошибки, exit 1 при наличии (T24).
+        issues = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        _finish(doc, "failed" if doc.exit_code != 0 else "ok",
+                {"issues": len(issues)}, _head_tail(issues) or None)
+        return True
+    if "--stat" in argv or "--numstat" in argv:
+        # git diff --stat: счётчики по файлам + строки stat (T24).
+        items = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        _finish(doc, "ok" if doc.exit_code == 0 else "failed",
+                {"files": _count(r"(\d+) files? changed", text),
+                 "insertions": _count(r"(\d+) insertions?\(\+\)", text),
+                 "deletions": _count(r"(\d+) deletions?\(-\)", text)},
+                _head_tail(items))
         return True
     counts = {"added": 0, "modified": 0, "deleted": 0, "untracked": 0}
     items: list[str] = []
@@ -334,6 +371,11 @@ def _history(doc: OutputDoc) -> bool:
     diff_lines: list[str] = []
     author = sha = subject = ""
     commits = 0
+    argv = list(doc.argv or ())
+    for position, token in enumerate(argv):
+        if token == "-L" and position + 1 < len(argv):
+            # git log -L A,B:FILE — диапазон обязателен в ответе (T24).
+            items.append(f"range={argv[position + 1]}")
 
     def flush() -> None:
         nonlocal commits
@@ -494,8 +536,28 @@ def _http_result(doc: OutputDoc) -> bool:
     return True
 
 
+def _script_result(doc: OutputDoc) -> bool:
+    """Generic script result: verdict, line/error counts, error lines only.
+
+    A successful non-empty stdout is the result itself: keep the digest
+    (6.20) instead of replacing it with ``ok lines=N``.
+    """
+    text = _raw(doc)
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    errors = _error_lines(text)
+    if not errors and doc.exit_code == 0 and lines:
+        doc.provenance["content_delivery"] = True
+        return False
+    verdict = ("failed" if doc.exit_code != 0 or errors
+               else ("empty" if not lines else "ok"))
+    _finish(doc, verdict, {"lines": len(lines), "errors": len(errors)},
+            errors[:20] or None)
+    return True
+
+
 _BUILDERS = {
     "verdict_failures": _failures,
+    "script_result": _script_result,
     "change_set": _change_set,
     "history": _history,
     "ref_list": _ref_list,

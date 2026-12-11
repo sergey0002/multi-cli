@@ -352,14 +352,17 @@ def _attach_plugin_hint(row: dict) -> dict:
     from . import _pyplugin
     try:
         _pyplugin._ensure_loaded()
-        cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
-        _dispatch.tokenize(cmd))))
+        tokens = _dispatch.normalize_tokens(_dispatch.tokenize(cmd))
+        argv, _wraps = _dispatch.unwrap_wrappers(tokens)
+        cls = _pyplugin.match(tuple(argv))
     except Exception:
         return row  # fail-open: подсказка — необязательная надстройка
     if cls is None:
         return row
     ok = (row.get("status") == "ok" and row.get("exit", 0) == 0
           and not row.get("timeout")
+          and not any(str(a).startswith("refuse:")
+                      for a in ((row.get("processing") or {}).get("applied") or []))
           # A piped command can exit 0 while the output still reports failures:
           # never claim "nothing to read" when the sidecar found critical lines.
           and not int((row.get("errors") or {}).get("count") or 0))
@@ -489,8 +492,9 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     stdout_path = (row.get("stdout") or {}).get("path", "")
     from . import _pyplugin
     _pyplugin._ensure_loaded()
-    cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
-        _dispatch.tokenize(cmd))))
+    _tokens = _dispatch.normalize_tokens(_dispatch.tokenize(cmd))
+    _match_argv, _wraps = _dispatch.unwrap_wrappers(_tokens)
+    cls = _pyplugin.match(tuple(_match_argv))
     plugin = cls.name if cls is not None else "generic"
     proc["plugin"] = plugin
     pcfg = _settings(cfg, plugin)
@@ -666,9 +670,14 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             and tg_nodes is None):
         from . import _pyplugin
         text_before_plugin = text
+        _tokens = _dispatch.normalize_tokens(_dispatch.tokenize(cmd))
+        _match_argv, _wraps = _dispatch.unwrap_wrappers(_tokens)
+        for _wrap in _wraps:
+            applied.append(f"unwrap:{_wrap}")
         plugin_doc = _pyplugin.apply(
-            _pyplugin.build_doc(row, text, orig, err_text, cfg, pcfg),
-            cfg, pcfg, applied)
+            _pyplugin.build_doc(row, text, orig, err_text, cfg, pcfg,
+                                match_argv=tuple(_match_argv)),
+            cfg, pcfg, applied, match_argv=tuple(_match_argv))
         if plugin_doc is not None:
             text = plugin_doc.text
             proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
@@ -678,7 +687,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                 plugin_doc.provenance.get("on_empty"))
             if (policy and not text.strip() and row.get("status") == "ok"
                     and row.get("exit") == 0 and not row.get("timeout")
-                    and not row.get("output_incomplete")):
+                    and not row.get("output_incomplete")
+                    and plugin_doc.kind != "refuse"):
                 if policy == "message" and message:
                     text = str(message)
                     applied.append("on_empty")
@@ -836,7 +846,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     # An applied filter with no matches is a meaningful empty view; omitting it
     # would cause callers to fall back to unfiltered stdout.
     if (not text.strip() and not filt and not hit and not unsafe_source
-            and proc["state"] != "empty_error"):
+            and proc["state"] != "empty_error"
+            and not (plugin_doc is not None and plugin_doc.kind == "refuse")):
         proc["state"] = "skipped_not_smaller"
         _finish(row, proc, applied, ratio=1.0, view=None)
         return row
@@ -891,6 +902,17 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             # Вердикт — всегда в row: даже когда digest компактнее ответа,
             # агент видит решение без чтения view (6.20).
             proc["verdict"] = plugin_doc.verdict
+        elif plugin_doc.kind == "refuse":
+            # Явный отказ (6.27): публикуется original, answer не строится.
+            applied.append("refuse:" + str(getattr(plugin_doc, "refuse_reason", "")))
+            proc["state"] = "applied"
+            _finish(row, proc, applied, ratio=1.0, view=None)
+            return row
+        elif (plugin_doc.verdict is None
+              and plugin_doc.provenance.get("content_delivery")):
+            # Digest — форма ответа для content delivery (6.24): не отказ.
+            applied.append("answer_kept_digest")
+            proc["verdict"] = "ok" if row.get("exit", 0) == 0 else "failed"
         elif plugin_doc.verdict is None and plugin_doc.provenance.get("answers"):
             # Плагин объявил вопрос, но не ответил — view не публикуется (6.24).
             proc["state"] = "skipped_no_answer"
@@ -949,8 +971,9 @@ def pre_rewrite(cmd: str, cfg: dict) -> dict:
     """Фаза pre: подбор плагина + rewrite дефолтных аргументов (C1.2)."""
     from . import _pre, _pyplugin
     _pyplugin._ensure_loaded()
-    cls = _pyplugin.match(tuple(_dispatch.normalize_tokens(
-        _dispatch.tokenize(cmd))))
+    _tokens = _dispatch.normalize_tokens(_dispatch.tokenize(cmd))
+    _match_argv, _wraps = _dispatch.unwrap_wrappers(_tokens)
+    cls = _pyplugin.match(tuple(_match_argv))
     plugin = cls.name if cls is not None else "generic"
     # defaults — атрибут класса; синтетический словарь для чистой логики _pre.
     pre_plugin = None

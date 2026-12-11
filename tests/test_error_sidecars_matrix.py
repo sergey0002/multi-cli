@@ -28,7 +28,7 @@ ERROR_PLUGINS = {
     'lint/clippy', 'lint/eslint', 'lint/mypy', 'lint/prettier', 'lint/ruff', 'lint/tsc',
     'pkg/npm-ls', 'pkg/pip-install', 'pkg/pip3-install',
     'test/cargo-test', 'test/go-test', 'test/jest', 'test/jest-npx',
-    'test/pytest', 'test/pytest-module',
+    'test/pytest', 'test/pytest-module', 'test/unittest', 'test/node-test',
 }
 
 

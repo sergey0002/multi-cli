@@ -1,0 +1,11 @@
+{
+  "cmd": "git grep -n foo",
+  "plugin": "git/grep",
+  "exit": 0,
+  "max_view_bytes": 20000,
+  "expect_view": true,
+  "must_contain": [
+    "src/f1.py",
+    "("
+  ]
+}

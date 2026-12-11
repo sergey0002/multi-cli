@@ -119,6 +119,34 @@ CASES: dict[str, tuple[tuple[str, ...], str, int, str, tuple[str, ...]]] = {
                      "lrwxrwxrwx 1 u g 4 Dec 10 12:00 l -> a.py\n",
                      0, "", ("a.py", "l -> a.py")),
     "search/tree": (("tree", "src"), "src\n├── a.py\n", 0, "", ("a.py",)),
+    # --- план 26: новые плагины (T01–T13)
+    "script/python-file": (("python3", "x.py"), "out 1\nout 2\n", 0, "", ("out 1",)),
+    "script/bash-file": (("bash", "run.sh"), "step ok\n", 0, "", ("step ok",)),
+    "script/pwsh-file": (("pwsh", "-NoProfile", "-File", "s.ps1"), "done\n", 0, "",
+                         ("done",)),
+    "php": (("php", "x.php"), "result ok\n", 0, "", ("result ok",)),
+    "test/unittest": (("python3", "-m", "unittest", "-v"),
+                      "test_x (m.T) ... FAIL\n\nFAIL: test_x (m.T)\n"
+                      "AssertionError: 1 != 2\n\nRan 1 test in 0.1s\n\n"
+                      "FAILED (failures=1)\n", 1, "",
+                      ("FAIL: test_x", "failed=1")),
+    "git/grep": (("git", "grep", "-n", "foo"), "src/a.py:1:foo\n", 0, "",
+                 ("src/a.py", "foo")),
+    "docker/exec": (("docker", "exec", "c", "ls"), "file1\nfile2\n", 0, "",
+                    ("file1",)),
+    "sys/wc": (("wc", "-l", "a.txt"), "10 a.txt\n", 0, "", ("a.txt",)),
+    "test/node-test": (("node", "--test", "x.js"),
+                       "not ok 1 - a\n  error: boom\n# tests 1\n# pass 0\n"
+                       "# fail 1\n", 1, "", ("not ok 1", "# fail 1")),
+    "sys/ps": (("ps", "-eo", "pid,comm"), "PID COMMAND\n1 init\n2 node\n", 0, "",
+               ("init",)),
+    "docker/compose": (("docker", "compose", "ps"),
+                       "NAME IMAGE COMMAND SERVICE CREATED STATUS PORTS\n"
+                       "app-1 nginx \"nginx\" app 2 minutes ago Up 2 minutes 80/tcp\n",
+                       0, "", ("app-1", "Up")),
+    "sys/diff": (("diff", "a", "b"), "1c1\n< a\n---\n> b\n", 1, "",
+                 ("< a", "> b")),
+    "git/ls-files": (("git", "ls-files"), "src/a.py\n", 0, "", ("src/a.py",)),
 }
 
 PASSTHROUGH_MAX = 1500

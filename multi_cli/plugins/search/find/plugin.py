@@ -1,5 +1,8 @@
-"""find — пути без строк, cap окном."""
+"""find — пути + счётчики, cap 200; permission denied — verdict partial."""
 from multi_cli.plugins import Plugin
+
+_CAP = 150
+_TAIL = 50
 
 
 class SearchFind(Plugin):
@@ -14,4 +17,29 @@ class SearchFind(Plugin):
     hint = "по содержимому: rg <pat> <dir>; только каталоги: find D -type d"
 
     def transform(self, doc):
-        return doc.truncate_lines(240)
+        argv = list(doc.argv or ())
+        lines = [ln for ln in doc.lines if ln.strip()]
+        errors = [ln.strip() for ln in (doc.stderr_text or "").splitlines()
+                  if "permission denied" in ln.lower()]
+        counts: dict[str, int] = {"total": len(lines)}
+        kind = None
+        for position, token in enumerate(argv):
+            if token == "-type" and position + 1 < len(argv):
+                kind = argv[position + 1]
+        if kind == "d":
+            counts["dirs"] = len(lines)
+        elif kind == "f":
+            counts["files"] = len(lines)
+        items = lines[:]
+        if len(lines) > _CAP:
+            head_n = _CAP - _TAIL
+            items = (lines[:head_n]
+                     + [f"… [{len(lines) - _CAP} lines omitted]"]
+                     + lines[-_TAIL:])
+        doc.replace("\n".join([self.render_counts(counts)] + items))
+        if errors:
+            # Ошибка доступа — не пустой список: partial + строки stderr.
+            doc.answer("partial", counts,
+                       errors[:10] + items,
+                       doc.where("stderr") or None)
+        return doc

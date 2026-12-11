@@ -44,7 +44,9 @@ def test_audit_accepts_answer_and_caption():
     assert "6.33 golden" in rules
 
 
-def test_audit_flags_declared_answer_without_call():
+def test_audit_flags_declared_answer_without_call(monkeypatch):
+    from multi_cli.plugins import _answers
+
     class _Broken(_Fake):
         name = "fake/broken"
         answers = "script_result"
@@ -52,6 +54,10 @@ def test_audit_flags_declared_answer_without_call():
         def transform(self, doc):
             return doc
 
+    # Движок строит ответ сам только для известных slug; уберём slug —
+    # тогда объявленный answers без answer() в transform — ошибка 6.19.
+    monkeypatch.setattr(_answers, "SLUGS",
+                        _answers.SLUGS - {"script_result"})
     rules = {p["rule"] for p in ap.audit([_Broken])}
     assert "6.19 answer()" in rules
 
@@ -116,3 +122,26 @@ def test_audit_accepts_short_stderr_failure(monkeypatch):
     problems = [p for p in ap.audit([_Failing])
                 if p["rule"] == "6.20 sufficiency"]
     assert not problems
+
+
+def test_audit_flags_wrong_domain_slug():
+    class _WrongDomain(_Fake):
+        name = "test/fake-wrong"
+        answers = "inventory"
+
+        def transform(self, doc):
+            return doc.answer("ok", {"lines": 1}, ["x"])
+
+    rules = {p["rule"] for p in ap.audit([_WrongDomain])}
+    assert "6.18 domain" in rules
+
+
+def test_audit_accepts_domain_exception():
+    class _Exempt(_Fake):
+        name = "git/grep"
+        answers = None
+
+    problems = ap.audit([_Exempt])
+    assert not [p for p in problems if p["rule"] == "6.18 domain"]
+    assert [p for p in problems if p["rule"] == "6.17 answers"
+            and p["severity"] == "info"]

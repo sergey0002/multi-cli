@@ -42,12 +42,11 @@
       "input": "a.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\n",
       "stderr": "",
       "exit": 0,
-      "view": "a.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\n… [269 lines omitted · 100+30 shown]. Full output: <spill>/2026-12-10/<id>.stdout\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z",
+      "view": "a.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\n… [269 lines omitted · full: <spill>/2026-12-11/<id>.stdout]\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\na.py:1:x\na.py:2:y\nb.py:1:z\n",
       "has_view": true,
       "applied": [
         "plugin:search/grep",
-        "search_group_ambiguous",
-        "preview"
+        "search_group_ambiguous"
       ],
       "state": "applied",
       "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
@@ -66,7 +65,135 @@
         "search_group_ambiguous"
       ],
       "state": "applied",
-      "hint": "critical match lines: <spill>/2026-12-10/<id>.errors narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
+      "hint": "critical match lines: <spill>/2026-12-11/<id>.errors narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "line numbers",
+      "input": "src/a.py:1:foo\nsrc/a.py:4:foo\nsrc/b.py:2:foo\n",
+      "stderr": "",
+      "exit": 0,
+      "argv": [
+        "grep",
+        "-n",
+        "foo"
+      ],
+      "view": "src/a.py:1:foo\nsrc/a.py:4:foo\nsrc/b.py:2:foo\n",
+      "has_view": true,
+      "applied": [
+        "plugin:search/grep",
+        "search_group_ambiguous"
+      ],
+      "state": "applied",
+      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "context",
+      "input": "src/a.py-1-x\nsrc/a.py:2:foo\nsrc/a.py-3-y\n--\nsrc/b.py:1:foo\n",
+      "stderr": "",
+      "exit": 0,
+      "argv": [
+        "grep",
+        "-n",
+        "-A",
+        "3",
+        "foo"
+      ],
+      "view": "src/a.py-1-x\nsrc/a.py:2:foo\nsrc/a.py-3-y\n--\nsrc/b.py:1:foo\n",
+      "has_view": true,
+      "applied": [
+        "plugin:search/grep",
+        "context_lines",
+        "search_group_ambiguous"
+      ],
+      "state": "applied",
+      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "files only",
+      "input": "src/a.py\nsrc/b.py\n",
+      "stderr": "",
+      "exit": 0,
+      "argv": [
+        "grep",
+        "-l",
+        "foo"
+      ],
+      "view": "src/a.py\nsrc/b.py\n",
+      "has_view": true,
+      "applied": [
+        "plugin:search/grep",
+        "search_group_ambiguous"
+      ],
+      "state": "applied",
+      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "counts",
+      "input": "src/a.py:2\nsrc/b.py:1\n",
+      "stderr": "",
+      "exit": 0,
+      "argv": [
+        "grep",
+        "-c",
+        "foo"
+      ],
+      "view": "src/a.py:2\nsrc/b.py:1\n",
+      "has_view": true,
+      "applied": [
+        "plugin:search/grep",
+        "search_group_ambiguous"
+      ],
+      "state": "applied",
+      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "no match",
+      "input": "",
+      "stderr": "",
+      "exit": 1,
+      "argv": [
+        "grep",
+        "-n",
+        "foo"
+      ],
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:search/grep",
+        "search_group_ambiguous"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "regex error",
+      "input": "",
+      "stderr": "grep: Unmatched [ or [^\n",
+      "exit": 2,
+      "argv": [
+        "grep",
+        "-n",
+        "["
+      ],
+      "view": "grep: Unmatched [ or [^\n",
+      "has_view": true,
+      "applied": [
+        "plugin:search/grep"
+      ],
+      "state": "applied",
+      "hint": "narrow: -w <term>, --include; только файлы: grep -l; context: -C N",
       "answers": null,
       "expect_answer": null
     }

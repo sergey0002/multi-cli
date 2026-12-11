@@ -1,0 +1,11 @@
+{
+  "cmd": "wc -l src/*.txt",
+  "plugin": "sys/wc",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "files=200",
+    "lines="
+  ]
+}

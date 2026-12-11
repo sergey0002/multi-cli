@@ -1,0 +1,73 @@
+{
+  "manifest": "sys/wc",
+  "argv": [
+    "wc",
+    "-l",
+    "a.txt"
+  ],
+  "cases": [
+    {
+      "name": "one file",
+      "input": "10 a.txt\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "10 a.txt\n",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/wc",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "counts complete; nothing else to read",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "several",
+      "input": "10 a.txt\n20 b.txt\n30 c.txt\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "10 a.txt\n20 b.txt\n30 c.txt\n",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/wc",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "counts complete; nothing else to read",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "stdin",
+      "input": "42\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "counts complete; nothing else to read",
+      "answers": "inventory",
+      "expect_answer": null
+    },
+    {
+      "name": "missing",
+      "input": "",
+      "stderr": "wc: missing.txt: No such file or directory\n",
+      "exit": 1,
+      "view": "wc: missing.txt: No such file or directory\n",
+      "has_view": true,
+      "applied": [
+        "plugin:sys/wc",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "полный список: stdout.path; только итог: wc -l --total=only",
+      "answers": "inventory",
+      "expect_answer": null
+    }
+  ]
+}

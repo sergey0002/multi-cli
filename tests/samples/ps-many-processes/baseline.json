@@ -1,0 +1,11 @@
+{
+  "cmd": "ps -eo pid,comm,%cpu,%mem,args",
+  "plugin": "sys/ps",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "processes=220",
+    "pid="
+  ]
+}

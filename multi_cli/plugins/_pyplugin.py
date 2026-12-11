@@ -192,13 +192,20 @@ def match(argv: tuple[str, ...] | list[str]) -> type | None:
 
 
 def build_doc(row: dict, text: str, orig: str, err_text: str,
-              cfg: dict, pcfg: dict) -> OutputDoc:
-    """Собрать OutputDoc из строки движка (без I/O)."""
+              cfg: dict, pcfg: dict, match_argv: tuple[str, ...] | None = None
+              ) -> OutputDoc:
+    """Собрать OutputDoc из строки движка (без I/O).
+
+    ``match_argv`` — argv после разворачивания обёрток (``cd … &&`` и др.);
+    он используется только для матчинга и guard-проверок, ``row["argv"]``
+    остаётся исходным (6.2/6.6).
+    """
     stdout_meta = row.get("stdout") or {}
     stderr_meta = row.get("stderr") or {}
     command = str(row.get("cmd", ""))
     from ._dispatch import normalize_tokens
-    argv = (tuple(row.get("argv") or ())
+    argv = (tuple(match_argv or ())
+            or tuple(row.get("argv") or ())
             or tuple(normalize_tokens(tokenize(command))))
     return OutputDoc(
         command=command,
@@ -343,14 +350,15 @@ def _apply_children(parent_cls: type, doc: OutputDoc, cfg: dict,
 
 
 def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
-          applied: list[str]) -> OutputDoc | None:
+          applied: list[str],
+          match_argv: tuple[str, ...] | None = None) -> OutputDoc | None:
     """Стадия Python-плагина: матч, guard, transform, fail-open.
 
     Возвращает изменённый документ или ``None`` (плагин не подошёл,
     вход слишком большой или плагин упал — тогда текст остаётся прежним).
     """
     _ensure_loaded()
-    cls = match(doc.argv)
+    cls = match(tuple(match_argv or doc.argv or ()))
     if cls is None:
         return None
 
@@ -389,7 +397,9 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
     # канонический ответ по raw_text/stderr (не по digest). Если ответ
     # невозможен, verdict остаётся None → skipped_no_answer (6.24).
     answers = getattr(cls, "answers", None)
-    if answers and out.verdict is None:
+    if (answers and out.verdict is None
+            and out.kind != "refuse"
+            and not out.provenance.get("content_delivery")):
         from . import _answers
         _answers.build(str(answers), out, str(getattr(cls, "name", "")))
 

@@ -1,0 +1,76 @@
+{
+  "manifest": "script/bash-file",
+  "argv": [
+    "bash",
+    "run.sh"
+  ],
+  "cases": [
+    {
+      "name": "small output",
+      "input": "ok\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:script/bash-file",
+        "answer_kept_digest",
+        "plugin_byte_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "script finished; output summarized",
+      "answers": "script_result",
+      "expect_answer": null
+    },
+    {
+      "name": "large output truncated",
+      "input": "step 0\nstep 1\nstep 2\nstep 3\nstep 4\nstep 5\nstep 6\nstep 7\nstep 8\nstep 9\nstep 10\nstep 11\nstep 12\nstep 13\nstep 14\nstep 15\nstep 16\nstep 17\nstep 18\nstep 19\nstep 20\nstep 21\nstep 22\nstep 23\nstep 24\nstep 25\nstep 26\nstep 27\nstep 28\nstep 29\nstep 30\nstep 31\nstep 32\nstep 33\nstep 34\nstep 35\nstep 36\nstep 37\nstep 38\nstep 39\nstep 40\nstep 41\nstep 42\nstep 43\nstep 44\nstep 45\nstep 46\nstep 47\nstep 48\nstep 49\nstep 50\nstep 51\nstep 52\nstep 53\nstep 54\nstep 55\nstep 56\nstep 57\nstep 58\nstep 59\nstep 60\nstep 61\nstep 62\nstep 63\nstep 64\nstep 65\nstep 66\nstep 67\nstep 68\nstep 69\nstep 70\nstep 71\nstep 72\nstep 73\nstep 74\nstep 75\nstep 76\nstep 77\nstep 78\nstep 79\nstep 80\nstep 81\nstep 82\nstep 83\nstep 84\nstep 85\nstep 86\nstep 87\nstep 88\nstep 89\nstep 90\nstep 91\nstep 92\nstep 93\nstep 94\nstep 95\nstep 96\nstep 97\nstep 98\nstep 99\nstep 100\nstep 101\nstep 102\nstep 103\nstep 104\nstep 105\nstep 106\nstep 107\nstep 108\nstep 109\nstep 110\nstep 111\nstep 112\nstep 113\nstep 114\nstep 115\nstep 116\nstep 117\nstep 118\nstep 119\nstep 120\nstep 121\nstep 122\nstep 123\nstep 124\nstep 125\nstep 126\nstep 127\nstep 128\nstep 129\nstep 130\nstep 131\nstep 132\nstep 133\nstep 134\nstep 135\nstep 136\nstep 137\nstep 138\nstep 139\nstep 140\nstep 141\nstep 142\nstep 143\nstep 144\nstep 145\nstep 146\nstep 147\nstep 148\nstep 149\nstep 150\nstep 151\nstep 152\nstep 153\nstep 154\nstep 155\nstep 156\nstep 157\nstep 158\nstep 159\nstep 160\nstep 161\nstep 162\nstep 163\nstep 164\nstep 165\nstep 166\nstep 167\nstep 168\nstep 169\nstep 170\nstep 171\nstep 172\nstep 173\nstep 174\nstep 175\nstep 176\nstep 177\nstep 178\nstep 179\nstep 180\nstep 181\nstep 182\nstep 183\nstep 184\nstep 185\nstep 186\nstep 187\nstep 188\nstep 189\nstep 190\nstep 191\nstep 192\nstep 193\nstep 194\nstep 195\nstep 196\nstep 197\nstep 198\nstep 199\nstep 200\nstep 201\nstep 202\nstep 203\nstep 204\nstep 205\nstep 206\nstep 207\nstep 208\nstep 209\nstep 210\nstep 211\nstep 212\nstep 213\nstep 214\nstep 215\nstep 216\nstep 217\nstep 218\nstep 219\nstep 220\nstep 221\nstep 222\nstep 223\nstep 224\nstep 225\nstep 226\nstep 227\nstep 228\nstep 229\nstep 230\nstep 231\nstep 232\nstep 233\nstep 234\nstep 235\nstep 236\nstep 237\nstep 238\nstep 239\nstep 240\nstep 241\nstep 242\nstep 243\nstep 244\nstep 245\nstep 246\nstep 247\nstep 248\nstep 249\nstep 250\nstep 251\nstep 252\nstep 253\nstep 254\nstep 255\nstep 256\nstep 257\nstep 258\nstep 259\nstep 260\nstep 261\nstep 262\nstep 263\nstep 264\nstep 265\nstep 266\nstep 267\nstep 268\nstep 269\nstep 270\nstep 271\nstep 272\nstep 273\nstep 274\nstep 275\nstep 276\nstep 277\nstep 278\nstep 279\nstep 280\nstep 281\nstep 282\nstep 283\nstep 284\nstep 285\nstep 286\nstep 287\nstep 288\nstep 289\nstep 290\nstep 291\nstep 292\nstep 293\nstep 294\nstep 295\nstep 296\nstep 297\nstep 298\nstep 299\nstep 300\nstep 301\nstep 302\nstep 303\nstep 304\nstep 305\nstep 306\nstep 307\nstep 308\nstep 309\nstep 310\nstep 311\nstep 312\nstep 313\nstep 314\nstep 315\nstep 316\nstep 317\nstep 318\nstep 319\nstep 320\nstep 321\nstep 322\nstep 323\nstep 324\nstep 325\nstep 326\nstep 327\nstep 328\nstep 329\nstep 330\nstep 331\nstep 332\nstep 333\nstep 334\nstep 335\nstep 336\nstep 337\nstep 338\nstep 339\nstep 340\nstep 341\nstep 342\nstep 343\nstep 344\nstep 345\nstep 346\nstep 347\nstep 348\nstep 349\nstep 350\nstep 351\nstep 352\nstep 353\nstep 354\nstep 355\nstep 356\nstep 357\nstep 358\nstep 359\nstep 360\nstep 361\nstep 362\nstep 363\nstep 364\nstep 365\nstep 366\nstep 367\nstep 368\nstep 369\nstep 370\nstep 371\nstep 372\nstep 373\nstep 374\nstep 375\nstep 376\nstep 377\nstep 378\nstep 379\nstep 380\nstep 381\nstep 382\nstep 383\nstep 384\nstep 385\nstep 386\nstep 387\nstep 388\nstep 389\nstep 390\nstep 391\nstep 392\nstep 393\nstep 394\nstep 395\nstep 396\nstep 397\nstep 398\nstep 399\nstep 400\nstep 401\nstep 402\nstep 403\nstep 404\nstep 405\nstep 406\nstep 407\nstep 408\nstep 409\nstep 410\nstep 411\nstep 412\nstep 413\nstep 414\nstep 415\nstep 416\nstep 417\nstep 418\nstep 419\nstep 420\nstep 421\nstep 422\nstep 423\nstep 424\nstep 425\nstep 426\nstep 427\nstep 428\nstep 429\nstep 430\nstep 431\nstep 432\nstep 433\nstep 434\nstep 435\nstep 436\nstep 437\nstep 438\nstep 439\nstep 440\nstep 441\nstep 442\nstep 443\nstep 444\nstep 445\nstep 446\nstep 447\nstep 448\nstep 449\nstep 450\nstep 451\nstep 452\nstep 453\nstep 454\nstep 455\nstep 456\nstep 457\nstep 458\nstep 459\nstep 460\nstep 461\nstep 462\nstep 463\nstep 464\nstep 465\nstep 466\nstep 467\nstep 468\nstep 469\nstep 470\nstep 471\nstep 472\nstep 473\nstep 474\nstep 475\nstep 476\nstep 477\nstep 478\nstep 479\nstep 480\nstep 481\nstep 482\nstep 483\nstep 484\nstep 485\nstep 486\nstep 487\nstep 488\nstep 489\nstep 490\nstep 491\nstep 492\nstep 493\nstep 494\nstep 495\nstep 496\nstep 497\nstep 498\nstep 499\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "lines: 500 errors: 0\nstep 0\nstep 1\nstep 2\nstep 3\nstep 4\nstep 5\nstep 6\nstep 7\nstep 8\nstep 9\nstep 10\nstep 11\nstep 12\nstep 13\nstep 14\nstep 15\nstep 16\nstep 17\nstep 18\nstep 19\nstep 20\nstep 21\nstep 22\nstep 23\nstep 24\nstep 25\nstep 26\nstep 27\nstep 28\nstep 29\nstep 30\nstep 31\nstep 32\nstep 33\nstep 34\nstep 35\nstep 36\nstep 37\nstep 38\nstep 39\nstep 40\nstep 41\nstep 42\nstep 43\nstep 44\nstep 45\nstep 46\nstep 47\nstep 48\nstep 49\nstep 50\nstep 51\nstep 52\nstep 53\nstep 54\nstep 55\nstep 56\nstep 57\nstep 58\nstep 59\nstep 60\nstep 61\nstep 62\nstep 63\nstep 64\nstep 65\nstep 66\nstep 67\nstep 68\nstep 69\nstep 70\nstep 71\nstep 72\nstep 73\nstep 74\nstep 75\nstep 76\nstep 77\nstep 78\nstep 79\nstep 80\nstep 81\nstep 82\nstep 83\nstep 84\nstep 85\nstep 86\nstep 87\nstep 88\nstep 89\nstep 90\nstep 91\nstep 92\nstep 93\nstep 94\nstep 95\nstep 96\nstep 97\nstep 98\nstep 99\n… [380 lines omitted]\nstep 480\nstep 481\nstep 482\nstep 483\nstep 484\nstep 485\nstep 486\nstep 487\nstep 488\nstep 489\nstep 490\nstep 491\nstep 492\nstep 493\nstep 494\nstep 495\nstep 496\nstep 497\nstep 498\nstep 499",
+      "has_view": true,
+      "applied": [
+        "plugin:script/bash-file",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "script finished; output summarized",
+      "answers": "script_result",
+      "expect_answer": null
+    },
+    {
+      "name": "empty output",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "lines: 0 errors: 0\n",
+      "has_view": true,
+      "applied": [
+        "plugin:script/bash-file",
+        "answer_kept_digest"
+      ],
+      "state": "applied",
+      "hint": "script finished; output summarized",
+      "answers": "script_result",
+      "expect_answer": null
+    },
+    {
+      "name": "error",
+      "input": "error: failed\n",
+      "stderr": "",
+      "exit": 1,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:script/bash-file",
+        "errors_section_skipped",
+        "answer_kept_digest",
+        "plugin_byte_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "полный вывод: stdout.path; stderr: stderr.path",
+      "answers": "script_result",
+      "expect_answer": null
+    }
+  ]
+}

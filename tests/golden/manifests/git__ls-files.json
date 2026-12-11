@@ -1,0 +1,88 @@
+{
+  "manifest": "git/ls-files",
+  "argv": [
+    "git",
+    "ls-files"
+  ],
+  "cases": [
+    {
+      "name": "all",
+      "input": "src/a.py\nsrc/b.py\ntests/test_a.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/ls-files",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "paths listed; nothing else to read",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "--modified",
+      "input": "src/a.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/ls-files",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "paths listed; nothing else to read",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "--others",
+      "input": "new/file.txt\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/ls-files",
+        "ratio_gate"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "paths listed; nothing else to read",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "many paths",
+      "input": "src/file0.py\nsrc/file1.py\nsrc/file2.py\nsrc/file3.py\nsrc/file4.py\nsrc/file5.py\nsrc/file6.py\nsrc/file7.py\nsrc/file8.py\nsrc/file9.py\nsrc/file10.py\nsrc/file11.py\nsrc/file12.py\nsrc/file13.py\nsrc/file14.py\nsrc/file15.py\nsrc/file16.py\nsrc/file17.py\nsrc/file18.py\nsrc/file19.py\nsrc/file20.py\nsrc/file21.py\nsrc/file22.py\nsrc/file23.py\nsrc/file24.py\nsrc/file25.py\nsrc/file26.py\nsrc/file27.py\nsrc/file28.py\nsrc/file29.py\nsrc/file30.py\nsrc/file31.py\nsrc/file32.py\nsrc/file33.py\nsrc/file34.py\nsrc/file35.py\nsrc/file36.py\nsrc/file37.py\nsrc/file38.py\nsrc/file39.py\nsrc/file40.py\nsrc/file41.py\nsrc/file42.py\nsrc/file43.py\nsrc/file44.py\nsrc/file45.py\nsrc/file46.py\nsrc/file47.py\nsrc/file48.py\nsrc/file49.py\nsrc/file50.py\nsrc/file51.py\nsrc/file52.py\nsrc/file53.py\nsrc/file54.py\nsrc/file55.py\nsrc/file56.py\nsrc/file57.py\nsrc/file58.py\nsrc/file59.py\nsrc/file60.py\nsrc/file61.py\nsrc/file62.py\nsrc/file63.py\nsrc/file64.py\nsrc/file65.py\nsrc/file66.py\nsrc/file67.py\nsrc/file68.py\nsrc/file69.py\nsrc/file70.py\nsrc/file71.py\nsrc/file72.py\nsrc/file73.py\nsrc/file74.py\nsrc/file75.py\nsrc/file76.py\nsrc/file77.py\nsrc/file78.py\nsrc/file79.py\nsrc/file80.py\nsrc/file81.py\nsrc/file82.py\nsrc/file83.py\nsrc/file84.py\nsrc/file85.py\nsrc/file86.py\nsrc/file87.py\nsrc/file88.py\nsrc/file89.py\nsrc/file90.py\nsrc/file91.py\nsrc/file92.py\nsrc/file93.py\nsrc/file94.py\nsrc/file95.py\nsrc/file96.py\nsrc/file97.py\nsrc/file98.py\nsrc/file99.py\nsrc/file100.py\nsrc/file101.py\nsrc/file102.py\nsrc/file103.py\nsrc/file104.py\nsrc/file105.py\nsrc/file106.py\nsrc/file107.py\nsrc/file108.py\nsrc/file109.py\nsrc/file110.py\nsrc/file111.py\nsrc/file112.py\nsrc/file113.py\nsrc/file114.py\nsrc/file115.py\nsrc/file116.py\nsrc/file117.py\nsrc/file118.py\nsrc/file119.py\nsrc/file120.py\nsrc/file121.py\nsrc/file122.py\nsrc/file123.py\nsrc/file124.py\nsrc/file125.py\nsrc/file126.py\nsrc/file127.py\nsrc/file128.py\nsrc/file129.py\nsrc/file130.py\nsrc/file131.py\nsrc/file132.py\nsrc/file133.py\nsrc/file134.py\nsrc/file135.py\nsrc/file136.py\nsrc/file137.py\nsrc/file138.py\nsrc/file139.py\nsrc/file140.py\nsrc/file141.py\nsrc/file142.py\nsrc/file143.py\nsrc/file144.py\nsrc/file145.py\nsrc/file146.py\nsrc/file147.py\nsrc/file148.py\nsrc/file149.py\nsrc/file150.py\nsrc/file151.py\nsrc/file152.py\nsrc/file153.py\nsrc/file154.py\nsrc/file155.py\nsrc/file156.py\nsrc/file157.py\nsrc/file158.py\nsrc/file159.py\nsrc/file160.py\nsrc/file161.py\nsrc/file162.py\nsrc/file163.py\nsrc/file164.py\nsrc/file165.py\nsrc/file166.py\nsrc/file167.py\nsrc/file168.py\nsrc/file169.py\nsrc/file170.py\nsrc/file171.py\nsrc/file172.py\nsrc/file173.py\nsrc/file174.py\nsrc/file175.py\nsrc/file176.py\nsrc/file177.py\nsrc/file178.py\nsrc/file179.py\nsrc/file180.py\nsrc/file181.py\nsrc/file182.py\nsrc/file183.py\nsrc/file184.py\nsrc/file185.py\nsrc/file186.py\nsrc/file187.py\nsrc/file188.py\nsrc/file189.py\nsrc/file190.py\nsrc/file191.py\nsrc/file192.py\nsrc/file193.py\nsrc/file194.py\nsrc/file195.py\nsrc/file196.py\nsrc/file197.py\nsrc/file198.py\nsrc/file199.py\nsrc/file200.py\nsrc/file201.py\nsrc/file202.py\nsrc/file203.py\nsrc/file204.py\nsrc/file205.py\nsrc/file206.py\nsrc/file207.py\nsrc/file208.py\nsrc/file209.py\nsrc/file210.py\nsrc/file211.py\nsrc/file212.py\nsrc/file213.py\nsrc/file214.py\nsrc/file215.py\nsrc/file216.py\nsrc/file217.py\nsrc/file218.py\nsrc/file219.py\nsrc/file220.py\nsrc/file221.py\nsrc/file222.py\nsrc/file223.py\nsrc/file224.py\nsrc/file225.py\nsrc/file226.py\nsrc/file227.py\nsrc/file228.py\nsrc/file229.py\nsrc/file230.py\nsrc/file231.py\nsrc/file232.py\nsrc/file233.py\nsrc/file234.py\nsrc/file235.py\nsrc/file236.py\nsrc/file237.py\nsrc/file238.py\nsrc/file239.py\nsrc/file240.py\nsrc/file241.py\nsrc/file242.py\nsrc/file243.py\nsrc/file244.py\nsrc/file245.py\nsrc/file246.py\nsrc/file247.py\nsrc/file248.py\nsrc/file249.py\nsrc/file250.py\nsrc/file251.py\nsrc/file252.py\nsrc/file253.py\nsrc/file254.py\nsrc/file255.py\nsrc/file256.py\nsrc/file257.py\nsrc/file258.py\nsrc/file259.py\nsrc/file260.py\nsrc/file261.py\nsrc/file262.py\nsrc/file263.py\nsrc/file264.py\nsrc/file265.py\nsrc/file266.py\nsrc/file267.py\nsrc/file268.py\nsrc/file269.py\nsrc/file270.py\nsrc/file271.py\nsrc/file272.py\nsrc/file273.py\nsrc/file274.py\nsrc/file275.py\nsrc/file276.py\nsrc/file277.py\nsrc/file278.py\nsrc/file279.py\nsrc/file280.py\nsrc/file281.py\nsrc/file282.py\nsrc/file283.py\nsrc/file284.py\nsrc/file285.py\nsrc/file286.py\nsrc/file287.py\nsrc/file288.py\nsrc/file289.py\nsrc/file290.py\nsrc/file291.py\nsrc/file292.py\nsrc/file293.py\nsrc/file294.py\nsrc/file295.py\nsrc/file296.py\nsrc/file297.py\nsrc/file298.py\nsrc/file299.py\nsrc/file300.py\nsrc/file301.py\nsrc/file302.py\nsrc/file303.py\nsrc/file304.py\nsrc/file305.py\nsrc/file306.py\nsrc/file307.py\nsrc/file308.py\nsrc/file309.py\nsrc/file310.py\nsrc/file311.py\nsrc/file312.py\nsrc/file313.py\nsrc/file314.py\nsrc/file315.py\nsrc/file316.py\nsrc/file317.py\nsrc/file318.py\nsrc/file319.py\nsrc/file320.py\nsrc/file321.py\nsrc/file322.py\nsrc/file323.py\nsrc/file324.py\nsrc/file325.py\nsrc/file326.py\nsrc/file327.py\nsrc/file328.py\nsrc/file329.py\nsrc/file330.py\nsrc/file331.py\nsrc/file332.py\nsrc/file333.py\nsrc/file334.py\nsrc/file335.py\nsrc/file336.py\nsrc/file337.py\nsrc/file338.py\nsrc/file339.py\nsrc/file340.py\nsrc/file341.py\nsrc/file342.py\nsrc/file343.py\nsrc/file344.py\nsrc/file345.py\nsrc/file346.py\nsrc/file347.py\nsrc/file348.py\nsrc/file349.py\nsrc/file350.py\nsrc/file351.py\nsrc/file352.py\nsrc/file353.py\nsrc/file354.py\nsrc/file355.py\nsrc/file356.py\nsrc/file357.py\nsrc/file358.py\nsrc/file359.py\nsrc/file360.py\nsrc/file361.py\nsrc/file362.py\nsrc/file363.py\nsrc/file364.py\nsrc/file365.py\nsrc/file366.py\nsrc/file367.py\nsrc/file368.py\nsrc/file369.py\nsrc/file370.py\nsrc/file371.py\nsrc/file372.py\nsrc/file373.py\nsrc/file374.py\nsrc/file375.py\nsrc/file376.py\nsrc/file377.py\nsrc/file378.py\nsrc/file379.py\nsrc/file380.py\nsrc/file381.py\nsrc/file382.py\nsrc/file383.py\nsrc/file384.py\nsrc/file385.py\nsrc/file386.py\nsrc/file387.py\nsrc/file388.py\nsrc/file389.py\nsrc/file390.py\nsrc/file391.py\nsrc/file392.py\nsrc/file393.py\nsrc/file394.py\nsrc/file395.py\nsrc/file396.py\nsrc/file397.py\nsrc/file398.py\nsrc/file399.py\nsrc/file400.py\nsrc/file401.py\nsrc/file402.py\nsrc/file403.py\nsrc/file404.py\nsrc/file405.py\nsrc/file406.py\nsrc/file407.py\nsrc/file408.py\nsrc/file409.py\nsrc/file410.py\nsrc/file411.py\nsrc/file412.py\nsrc/file413.py\nsrc/file414.py\nsrc/file415.py\nsrc/file416.py\nsrc/file417.py\nsrc/file418.py\nsrc/file419.py\nsrc/file420.py\nsrc/file421.py\nsrc/file422.py\nsrc/file423.py\nsrc/file424.py\nsrc/file425.py\nsrc/file426.py\nsrc/file427.py\nsrc/file428.py\nsrc/file429.py\nsrc/file430.py\nsrc/file431.py\nsrc/file432.py\nsrc/file433.py\nsrc/file434.py\nsrc/file435.py\nsrc/file436.py\nsrc/file437.py\nsrc/file438.py\nsrc/file439.py\nsrc/file440.py\nsrc/file441.py\nsrc/file442.py\nsrc/file443.py\nsrc/file444.py\nsrc/file445.py\nsrc/file446.py\nsrc/file447.py\nsrc/file448.py\nsrc/file449.py\nsrc/file450.py\nsrc/file451.py\nsrc/file452.py\nsrc/file453.py\nsrc/file454.py\nsrc/file455.py\nsrc/file456.py\nsrc/file457.py\nsrc/file458.py\nsrc/file459.py\nsrc/file460.py\nsrc/file461.py\nsrc/file462.py\nsrc/file463.py\nsrc/file464.py\nsrc/file465.py\nsrc/file466.py\nsrc/file467.py\nsrc/file468.py\nsrc/file469.py\nsrc/file470.py\nsrc/file471.py\nsrc/file472.py\nsrc/file473.py\nsrc/file474.py\nsrc/file475.py\nsrc/file476.py\nsrc/file477.py\nsrc/file478.py\nsrc/file479.py\nsrc/file480.py\nsrc/file481.py\nsrc/file482.py\nsrc/file483.py\nsrc/file484.py\nsrc/file485.py\nsrc/file486.py\nsrc/file487.py\nsrc/file488.py\nsrc/file489.py\nsrc/file490.py\nsrc/file491.py\nsrc/file492.py\nsrc/file493.py\nsrc/file494.py\nsrc/file495.py\nsrc/file496.py\nsrc/file497.py\nsrc/file498.py\nsrc/file499.py\n",
+      "stderr": "",
+      "exit": 0,
+      "view": "src/file0.py\nsrc/file1.py\nsrc/file2.py\nsrc/file3.py\nsrc/file4.py\nsrc/file5.py\nsrc/file6.py\nsrc/file7.py\nsrc/file8.py\nsrc/file9.py\nsrc/file10.py\nsrc/file11.py\nsrc/file12.py\nsrc/file13.py\nsrc/file14.py\nsrc/file15.py\nsrc/file16.py\nsrc/file17.py\nsrc/file18.py\nsrc/file19.py\nsrc/file20.py\nsrc/file21.py\nsrc/file22.py\nsrc/file23.py\nsrc/file24.py\nsrc/file25.py\nsrc/file26.py\nsrc/file27.py\nsrc/file28.py\nsrc/file29.py\nsrc/file30.py\nsrc/file31.py\nsrc/file32.py\nsrc/file33.py\nsrc/file34.py\nsrc/file35.py\nsrc/file36.py\nsrc/file37.py\nsrc/file38.py\nsrc/file39.py\nsrc/file40.py\nsrc/file41.py\nsrc/file42.py\nsrc/file43.py\nsrc/file44.py\nsrc/file45.py\nsrc/file46.py\nsrc/file47.py\nsrc/file48.py\nsrc/file49.py\nsrc/file50.py\nsrc/file51.py\nsrc/file52.py\nsrc/file53.py\nsrc/file54.py\nsrc/file55.py\nsrc/file56.py\nsrc/file57.py\nsrc/file58.py\nsrc/file59.py\nsrc/file60.py\nsrc/file61.py\nsrc/file62.py\nsrc/file63.py\nsrc/file64.py\nsrc/file65.py\nsrc/file66.py\nsrc/file67.py\nsrc/file68.py\nsrc/file69.py\nsrc/file70.py\nsrc/file71.py\nsrc/file72.py\nsrc/file73.py\nsrc/file74.py\nsrc/file75.py\nsrc/file76.py\nsrc/file77.py\nsrc/file78.py\nsrc/file79.py\nsrc/file80.py\nsrc/file81.py\nsrc/file82.py\nsrc/file83.py\nsrc/file84.py\nsrc/file85.py\nsrc/file86.py\nsrc/file87.py\nsrc/file88.py\nsrc/file89.py\nsrc/file90.py\nsrc/file91.py\nsrc/file92.py\nsrc/file93.py\nsrc/file94.py\nsrc/file95.py\nsrc/file96.py\nsrc/file97.py\nsrc/file98.py\nsrc/file99.py\nsrc/file100.py\nsrc/file101.py\nsrc/file102.py\nsrc/file103.py\nsrc/file104.py\nsrc/file105.py\nsrc/file106.py\nsrc/file107.py\nsrc/file108.py\nsrc/file109.py\nsrc/file110.py\nsrc/file111.py\nsrc/file112.py\nsrc/file113.py\nsrc/file114.py\nsrc/file115.py\nsrc/file116.py\nsrc/file117.py\nsrc/file118.py\nsrc/file119.py\nsrc/file120.py\nsrc/file121.py\nsrc/file122.py\nsrc/file123.py\nsrc/file124.py\nsrc/file125.py\nsrc/file126.py\nsrc/file127.py\nsrc/file128.py\nsrc/file129.py\nsrc/file130.py\nsrc/file131.py\nsrc/file132.py\nsrc/file133.py\nsrc/file134.py\nsrc/file135.py\nsrc/file136.py\nsrc/file137.py\nsrc/file138.py\nsrc/file139.py\nsrc/file140.py\nsrc/file141.py\nsrc/file142.py\nsrc/file143.py\nsrc/file144.py\nsrc/file145.py\nsrc/file146.py\nsrc/file147.py\nsrc/file148.py\nsrc/file149.py\nsrc/file150.py\nsrc/file151.py\nsrc/file152.py\nsrc/file153.py\nsrc/file154.py\nsrc/file155.py\nsrc/file156.py\nsrc/file157.py\nsrc/file158.py\nsrc/file159.py\nsrc/file160.py\nsrc/file161.py\nsrc/file162.py\nsrc/file163.py\nsrc/file164.py\nsrc/file165.py\nsrc/file166.py\nsrc/file167.py\nsrc/file168.py\nsrc/file169.py\nsrc/file170.py\nsrc/file171.py\nsrc/file172.py\nsrc/file173.py\nsrc/file174.py\nsrc/file175.py\nsrc/file176.py\nsrc/file177.py\nsrc/file178.py\nsrc/file179.py\nsrc/file180.py\nsrc/file181.py\nsrc/file182.py\nsrc/file183.py\nsrc/file184.py\nsrc/file185.py\nsrc/file186.py\nsrc/file187.py\nsrc/file188.py\nsrc/file189.py\nsrc/file190.py\nsrc/file191.py\nsrc/file192.py\nsrc/file193.py\nsrc/file194.py\nsrc/file195.py\nsrc/file196.py\nsrc/file197.py\nsrc/file198.py\nsrc/file199.py\nsrc/file200.py\nsrc/file201.py\nsrc/file202.py\nsrc/file203.py\nsrc/file204.py\nsrc/file205.py\nsrc/file206.py\nsrc/file207.py\nsrc/file208.py\nsrc/file209.py\nsrc/file210.py\nsrc/file211.py\nsrc/file212.py\nsrc/file213.py\nsrc/file214.py\nsrc/file215.py\nsrc/file216.py\nsrc/file217.py\nsrc/file218.py\nsrc/file219.py\nsrc/file220.py\nsrc/file221.py\nsrc/file222.py\nsrc/file223.py\nsrc/file224.py\nsrc/file225.py\nsrc/file226.py\nsrc/file227.py\nsrc/file228.py\nsrc/file229.py\nsrc/file230.py\nsrc/file231.py\nsrc/file232.py\nsrc/file233.py\nsrc/file234.py\nsrc/file235.py\nsrc/file236.py\nsrc/file237.py\nsrc/file238.py\nsrc/file239.py\nsrc/file240.py\nsrc/file241.py\nsrc/file242.py\nsrc/file243.py\nsrc/file244.py\nsrc/file245.py\nsrc/file246.py\nsrc/file247.py\nsrc/file248.py\nsrc/file249.py\nsrc/file250.py\nsrc/file251.py\nsrc/file252.py\nsrc/file253.py\nsrc/file254.py\nsrc/file255.py\nsrc/file256.py\nsrc/file257.py\nsrc/file258.py\nsrc/file259.py\nsrc/file260.py\nsrc/file261.py\nsrc/file262.py\nsrc/file263.py\nsrc/file264.py\nsrc/file265.py\nsrc/file266.py\nsrc/file267.py\nsrc/file268.py\nsrc/file269.py\nsrc/file270.py\nsrc/file271.py\nsrc/file272.py\nsrc/file273.py\nsrc/file274.py\nsrc/file275.py\nsrc/file276.py\nsrc/file277.py\nsrc/file278.py\nsrc/file279.py\nsrc/file280.py\nsrc/file281.py\nsrc/file282.py\nsrc/file283.py\nsrc/file284.py\nsrc/file285.py\nsrc/file286.py\nsrc/file287.py\nsrc/file288.py\nsrc/file289.py\nsrc/file290.py\nsrc/file291.py\nsrc/file292.py\nsrc/file293.py\nsrc/file294.py\nsrc/file295.py\nsrc/file296.py\nsrc/file297.py\nsrc/file298.py\nsrc/file299.py\n… [200 paths omitted]\n",
+      "has_view": true,
+      "applied": [
+        "plugin:git/ls-files"
+      ],
+      "state": "applied",
+      "hint": "paths listed; nothing else to read",
+      "answers": null,
+      "expect_answer": null
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stderr": "",
+      "exit": 0,
+      "view": "",
+      "has_view": false,
+      "applied": [
+        "plugin:git/ls-files",
+        "on_empty:warn"
+      ],
+      "state": "skipped_not_smaller",
+      "hint": "paths listed; nothing else to read",
+      "answers": null,
+      "expect_answer": null
+    }
+  ]
+}

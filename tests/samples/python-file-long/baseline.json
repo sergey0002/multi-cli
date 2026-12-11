@@ -1,0 +1,11 @@
+{
+  "cmd": "python3 x.py",
+  "plugin": "script/python-file",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "lines: 500",
+    "errors: 0"
+  ]
+}

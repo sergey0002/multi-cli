@@ -1,0 +1,11 @@
+{
+  "cmd": "docker exec c ls /app",
+  "plugin": "docker/exec",
+  "exit": 0,
+  "max_view_bytes": 8000,
+  "expect_view": true,
+  "must_contain": [
+    "container=c",
+    "exit=0"
+  ]
+}

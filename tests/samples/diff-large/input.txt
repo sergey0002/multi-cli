@@ -1,0 +1,320 @@
+1c1
+< line 1 in file a
+---
+> line 1 in file b
+2c2
+< line 2 in file a
+---
+> line 2 in file b
+3c3
+< line 3 in file a
+---
+> line 3 in file b
+4c4
+< line 4 in file a
+---
+> line 4 in file b
+5c5
+< line 5 in file a
+---
+> line 5 in file b
+6c6
+< line 6 in file a
+---
+> line 6 in file b
+7c7
+< line 7 in file a
+---
+> line 7 in file b
+8c8
+< line 8 in file a
+---
+> line 8 in file b
+9c9
+< line 9 in file a
+---
+> line 9 in file b
+10c10
+< line 10 in file a
+---
+> line 10 in file b
+11c11
+< line 11 in file a
+---
+> line 11 in file b
+12c12
+< line 12 in file a
+---
+> line 12 in file b
+13c13
+< line 13 in file a
+---
+> line 13 in file b
+14c14
+< line 14 in file a
+---
+> line 14 in file b
+15c15
+< line 15 in file a
+---
+> line 15 in file b
+16c16
+< line 16 in file a
+---
+> line 16 in file b
+17c17
+< line 17 in file a
+---
+> line 17 in file b
+18c18
+< line 18 in file a
+---
+> line 18 in file b
+19c19
+< line 19 in file a
+---
+> line 19 in file b
+20c20
+< line 20 in file a
+---
+> line 20 in file b
+21c21
+< line 21 in file a
+---
+> line 21 in file b
+22c22
+< line 22 in file a
+---
+> line 22 in file b
+23c23
+< line 23 in file a
+---
+> line 23 in file b
+24c24
+< line 24 in file a
+---
+> line 24 in file b
+25c25
+< line 25 in file a
+---
+> line 25 in file b
+26c26
+< line 26 in file a
+---
+> line 26 in file b
+27c27
+< line 27 in file a
+---
+> line 27 in file b
+28c28
+< line 28 in file a
+---
+> line 28 in file b
+29c29
+< line 29 in file a
+---
+> line 29 in file b
+30c30
+< line 30 in file a
+---
+> line 30 in file b
+31c31
+< line 31 in file a
+---
+> line 31 in file b
+32c32
+< line 32 in file a
+---
+> line 32 in file b
+33c33
+< line 33 in file a
+---
+> line 33 in file b
+34c34
+< line 34 in file a
+---
+> line 34 in file b
+35c35
+< line 35 in file a
+---
+> line 35 in file b
+36c36
+< line 36 in file a
+---
+> line 36 in file b
+37c37
+< line 37 in file a
+---
+> line 37 in file b
+38c38
+< line 38 in file a
+---
+> line 38 in file b
+39c39
+< line 39 in file a
+---
+> line 39 in file b
+40c40
+< line 40 in file a
+---
+> line 40 in file b
+41c41
+< line 41 in file a
+---
+> line 41 in file b
+42c42
+< line 42 in file a
+---
+> line 42 in file b
+43c43
+< line 43 in file a
+---
+> line 43 in file b
+44c44
+< line 44 in file a
+---
+> line 44 in file b
+45c45
+< line 45 in file a
+---
+> line 45 in file b
+46c46
+< line 46 in file a
+---
+> line 46 in file b
+47c47
+< line 47 in file a
+---
+> line 47 in file b
+48c48
+< line 48 in file a
+---
+> line 48 in file b
+49c49
+< line 49 in file a
+---
+> line 49 in file b
+50c50
+< line 50 in file a
+---
+> line 50 in file b
+51c51
+< line 51 in file a
+---
+> line 51 in file b
+52c52
+< line 52 in file a
+---
+> line 52 in file b
+53c53
+< line 53 in file a
+---
+> line 53 in file b
+54c54
+< line 54 in file a
+---
+> line 54 in file b
+55c55
+< line 55 in file a
+---
+> line 55 in file b
+56c56
+< line 56 in file a
+---
+> line 56 in file b
+57c57
+< line 57 in file a
+---
+> line 57 in file b
+58c58
+< line 58 in file a
+---
+> line 58 in file b
+59c59
+< line 59 in file a
+---
+> line 59 in file b
+60c60
+< line 60 in file a
+---
+> line 60 in file b
+61c61
+< line 61 in file a
+---
+> line 61 in file b
+62c62
+< line 62 in file a
+---
+> line 62 in file b
+63c63
+< line 63 in file a
+---
+> line 63 in file b
+64c64
+< line 64 in file a
+---
+> line 64 in file b
+65c65
+< line 65 in file a
+---
+> line 65 in file b
+66c66
+< line 66 in file a
+---
+> line 66 in file b
+67c67
+< line 67 in file a
+---
+> line 67 in file b
+68c68
+< line 68 in file a
+---
+> line 68 in file b
+69c69
+< line 69 in file a
+---
+> line 69 in file b
+70c70
+< line 70 in file a
+---
+> line 70 in file b
+71c71
+< line 71 in file a
+---
+> line 71 in file b
+72c72
+< line 72 in file a
+---
+> line 72 in file b
+73c73
+< line 73 in file a
+---
+> line 73 in file b
+74c74
+< line 74 in file a
+---
+> line 74 in file b
+75c75
+< line 75 in file a
+---
+> line 75 in file b
+76c76
+< line 76 in file a
+---
+> line 76 in file b
+77c77
+< line 77 in file a
+---
+> line 77 in file b
+78c78
+< line 78 in file a
+---
+> line 78 in file b
+79c79
+< line 79 in file a
+---
+> line 79 in file b
+80c80
+< line 80 in file a
+---
+> line 80 in file b
