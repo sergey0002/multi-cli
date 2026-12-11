@@ -98,9 +98,21 @@ JSON_SCHEMA = {
 
 #: Секреты, которые маскируются по умолчанию (F1). Значение не сохраняется.
 SECRET_PATTERNS = (
+    # Authorization: Bearer|token|Basic <value> — частая форма заголовка.
+    (re.compile(r"(?i)\b(authorization\s*:\s*(?:bearer|token|basic)\s+)([^\s\"']+)"),
+     r"\1<REDACTED>"),
     (re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}"), r"\1 <REDACTED>"),
+    # Токены известных провайдеров по префиксу (sgp_/ghp_/sk-/xoxb-/AKIA...).
+    (re.compile(r"\b(?:sgp|sgs)_[A-Za-z0-9_]{10,}"
+                r"|\bgh[pousr]_[A-Za-z0-9]{20,}"
+                r"|\bgithub_pat_[A-Za-z0-9_]{20,}"
+                r"|\bsk-[A-Za-z0-9_-]{16,}"
+                r"|\bxox[abprs]-[A-Za-z0-9-]{10,}"
+                r"|\bAKIA[0-9A-Z]{16}"
+                r"|\b(?:glpat|npm)_[A-Za-z0-9_-]{16,}"),
+     "<REDACTED>"),
     (re.compile(r"(?i)\b(token|api[_-]?key|apikey|password|passwd|secret)"
-                r"\s*=\s*([^\s,;\"']+)"),
+                r"\s*[:=]\s*([^\s,;\"']+)"),
      r"\1=<REDACTED>"),
     (re.compile(r"(?i)(--(?:token|api-key|apikey|password|secret|auth))\s+([^\s]+)"),
      r"\1 <REDACTED>"),

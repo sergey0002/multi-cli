@@ -166,6 +166,16 @@ def test_redact_masks_common_secret_shapes():
     assert khs.redact("git status --short") == "git status --short"
 
 
+def test_redact_masks_auth_header_and_provider_tokens():
+    header = ("curl -H 'Authorization: token sgp_local_"
+              "21caa5a8c2fdce18911a098fdc40a7fa61ca2466' api")
+    assert khs.redact(header) == "curl -H 'Authorization: token <REDACTED>' api"
+    assert khs.redact("export GITHUB=ghp_" + "a" * 36) == (
+        "export GITHUB=<REDACTED>")
+    assert khs.redact("use sk-" + "b" * 20) == "use <REDACTED>"
+    assert khs.redact("aws AKIA" + "C" * 16) == "aws <REDACTED>"
+
+
 def test_iter_calls_redacts_by_default(db: Path):
     secret = "token=sk-live-1234567890"
     con = sqlite3.connect(db)
