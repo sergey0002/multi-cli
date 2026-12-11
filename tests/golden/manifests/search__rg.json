@@ -49,7 +49,7 @@
         "search_group_ambiguous"
       ],
       "state": "applied",
-      "hint": "narrow: -w, --type, -g '!*test*'; дерево с реранком: multi-search PATTERN",
+      "hint": "narrow: -w, --type, -g '!*test*'; дерево с реранком: multi-search PATTERN полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": null,
       "expect_answer": null
     },

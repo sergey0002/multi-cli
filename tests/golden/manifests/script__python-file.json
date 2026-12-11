@@ -34,7 +34,7 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "script finished; output summarized",
+      "hint": "script finished; output summarized полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": "script_result",
       "expect_answer": null
     },

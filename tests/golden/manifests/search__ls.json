@@ -48,7 +48,7 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен.",
+      "hint": "Пакетный текстовый поиск: multi-search --root DIR --include 'GLOB' --pattern REGEX. Он возвращает дерево по умолчанию; --files-with-matches и --count дают компактные списки. Для структуры каталогов используй tree, если он доступен. полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": null,
       "expect_answer": null
     },

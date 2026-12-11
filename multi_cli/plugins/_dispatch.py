@@ -46,11 +46,15 @@ def tokenize(cmd: str) -> list[str]:
 
 
 def normalize_tokens(tokens: list[str]) -> list[str]:
-    """Убрать path-prefix у первого токена: /usr/bin/git → git."""
+    """Убрать path-prefix у первого токена: /usr/bin/git → git.
+
+    ``VAR=/path/bin cmd`` — не путь, а присваивание: его трогать нельзя,
+    иначе ``unwrap_wrappers`` не увидит присваивание и команда не сматчится.
+    """
     if not tokens:
         return tokens
     first = tokens[0]
-    if "/" in first:
+    if "/" in first and not re.match(r"[A-Za-z_][A-Za-z0-9_]*=", first):
         tokens = list(tokens)
         tokens[0] = first.rsplit("/", 1)[-1]
     return tokens
@@ -84,6 +88,16 @@ def unwrap_wrappers(tokens: list[str]) -> tuple[list[str], list[str]]:
         if head == "cd" and len(toks) >= 3 and toks[2] in ("&&", ";"):
             applied.append("cd")
             toks = toks[3:]
+            changed = True
+            continue
+        # `VAR=value cmd …` —bare-присваивание перед командой (как env).
+        index = 0
+        while index < len(toks) and re.fullmatch(
+                r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[index] or ""):
+            index += 1
+        if index and index < len(toks):
+            applied.append("env")
+            toks = toks[index:]
             changed = True
             continue
         if head == "env":

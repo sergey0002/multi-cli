@@ -71,7 +71,7 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "inner command finished; output summarized",
+      "hint": "inner command finished; output summarized полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": "inventory",
       "expect_answer": null
     },

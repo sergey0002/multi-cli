@@ -82,7 +82,7 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "matches grouped by file; nothing else to read",
+      "hint": "matches grouped by file; nothing else to read полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": null,
       "expect_answer": null
     }

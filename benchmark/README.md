@@ -21,6 +21,7 @@
 | [multicli-usage-report.md](multicli-usage-report.md) / [.json](multicli-usage-report.json) / [.jsonl](multicli-usage-invocations.jsonl) | сгенерированные отчёт, сводка и список вызовов для навигации |
 | [kilo-history-stats.md](kilo-history-stats.md) / [.json](kilo-history-stats.json) | статистика уникальных команд, семей и наборов атрибутов по всей истории Kilo (все проекты, всё время): 47 869 вызовов, 701 семейство |
 | [kilo-command-coverage.md](kilo-command-coverage.md) | разбор покрытия: какие семьи команд уже закрыты плагинами (48.9% токенов), что идёт через обёртки `cd … && …` (38.5%), реальные пробелы и кандидаты |
+| [17-kilo-replay.md](17-kilo-replay.md) / [.json](17-kilo-replay.json) | реплей всех команд истории Kilo с вариациями (обёртки, пайпы, ошибки, пустой вывод): 63 829 прогонов, 0 тупиков (план 26 §0.1), экономия 44% на прогоне и ~43% в пересчёте на историю; скрипт — `scripts/kilo_replay.py` |
 
 ## Методология
 

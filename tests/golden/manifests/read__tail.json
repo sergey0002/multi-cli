@@ -48,7 +48,7 @@
         "preview"
       ],
       "state": "applied",
-      "hint": "начало файла: head -n 100 FILE",
+      "hint": "начало файла: head -n 100 FILE полный вывод: <spill>/2026-12-11/<id>.stdout",
       "answers": null,
       "expect_answer": null
     },
