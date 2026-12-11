@@ -103,11 +103,11 @@ range-`lines`, `tail`), не-дефолтный `processing.state`, `errors` п�
 `filter.{matched,total}`, `total_lines`/`eof`/`symbols`, `groups`,
 диагностические флаги, `_meta.total` и ненулевые счётчики.
 Пути — относительные от CWD (вне CWD — абсолютные); каналы ≤
-`row.inline_max_bytes` (200 B) публикуются как `{"text": ...}` (spill пишется;
+`row.inline_max_tokens` (50 токенов) публикуются как `{"text": ...}` (spill пишется;
 guard: NUL, не-UTF-8, секреты, `skipped_protected`, `source_error`; при
 `--detail != meta` inline не применяется).
 
-`processing.state`: `applied`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `binary_metadata`, `raw_bypass`, `failed_fail_open`. В compact-выводе публикуются только не-дефолтные состояния (`applied` и `skipped_not_smaller` скрыты; `skipped_requirement` важен для `--require`).
+`processing.state`: `applied`, `passthrough_inline`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `skipped_no_answer`, `empty_error`, `binary_metadata`, `raw_bypass`, `failed_fail_open`. В compact-выводе публикуются только не-дефолтные состояния (`applied` и `skipped_not_smaller` скрыты; `skipped_requirement` важен для `--require`).
 
 `_meta`: `{total, failed, timeout, ms, hint, plugins, truncated, [skipped]}`; `--raw` → `raw_bypass`, `raw_tokens`; `--gain` → `gain`; при `max_output_tokens` → `truncated/total/omitted`. В compact-выводе `plugins` и `schema` скрыты, `failed`/`timeout`/`raw_tokens` публикуются только при ненулевых значениях, `truncated` — только при `true`, `hint` — всегда (на успехе: «не читать вывод без указания подсказки строки»), `ms` (строка и `_meta`) — только при `≥ row.ms_threshold_ms` (дефолт 500 мс; `0` — всегда). `--gain` дополнительно даёт честные `baseline_tokens` (сырые каналы), `emitted_tokens` (опубликованный JSON, включая `_meta`) и `net_saved` (может быть отрицательным). Полный режим публикует `schema` — версию контракта вывода. Строка `_meta` — терминатор батча и публикуется всегда. Ошибки аргументов — `{error, hint}` в stdout.
 

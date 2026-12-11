@@ -171,7 +171,7 @@ def record_expand(id_: str, channel: str, bytes_emitted: int,
 
 
 def aggregate(rows: list[dict]) -> dict:
-    """_meta.plugins: {name: {count, tokens_est, tokens_saved}}."""
+    """_meta.plugins: {name: {count, tokens_est, tokens_count, tokens_saved}}."""
     agg: dict[str, dict] = {}
     for r in rows:
         proc = r.get("processing") or {}
@@ -191,7 +191,7 @@ def aggregate(rows: list[dict]) -> dict:
 
 
 def gain(rows: list[dict], cfg: dict) -> dict:
-    """Сводка экономии: {raw_tokens, view_tokens, saved, pct, usd?}."""
+    """Сводка экономии: {raw_tokens, view_tokens, saved, pct, source, usd?}."""
     raw_tokens = 0
     view_tokens = 0
     for r in rows:

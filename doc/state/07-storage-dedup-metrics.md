@@ -158,9 +158,9 @@
 ### 3.3 Агрегаты для вывода
 
 - `tokens_est(n_bytes)` — `n_bytes // 4`.
-- `aggregate(rows)` — `_meta.plugins`: `{plugin: {count, tokens_est, tokens_saved}}`.
-- `gain(rows, cfg)` — `{raw_tokens, view_tokens, saved, pct}` (+`usd` при
-  `economics.tiers.default > 0`).
+- `aggregate(rows)` — `_meta.plugins`: `{plugin: {count, tokens_est, tokens_count, tokens_saved}}` (`tokens_count` — точный счёт, план 19).
+- `gain(rows, cfg)` — `{raw_tokens, view_tokens, saved, pct, source}` (+`usd` при
+  `economics.tiers.default > 0`); экономия считается по точному счёту.
 - `baseline_tokens` / `emitted_tokens` / `emitted_gain` — честная метрика
   контекста; `net_saved` может быть отрицательным.
 - `tokens_saved` в row-записи — метрика «view против raw» (не общая экономия).
@@ -172,7 +172,7 @@
   (`unparsable_lines`), а не роняют чтение; каждая запись получает `day`.
 - `normalize(record)` — легаси: нет `kind` → `row`; нет `bytes` → из
   `tokens_est`/`tokens_saved`; `bytes_baseline/bytes_emitted` из `tokens_*`.
-- `summarize(records, stats)` — агрегация **по байтам**, деление на 4 один раз:
+- `summarize(records, stats)` — агрегация **по байтам** (legacy `tokens_*` = `bytes // 4`, деление один раз) плюс точные `tokens_count_baseline`/`tokens_count_emitted` из записей (план 19):
   `sources`, `records`, `batches`, `rows`, `expands`, `searches`, `hooks`,
   `bench_runs`, `calls_baseline`, `calls_actual`, `calls_saved`,
   `bytes_baseline`, `bytes_emitted`, `tokens_*`, `net_saved`, `net_saved_pct`,

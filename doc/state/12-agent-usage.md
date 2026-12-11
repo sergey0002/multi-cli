@@ -93,8 +93,8 @@
 
 Вывод `multi-exec` по умолчанию — «signal-only» (compact, `row.schema=3`): служебных
 полей (`sha256`, `based_on`, `ratio`, `applied`, `plugin`, эхо `--filter/--attr/--since`,
-`_meta.plugins`) в нём нет, пути относительные от рабочего каталога, каналы ≤200 B
-приходят как `{"text": ...}` (spill при этом есть, `--expand ID` работает), `ms`
+`_meta.plugins`) в нём нет, пути относительные от рабочего каталога, каналы ≤ `row.inline_max_tokens`
+(50 токенов) приходят как `{"text": ...}` (spill при этом есть, `--expand ID` работает), `ms`
 публикуется только для медленных команд (≥ `row.ms_threshold_ms`, дефолт 500 мс),
 `errors` — только при `count > 0`, `hint` — только при провале или дубле. Строка
 `_meta` — терминатор батча и есть всегда; `truncated`, `failed`, `timeout`,
