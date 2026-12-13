@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -27,8 +28,9 @@ _GEN_ROOT = tempfile.mkdtemp(prefix="mc-golden-gen-")
 
 
 def _norm(text: str) -> str:
-    """Заменить корень spill на плейсхолдер: golden не зависит от temp-пути."""
-    return text.replace(_GEN_ROOT, "<spill>")
+    """Заменить корень spill на плейсхолдер: golden не зависит от temp-пути и даты."""
+    return re.sub(r"/\d{4}-\d{2}-\d{2}/", "/<date>/",
+                  text.replace(_GEN_ROOT, "<spill>"))
 
 
 def _run(argv, ident, text, err="", code=0):

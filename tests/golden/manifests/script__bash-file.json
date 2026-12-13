@@ -35,7 +35,7 @@
         "answer_kept_digest"
       ],
       "state": "applied",
-      "hint": "full output: <spill>/2026-12-11/<id>.stdout status: ok; answer: view",
+      "hint": "full output: <spill>/<date>/<id>.stdout status: ok; answer: view",
       "answers": "script_result",
       "expect_answer": null,
       "expect_verdict": "ok"

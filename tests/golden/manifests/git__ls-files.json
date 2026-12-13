@@ -67,7 +67,7 @@
         "plugin:git/ls-files"
       ],
       "state": "applied",
-      "hint": "full output: <spill>/2026-12-11/<id>.stdout status: ok; answer: view; paths: listed",
+      "hint": "full output: <spill>/<date>/<id>.stdout status: ok; answer: view; paths: listed",
       "answers": null,
       "expect_answer": null,
       "expect_verdict": null

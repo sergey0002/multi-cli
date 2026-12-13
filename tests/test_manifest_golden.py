@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -35,9 +36,14 @@ def _run(monkeypatch, manifest: str, argv: list[str], ident: str,
     view = ""
     if out.get("view"):
         view = Path(out["view"]["path"]).read_text(encoding="utf-8")
-    # golden хранит нормализованные пути: temp-корень заменяется плейсхолдером
-    view = view.replace(tmp, "<spill>").replace(ident, "<id>")
-    out["hint"] = out.get("hint", "").replace(tmp, "<spill>").replace(ident, "<id>")
+    # golden хранит нормализованные пути: temp-корень заменяется плейсхолдером,
+    # дата spill-каталога — тоже (иначе golden ломается при смене дня).
+    def _norm(s: str) -> str:
+        return re.sub(r"/\d{4}-\d{2}-\d{2}/", "/<date>/",
+                      s.replace(tmp, "<spill>").replace(ident, "<id>"))
+
+    view = _norm(view)
+    out["hint"] = _norm(out.get("hint", ""))
     return out, view
 
 
