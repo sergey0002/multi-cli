@@ -1,8 +1,8 @@
 # 09. Хуки агентов и бенчмарк
 
-Домен: `multi_cli/hooks.py`, `multi_cli/bench.py`, `multi_cli/bench_ab.py`,
-`multi_cli/bench_validation.py`, скрипты `hooks/claude-pre.sh`,
-`hooks/claude-post.sh`, `scripts/*`.
+Домен: `multi_cli/hooks.py`, `multi_cli/agent_init.py`, `multi_cli/bench.py`,
+`multi_cli/bench_ab.py`, `multi_cli/bench_validation.py`, скрипты
+`hooks/claude-pre.sh`, `hooks/claude-post.sh`, `scripts/*`.
 
 ## 1. Хуки (`hooks.py`)
 
@@ -39,6 +39,29 @@ Opt-in интеграция с агентами через PreToolUse/PostToolUs
 
 - `hooks/claude-pre.sh` → `exec python3 -m multi_cli.hooks pre`.
 - `hooks/claude-post.sh` → `exec python3 -m multi_cli.hooks post`.
+
+### 1.1 Установка хуков: `multi-cli init` (`agent_init.py`)
+
+Консольный скрипт `multi-cli` (`pyproject.toml`, `multi_cli.agent_init:main_entry`),
+подкоманда `init`:
+
+```
+multi-cli init --agent claude [--project] [--settings PATH] [--remove] [--dry-run]
+```
+
+- Поддерживается агент `claude` (Claude Code): в `settings.json` в
+  `hooks.PreToolUse` / `hooks.PostToolUse` добавляются матчеры `Bash` с командой
+  `env MULTI_CLI_HOOKS=1 PYTHONPATH=<корень> <python> -m multi_cli.hooks pre|post`.
+- Путь: `--settings PATH`; `--project` → `.claude/settings.json` в cwd; иначе
+  `$CLAUDE_CONFIG_DIR/settings.json` или `~/.claude/settings.json`.
+- Merge (`_merge`): чужие ключи и hooks сохраняются; существующая команда
+  multi-cli обновляется на месте, дубль не добавляется (идемпотентность);
+  `--remove` удаляет только записи с `multi_cli.hooks`, пустые матчеры/секции
+  подчищаются; `--dry-run` печатает итоговый JSON без записи.
+- Запись атомарна (`tmp` + `os.replace`); существующий файл сохраняет права,
+  новый создаётся с `0600`. Ошибки JSON/схемы/ввода-вывода → сообщение в stderr
+  и rc 1; неизвестный агент или отсутствие подкоманды → rc 2.
+- Тесты: `tests/test_agent_init.py` (пути, merge/remove, dry-run, ошибки, права).
 
 ## 2. Бенчмарк (`bench.py`, `bench_ab.py`, `bench_validation.py`)
 
@@ -107,6 +130,8 @@ multi-bench tasks.json --ab [--runs N]
 
 | Скрипт | Назначение |
 |--------|-----------|
+| `bench_public.py` | детерминированный байтовый бенчмарк golden-корпуса (64 плагина, raw/view/head-tail baseline); `--update`/`--check` для `benchmark/18-public-benchmark.{md,json}` |
+| `gen_plugin_assortment.py` | синхронизация `research/plugin-assortment.json` с плагинами и golden (`--update`/`--check`) |
 | `bench_representative.py` | opt-in offline paired-бенч в одноразовом git-репозитории; пишет `benchmark/15-benchmark-report.json` или (с `--diagnose-pytest-parity`) `benchmark/15-benchmark-diagnostic-pytest.json` |
 | `benchmark_diagnostics.py` | классификатор различий stdout pytest (`pytest_duration_only`/`other_difference`/`unverifiable`), не меняет строгий parity |
 | `audit_commands.py` | расширенный offline-аудит CLI (без сети, изменения в tmp) |
@@ -126,6 +151,10 @@ multi-bench tasks.json --ab [--runs N]
 ```bash
 # хуки выключены по умолчанию → rc 0 без вывода
 printf '{}' | python3 -m multi_cli.hooks post ; echo "rc=$?"
+# предпросмотр установки хуков в settings.json (ничего не пишет)
+python3 -m multi_cli.agent_init init --dry-run
+# публичный бенчмарк golden-корпуса
+python3 scripts/bench_public.py --check
 # бенч на примере
 python3 -m multi_cli.bench benchmark/bench-tasks-sample.json | python3 -c "import sys,json;print(json.load(sys.stdin)['tasks'])"
 # A/B

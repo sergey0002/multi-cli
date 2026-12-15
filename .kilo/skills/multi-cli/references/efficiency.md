@@ -43,6 +43,6 @@
 4. Факт сохранения нужного результата и статуса.
 5. Provider prompt/cache token usage и стоимость сессии, когда API выставляет их отдельно.
 
-`benchmark/multicli_usage_report.py` — описание за окно. Его `net_saved × no_full_read_rate` не вычитает стоимость производных view/error чтений. Wrapper metrics используют byte/token оценки, не полную биллинговую метрику Kilo. Границы выборки и связь результатов могут быть эвристическими.
+`benchmark/18-public-benchmark.md` — воспроизводимый срез по golden-корпусу (64 плагина, raw vs view vs head/tail; `scripts/bench_public.py --check`). `benchmark/multicli_usage_report.py` — описание за окно. Его `net_saved × no_full_read_rate` не вычитает стоимость производных view/error чтений. Wrapper metrics используют byte/token оценки, не полную биллинговую метрику Kilo. Границы выборки и связь результатов могут быть эвристическими.
 
 См. [exec.md](exec.md), [output.md](output.md), [search.md](search.md) и [planaudit.md](planaudit.md).

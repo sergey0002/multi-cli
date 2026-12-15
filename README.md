@@ -38,10 +38,14 @@
 ## Установка
 
 ```bash
-pip install .                    # ставит пакет и скрипты multi-exec / multi-search / multi-bench / multi-metrics
+pip install .                    # ставит пакет и скрипты multi-cli / multi-exec / multi-search / multi-bench / multi-metrics
 pip install '.[tokens]'          # совместимость: точный подсчёт токенов (tiktoken уже в основных зависимостях)
 pip install '.[dev]'             # + pytest/pytest-cov для запуска тестов (python3 -m pytest)
+pipx install .                   # изолированная установка CLI без ручного venv
+uv tool install .                # то же через uv
 ```
+
+После установки хуки для Claude Code ставятся одной командой: `multi-cli init --agent claude` (в `~/.claude/settings.json`; проектный `.claude/settings.json` — `--project`, предпросмотр — `--dry-run`, удалить — `--remove`).
 
 Без `tiktoken` (или при `MULTI_CLI_TOKENIZER=heuristic`) всё работает на эвристике `bytes // 4` (конституция 2.8, редакция 2.6: `tiktoken` — основная зависимость, ранги в пакете, сеть не нужна).
 
@@ -444,6 +448,7 @@ pre_rewrite (до subprocess) → subprocess → spill → process:
 | `info_messages` | `false` | `true` — не прятать success-диагностику в errors-sidecar (`_meta.hint`/`row.hint` при успехе публикуются и без этой опции) |
 | `economics` | `{"tiers": {}}` | ставки для `--gain` |
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
+| `answer` | `{"max_items": 20, "max_lines": 40, "where_max_bytes": 800}` | лимиты `answer`-view (6.19) и порог публикации путей в `where` (6.37) |
 | `dedup` | `{"enabled": true, "range_refs": true, "ttl_hours": 0.5}` | дедуп |
 | `metrics` | `{"enabled": true, "keep_days": 30}` | запись метрик в `<root>/_metrics/` и их удержание |
 | `row` | `{"compact": true, "drop": [...], "keep": []}` | проекция row/_meta на выходе (`rowview.py`); `compact: false` — полный row |
@@ -464,6 +469,8 @@ pre_rewrite (до subprocess) → subprocess → spill → process:
 # Хуки и бенчмарк
 
 - **Хуки агента** (`hooks/claude-pre.sh`, `hooks/claude-post.sh`, `multi_cli/hooks.py`) — opt-in через `MULTI_CLI_HOOKS=1`. Pre логирует причины отказа rewrite; Post обрабатывает уже полученный `tool_response` (строку или объект со `stdout`/`stderr`/`exitCode`), не перезапуская команду: создаёт `hook-<uuid>` row, пишет spill и view, печатает сводку `{hook, id, cmd, status, exit, plugin, applied, view, errors, hint}`. Всегда rc 0, ошибки — fail-open в журнал.
+- **`multi-cli init`** (`multi_cli/agent_init.py`) — установка хуков в `~/.claude/settings.json` (или `.claude/settings.json` с `--project`, явный путь `--settings PATH`): добавляет `PreToolUse`/`PostToolUse` c matcher `Bash` и командой `python -m multi_cli.hooks pre|post` (в команде уже есть `MULTI_CLI_HOOKS=1` и `PYTHONPATH` корня). Чужие настройки/hooks сохраняются, повторный запуск идемпотентен, `--remove` удаляет только записи multi-cli, `--dry-run` печатает итоговый JSON без записи; запись атомарна (права существующего файла сохраняются, новый — `0600`).
+- **Публичный бенчмарк** `benchmark/18-public-benchmark.{md,json}` (`scripts/bench_public.py --check/--update`): детерминированная байтовая экономия по golden-корпусу (64 плагина) против raw и против head-100/tail-50 baseline; методика и ограничения — в самом отчёте.
 - **multi-bench**: `multi-bench tasks.json [--baseline base.json]` и `multi-bench tasks.json --ab [--runs N]`. Задачи — JSON-массив `{"id", "cmd", "must_preserve"?, "expected_exit"?}`; валидация выполняется до запуска любой команды. Отчёт: `tasks`, `passed`, `tokens_raw`, `tokens_used`, `tokens_saved`, `tokens_source`, `cost_per_success`, `delta_pct`. A/B запускает каждую команду дважды (raw и processed) и проверяет гейты `raw_integrity`, `view_integrity`, `exit_parity`, `stdout_parity`, `stderr_parity`, `stderr_visible`, `truncation_marker`, `large_savings` (при ≥ 1000 оценочных токенов требуется ≤ 40% от raw). Это не песочница: недетерминированный вывод честно проваливает parity. rc: `0` / `1` / `2`.
 
 ---
@@ -475,7 +482,7 @@ python3 -m pytest            # полный прогон: 100% покрытие 
 python3 -m pytest -q --no-cov  # быстрый прогон
 ```
 
-Набор: 56 тестовых модулей, 81 ratchet-сэмпл (`tests/samples/*` с `baseline.json`), byte-for-byte golden-тесты плагинов (308 кейсов в 64 манифестах), матрицы строгого фильтра и errors-sidecar, регрессии целостности и безопасности, реестр плагинов (`tests/ratchet_known_plugins.json`), реплей истории Kilo (`tests/test_kilo_replay.py`) и сверка документации (`scripts/verify_docs.py`). Покрытие не гарантирует функциональную совместимость с внешними инструментами.
+Набор: 60+ тестовых модулей, 81 ratchet-сэмпл (`tests/samples/*` с `baseline.json`), byte-for-byte golden-тесты плагинов (308 кейсов в 64 манифестах), матрицы строгого фильтра и errors-sidecar, регрессии целостности и безопасности, реестр плагинов (`tests/ratchet_known_plugins.json`), реплей истории Kilo (`tests/test_kilo_replay.py`) и сверка документации (`scripts/verify_docs.py`). Покрытие не гарантирует функциональную совместимость с внешними инструментами.
 
 ---
 

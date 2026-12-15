@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "multi-cli"
-version = "3.3.0"
+version = "3.4.0"
 description = "CLI обёртка для пакетного запуска команд и поиска с spill-выводом"
 requires-python = ">=3.10"
 # Точный подсчёт токенов (cl100k_base): основная зависимость репозитория.
@@ -20,6 +20,7 @@ tokens = ["tiktoken>=0.7"]
 dev = ["pytest>=7", "pytest-cov>=4", "tiktoken>=0.7"]
 
 [project.scripts]
+multi-cli = "multi_cli.agent_init:main_entry"
 multi-exec = "multi_cli.exec:main_entry"
 multi-search = "multi_cli.search:main_entry"
 multi-bench = "multi_cli.bench:main_entry"

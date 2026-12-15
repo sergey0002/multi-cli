@@ -69,7 +69,7 @@
 
 ## Хуки агента
 
-`hooks/claude-pre.sh`, `hooks/claude-post.sh`, `multi_cli/hooks.py` — opt-in через `MULTI_CLI_HOOKS=1`. Pre логирует причины отказа rewrite; Post обрабатывает уже полученный `tool_response` (строку или объект со `stdout`/`stderr`/`exitCode`), не перезапуская команду: создаёт `hook-<uuid>` row, пишет spill и view, печатает сводку `{hook, id, cmd, status, exit, plugin, applied, view, errors, hint}`. Всегда rc 0, ошибки — fail-open в журнал. Не включай хуки без настройки и разрешения.
+`hooks/claude-pre.sh`, `hooks/claude-post.sh`, `multi_cli/hooks.py` — opt-in через `MULTI_CLI_HOOKS=1`. Pre логирует причины отказа rewrite; Post обрабатывает уже полученный `tool_response` (строку или объект со `stdout`/`stderr`/`exitCode`), не перезапуская команду: создаёт `hook-<uuid>` row, пишет spill и view, печатает сводку `{hook, id, cmd, status, exit, plugin, applied, view, errors, hint}`. Всегда rc 0, ошибки — fail-open в журнал. Установка в Claude Code: `multi-cli init --agent claude` (`--project` — `.claude/settings.json`, `--settings PATH`, `--remove`, `--dry-run`); чужие настройки сохраняются, повтор идемпотентен. Не включай хуки без настройки и разрешения.
 
 ## multi-bench
 
@@ -80,7 +80,7 @@
 ## Требования и установка
 
 - `bash` (Linux, macOS, WSL, Git Bash) — для `--cmd`; `python3` ≥ 3.10; единственная внешняя зависимость — `tiktoken>=0.7` (ранги в пакете, сеть не нужна; без неё работает fallback-эвристика `bytes // 4`). Плагины — Python-классы, подсказки — `hints.json`, YAML не используется. `rg` — для `multi-search`, при отсутствии fallback на GNU `grep`. Внешний `timeout` не требуется.
-- Установка: `pip install .` (ставит пакет и скрипты `multi-exec` / `multi-search` / `multi-bench` / `multi-metrics`; `pip install '.[dev]'` дополнительно ставит `pytest`/`pytest-cov` для тестов) либо запуск обёрток прямо из папки проекта (`./multi-exec.sh`, `./multi-search.sh` — сами подставляют `PYTHONPATH`), либо копирование `multi-exec.sh multi-search.sh multi_cli multi-cli.json` в `~/.local/bin/`.
+- Установка: `pip install .` (ставит пакет и скрипты `multi-cli` / `multi-exec` / `multi-search` / `multi-bench` / `multi-metrics`; `pip install '.[dev]'` дополнительно ставит `pytest`/`pytest-cov` для тестов; `pipx install .` или `uv tool install .` — изолированная установка CLI) либо запуск обёрток прямо из папки проекта (`./multi-exec.sh`, `./multi-search.sh` — сами подставляют `PYTHONPATH`), либо копирование `multi-exec.sh multi-search.sh multi_cli multi-cli.json` в `~/.local/bin/`.
 - Проверка доступности: `command -v multi-exec`, `multi-exec --help`, `multi-search --help`. Если утилит нет — используй штатные инструменты, не устанавливай их без необходимости и разрешения.
 
 ## Известные ограничения

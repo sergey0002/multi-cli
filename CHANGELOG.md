@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.0 — P0 рынок: multi-cli init, публичный бенчмарк, установка (2026-12-15)
+- **`multi-cli init`** (`multi_cli/agent_init.py`, консольный скрипт `multi-cli`): установка PreToolUse/PostToolUse-хуков в Claude Code `settings.json` (`--project`, `--settings PATH`, `--remove`, `--dry-run`); команда самодостаточна (`MULTI_CLI_HOOKS=1`, `PYTHONPATH`), чужие настройки сохраняются, повтор идемпотентен, запись атомарна с сохранением прав (новый файл `0600`).
+- **Публичный бенчмарк** `benchmark/18-public-benchmark.{md,json}` + `scripts/bench_public.py --check/--update`: детерминированная байтовая экономия по golden-корпусу (64 плагина) против raw и head-100/tail-50 baseline (итого 80.8% saved); методика и ограничения в отчёте.
+- **Установка:** README и references — `pipx install .` / `uv tool install .`; config-ключ `answer` добавлен в README-таблицу; references синхронизированы (`.kilo`-копия через `verify_docs --sync`).
+- Тесты: `tests/test_agent_init.py`, `tests/test_bench_public.py`; doc/state/09 обновлён.
+
 ## 3.3.0 — гигиена документации/ассортимента и E3: строгий pytest + pipeline hint (2026-12-15)
 - **E3 (исследование/аудит):** `test/pytest`/`test/pytest-module` считают `passed/failed/skipped/errors` только из одного финального terminal summary (`_answers._pytest_summary_lines`: `= … in Ns =` или `… in Ns`); несколько summary (склейка/перезапуски) → явный отказ `skipped_no_answer`; отсутствие summary без failure-заголовков при exit 0 → отказ (нельзя подтвердить «passed»); при failure-заголовках — fallback-счёт по заголовкам как раньше. `hint_ok` больше не говорит «tests: passed» без терминального отчёта. Движок добавляет справочный `pipeline:` hint для сматченного плагина с shell-пайпом (`|`/`|&`).
 - **Гигиена:** `pyproject.toml` — extra `dev` (`pytest`, `pytest-cov`, `tiktoken`) для воспроизводимого запуска тестов; README обновлён.
