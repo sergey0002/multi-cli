@@ -110,6 +110,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `plugins` | `{}` | per-plugin overrides |
 | `economics` | `{"tiers": {}}` | ставки $ для `--gain` |
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
+| `answer` | `{"max_items": 20, "max_lines": 40, "where_max_bytes": 800}` | лимиты `answer`-view (6.19) и порог, с которого `where` публикует пути (6.37) |
 | `dedup` | `{"enabled": True, "range_refs": True, "ttl_hours": 0.5}` | дедуп |
 | `metrics` | `{"enabled": True, "keep_days": 30}` | запись метрик в `<root>/_metrics/` и их удержание (не зависит от `keep_days` spill) |
 | `max_output_tokens` | 0 | 0 — выключено; иначе cap = tokens*4 байт |
@@ -120,7 +121,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
 | `passthrough` | `{enabled: true, max_bytes: 1500, single_position_only: true, keep_spill: true, ansi: true, safe_list: true}` | 4.20: одиночная короткая команда без digest публикуется inline (`stdout.text`), spill сохраняется; `max_bytes` — порог, `ansi`/`safe_list` — очистка текста, `keep_spill=false` отключает pass-through (иначе `--expand` потерял бы данные) |
 
 Поставляемый `multi-cli.json` содержит подмножество (8 ключей), остальные берутся
-из дефолтов. Всего `DEFAULT_CONFIG` — 33 ключа; полнота документации
+из дефолтов. Всего `DEFAULT_CONFIG` — 34 ключа; полнота документации
 проверяется скриптом `python scripts/verify_docs.py`. Ключи `truncate_line` и
 `min_input_length` — устаревшие (план 19): они работают, но приоритет у
 `*_tokens`, при их использовании выводится warning.
@@ -136,7 +137,7 @@ JSON-Lines writer, загрузку конфига, текстовые подс�
   `@value` — «только при этом значении». Дефолтный набор:
   `stdout/stderr/read/binary/view.sha256`, `view.based_on`, `view.plugin`,
   `view.format`, `view.applied`, `content_hash`, `_explicit_view`,
-  `processing.{plugin,applied,ratio,defaults_used}`,
+  `processing.{plugin,applied,ratio,defaults_used,caption}`,
   `processing.state@applied`, `processing.state@skipped_not_smaller`,
   `filter_expr`, `attrs`, `filter.expr`, `file`, `offset`, `limit`,
   `symbols.offset`, `symbols.limit`, `_meta.plugins`, `_meta.schema`.
@@ -247,6 +248,9 @@ grep -n "DEFAULT_CONFIG\|def load_config\|def load_settings\|def deep_merge" mul
 
 | Ключ | Дефолт |
 |---|---|
+| `answer.max_items` | `20` |
+| `answer.max_lines` | `40` |
+| `answer.where_max_bytes` | `800` |
 | `dedup.enabled` | `True` |
 | `dedup.range_refs` | `True` |
 | `dedup.ttl_hours` | `0.5` |

@@ -52,7 +52,7 @@ Python и внешние `rg`/`grep`/`bash`.
 обновлении документации):
 
 ```bash
-PYTHONPATH=$PWD python3 scripts/verify_docs.py         # verify_docs: ok (33 ключа)
+PYTHONPATH=$PWD python3 scripts/verify_docs.py         # verify_docs: ok (34 ключа)
 ```
 
 ```bash

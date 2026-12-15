@@ -2,7 +2,8 @@
 
 `cl100k_base.tiktoken` — таблица рангов BPE для кодирования `cl100k_base`
 (GPT-4 / GPT-4o / GPT-3.5-turbo). Используется только при установленном extra
-`multi-cli[tokens]`; без него работает эвристика `bytes // 4`.
+основная зависимость `tiktoken>=0.7` (extra `multi-cli[tokens]` оставлен для
+совместимости); без него работает эвристика `bytes // 4`.
 
 Загрузка, кэш и fallback — `multi_cli/tokens.py` (`count`, `source`, `error`,
 `truncate`): SHA256 проверяется при загрузке, при любой ошибке — warning и

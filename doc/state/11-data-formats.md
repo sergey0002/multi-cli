@@ -44,7 +44,9 @@
   (`applied`, `passthrough_inline`, `skipped_not_smaller`, `skipped_protected`,
   `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`,
   `skipped_requirement`, `skipped_no_answer`, `empty_error`,
-  `binary_metadata`, `raw_bypass`, `failed_fail_open`, `original_only`);
+  `binary_metadata`, `raw_bypass`, `failed_fail_open`, `original_only`),
+  `verdict`/`counts` (ответ билдера, 6.20; в т.ч. в dedup-строке),
+  `caption` (метаданные плагина, 6.35; только в полном row);
 - `skipped_by` (список блокирующих id либо `--stop-on-error`) и
   `skipped_reason` (`requirement` | `stop_on_error`) — при `status=skipped`
   (позиция не запускалась: `--require`/`--stop-on-error`);
@@ -73,7 +75,7 @@
 только то, что отличается от нуля/дефолта и меняет действие модели.
 
 Скрыто: `stdout/stderr/read/binary/view.sha256`, `view.based_on/plugin/format/applied`,
-`content_hash`, `_explicit_view`, `processing.{plugin,applied,ratio,defaults_used}`,
+`content_hash`, `_explicit_view`, `processing.{plugin,applied,ratio,defaults_used,caption}`,
 `processing.state` при `applied`/`skipped_not_smaller`, эхо запроса (`filter_expr`,
 `attrs`, `filter.expr`, `file`, `offset`, `limit`, `symbols.offset/limit`),
 `_meta.plugins`, `_meta.schema`, `ms` быстрых команд (< `row.ms_threshold_ms`),
@@ -114,7 +116,9 @@ int-счётчики `lines`, `bytes` рядом с `text`, `timeout: false`, `e
 ### 1.2 Row дубля (`exec.py:496-530`, `734-761`)
 
 - stdout-дубль: `stdout = {"dup_of": "<id>", "sha256", "bytes", "path": null}`,
-  `processing.state="skipped_duplicate"`, `hint` «same output as id=...».
+  `processing.state="skipped_duplicate"` (+ `verdict`/`counts` источника, если
+  ответ был построен, — решение доступно из row без чтения view),
+  `hint` «same output as id=...».
 - read range-ref: `read = {"dup_of","sha256","lines":[from,to],"path":null,"bytes"}`,
   `hint` «already read as id=... lines A-B».
 - ref-снапшот сохраняется в `<id>.ref` (`{version:2,id,channel,sha256,view_sha256}`).
@@ -217,6 +221,9 @@ sha256}}`; `range` — байтовые смещения в исходном spi
   успешном прогоне, потому что counts-first view их не публикует. Inline-секция
   `SUMMARY` в view не добавляется (совпадения — не ошибки); вместо неё в `hint`
   пишется `critical match lines: <path>`.
+- Sidecar пишется на всех путях обработки, включая явный отказ
+  (`skipped_plugin_input`) и fail-open (включая read); read/NUL/min-input
+  сохраняют sidecar без дублирования секции в view.
 
 ## 6. Контракт плагина (`_pyplugin.Plugin`, `_doc.OutputDoc`)
 
@@ -231,7 +238,8 @@ sha256}}`; `range` — байтовые смещения в исходном spi
 | `defaults` | `{args:[...], skip_if_present:[str]}` — pre-rewrite |
 | `env` | `{KEY: VALUE}` (префикс команды) |
 | `on_empty` | политика 6.34: строка-сообщение (легаси) или `{policy, message}` |
-| `original` | `never\|always\|on_error\|only` или `{policy, min_raw_tokens}` (6.28) |
+| `original` | `never\|always\|on_error\|only` или `{policy, min_raw_tokens}` (6.28); порог — по `tokens.count`; `only` даёт `original_only` без view |
+| `caption` | ASCII English ≤ 80 символов; публикуется в полном row (`processing.caption`), скрыт в compact |
 | `always_view` | bool — публиковать view даже без выигрыша |
 | `preview` | bool — разрешать preview (по умолчанию разрешён) |
 | `attributes` | `{key: описание}` — объявленные атрибуты (`--attr`) |
@@ -242,8 +250,8 @@ sha256}}`; `range` — байтовые смещения в исходном spi
 | `view_format` | `lines`\|`json`\|`answer`\|`tree` |
 | `children` | кортеж `{name, when, plugin, default}` — вложенные плагины (§2.10.1) |
 | `hint`, `hint_ok` | текстовые подсказки (failure / success) |
-| `answers` | slug вопроса из 6.18 (`verdict_failures`, `change_set`, `history`, `ref_list`, `push_result`, `commit_result`, `locations`, `inventory`, `http_result`); ответ строит движок (`_answers.py`) по `raw_text`/`stderr_text` |
-| `on_empty` | `ok\|warn\|error\|original` или `{policy: message, message: ...}` — политика пустого вывода (6.34) |
+| `answers` | slug вопроса из 6.18 (`verdict_failures`, `change_set`, `history`, `ref_list`, `push_result`, `commit_result`, `inventory`, `http_result`, `script_result`; `locations` — deprecated/internal-only); ответ строит движок (`_answers.py`) по `raw_text`/`stderr_text`; лимиты — `answer.max_items`/`max_lines`, порог `where` — `answer.where_max_bytes` |
+| `on_empty` | `ok\|warn\|error\|original` или `{policy: message, message: ...}` — политика пустого вывода (6.34): `ok` — `skipped_not_smaller` без view; `warn` — пустой view; `original` — `row.original` + `original_only` без view; `error` — `empty_error`/`verdict: failed`; `message` — синтетическая строка |
 | `tests` | `[{name, input, expected, exit?, stderr?, cmd?}]` — golden |
 | `preview_min_lines/preview_head/preview_tail` | переопределяют preview |
 | `min_input_length`, `ratio_gate`, `recover_critical_lines` | переопределяют пороги |
@@ -263,7 +271,8 @@ sha256}}`; `range` — байтовые смещения в исходном spi
 `max_output_tokens`), таймаут/параллельность (`timeout`, `parallel_workers`),
 движок (`ratio_gate`, `preview_*`, `stderr_floor`, `recover_critical_lines`,
 `min_input_length`, `lossless`, `ansi`, `json_compact`, `noise_lines`),
-`plugins`, `economics.tiers`, `errors.max_inline`, `dedup.*`.
+`plugins`, `economics.tiers`, `errors.max_inline`,
+`answer.{max_items,max_lines,where_max_bytes}`, `dedup.*`.
 
 ## 8. Хуки — сводка PostToolUse (`hooks.post`)
 

@@ -19,6 +19,7 @@ from ..tools import scan as _scan
 from ..tools import text as _text
 from . import _critical, _generic, _treegroup
 from .. import symbols as _symbols
+from .. import tokens as _tokens
 from ..rowview import relativize_text
 
 VERDICTS = ("ok", "failed", "empty", "partial", "unknown")
@@ -26,8 +27,8 @@ _KINDS = ("digest", "original", "digest+original", "refuse")
 
 
 def estimate_tokens(text: str) -> int:
-    """Оценка числа токенов (fallback ``len // 4``; точный счёт — план 19 T1)."""
-    return len(text) // 4
+    """Число токенов через единый счётчик ``tokens.count`` (план 19 T1)."""
+    return _tokens.count(text)
 
 
 class OutputDoc:
@@ -616,9 +617,11 @@ class OutputDoc:
 
         def _cap_value(line: str) -> str:
             # §6.19/§6.31: значение ≤120 символов, строка ≤200; обрезка — маркером.
-            # where — пути-указатели: кап значения к нему не применяется (только строка).
+            # where — пути-указатели: не усекаются (искажённый путь хуже длинной строки).
             key, sep, value = line.partition(": ")
-            if key != "where" and len(value) > 120:
+            if key == "where":
+                return line
+            if len(value) > 120:
                 line = key + sep + value[:117] + "…[cut]"
             return line if len(line) <= 200 else line[:194] + "…[cut]"
 

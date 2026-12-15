@@ -111,7 +111,8 @@ def _where(doc: OutputDoc, errors: bool = False,
     """
     full = doc.settings.get("stdout_path", "")
     err = doc.settings.get("stderr_path", "")
-    large = len((doc.raw_text or "")) > 800
+    limit = int(doc.settings.get("answer_where_max_bytes", 800) or 0)
+    large = len((doc.raw_text or "")) > limit
     if not (truncated or large):
         return None
     if errors and err:
@@ -132,7 +133,8 @@ def _head_tail(items: list[str], head: int = 100, tail: int = 20) -> list[str]:
 def _finish(doc: OutputDoc, verdict: str, counts: dict[str, int],
             items: list[str] | None,
             where: dict[str, str] | None = None) -> None:
-    truncated = bool(items) and (len(items) > 20
+    cap = int(doc.settings.get("answer_max_items", 20) or 20)
+    truncated = bool(items) and (len(items) > cap
                                  or any("lines omitted" in it for it in items))
     if where is None:
         where = _where(doc, errors=verdict == "failed", truncated=truncated)

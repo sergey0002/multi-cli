@@ -1250,3 +1250,70 @@ def test_rg_error_exit_keeps_stdout_and_stderr():
     view = Path(out["view"]["path"]).read_text(encoding="utf-8")
     assert "a.py:1:foo" in view
     assert "Permission denied" in view
+
+
+def test_skipped_plugin_input_writes_sidecar():
+    make_plugin("demo/guard", ("demo-guard",), transform=lambda self, doc: doc)
+    row = make_row("sg1", "ERROR: hidden critical\n" + "filler\n" * 20,
+                   cmd="demo-guard")
+    out = process(row, {"max_input_bytes": 10})
+    assert out["processing"].get("state") == "skipped_no_answer"
+    assert out["errors"]["count"] == 1
+    assert "ERROR: hidden critical" in Path(out["errors"]["file"]).read_text()
+
+
+def test_read_fail_open_writes_sidecar():
+    ident = "rf1"
+    meta = store.spill(ident, "read", "ERROR: read failure\n")
+    row = {"id": ident, "cmd": "read x", "cmd_executed": "read x",
+           "status": "ok", "exit": 0, "total_lines": "bad", "file": "/x",
+           "read": meta, "attrs": {}}
+    out = process(row, {})
+    assert out["processing"]["state"] == "failed_fail_open"
+    assert out["errors"]["count"] == 1
+    assert "ERROR: read failure" in Path(out["errors"]["file"]).read_text()
+
+
+def test_caption_published_in_full_row_and_dropped_in_compact():
+    from multi_cli import rowview
+    make_plugin("demo/cap", ("demo-cap",), caption="demo caption",
+                transform=lambda self, doc: doc.replace("short"))
+    row = make_row("cap1", "hello world\n" + "noise\n" * 20, cmd="demo-cap")
+    out = process(row, {})
+    assert out["processing"]["caption"] == "demo caption"
+    compact = rowview.project_row(out, {"compact": True})
+    assert "caption" not in compact.get("processing", {})
+    make_plugin("demo/nocap", ("demo-nocap",), transform=lambda self, doc: doc)
+    out2 = process(make_row("cap2", "x\n", cmd="demo-nocap"), {})
+    assert "caption" not in out2["processing"]
+
+
+def test_on_empty_original_state_no_view():
+    make_plugin("demo/eorig", ("demo-eorig",),
+                on_empty={"policy": "original"},
+                transform=lambda self, doc: doc)
+    out = process(make_row("eo1", "", cmd="demo-eorig"), {})
+    assert "on_empty:original" in out["processing"]["applied"]
+    assert out["processing"]["state"] == "original_only"
+    assert "view" not in out and "original" in out
+
+
+def test_original_only_policy_no_view():
+    make_plugin("demo/only", ("demo-only",), original="only",
+                transform=lambda self, doc: doc)
+    out = process(make_row("only1", "alpha beta gamma delta " * 200,
+                           cmd="demo-only"), {})
+    assert "original:only" in out["processing"]["applied"]
+    assert out["processing"]["state"] == "original_only"
+    assert "view" not in out and "original" in out
+
+
+def test_refuse_adds_answer_unavailable_hint():
+    def refuse(self, doc):
+        return doc.refuse("streaming mode")
+    make_plugin("demo/ref", ("demo-ref",), transform=refuse)
+    out = process(make_row("ref1", "some output\n", cmd="demo-ref"), {})
+    assert out["processing"]["state"] == "skipped_no_answer"
+    assert "refuse:streaming mode" in out["processing"]["applied"]
+    assert "answer unavailable" in out.get("hint", "")
+    assert "original" in out

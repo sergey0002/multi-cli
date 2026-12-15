@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .. import tokens as _tokens
 from ._dispatch import normalize_tokens, tokenize
 from ._doc import OutputDoc
 
@@ -273,6 +274,8 @@ def build_doc(row: dict, text: str, orig: str, err_text: str,
     argv = (tuple(match_argv or ())
             or tuple(row.get("argv") or ())
             or tuple(normalize_tokens(tokenize(command))))
+    answer_cfg = pcfg.get("answer")
+    answer_cfg = answer_cfg if isinstance(answer_cfg, dict) else {}
     return OutputDoc(
         command=command,
         argv=argv,
@@ -287,6 +290,9 @@ def build_doc(row: dict, text: str, orig: str, err_text: str,
         settings={
             "stdout_path": stdout_meta.get("path", ""),
             "stderr_path": stderr_meta.get("path", ""),
+            "answer_max_items": int(answer_cfg.get("max_items", 20) or 20),
+            "answer_where_max_bytes": int(
+                answer_cfg.get("where_max_bytes", 800) or 0),
         },
         provenance={},
         chain=[],
@@ -480,14 +486,14 @@ def apply(doc: OutputDoc, cfg: dict, pcfg: dict,
         wants = (policy == "always"
                  or policy == "only"
                  or (policy == "on_error" and out.status in ("error", "timeout")))
-        if wants and len(out.raw_text) // 4 >= min_tokens:
+        if wants and _tokens.count(out.raw_text) >= min_tokens:
             applied.append(f"original:{policy}")
             out.with_original(None if policy == "only" else out.text)
 
     name = getattr(cls, "name", None) or cls.__name__
     out.provenance["plugin"] = name
     out.provenance["answers"] = getattr(cls, "answers", None)
-    for key in ("always_view", "preview", "hint", "hint_ok", "on_empty"):
+    for key in ("always_view", "preview", "hint", "hint_ok", "on_empty", "caption"):
         value = getattr(cls, key, None)
         if value is not None:
             out.provenance[key] = value

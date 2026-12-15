@@ -26,7 +26,8 @@ def _index_path() -> Path:
 
 
 def record(id_: str, channel: str, sha: str, lines: list | None = None,
-           skip: bool = False, context: str | None = None) -> None:
+           skip: bool = False, context: str | None = None,
+           verdict: str | None = None, counts: dict | None = None) -> None:
     """Добавить запись в индекс дня (молча при ошибке)."""
     if skip:
         return
@@ -40,6 +41,10 @@ def record(id_: str, channel: str, sha: str, lines: list | None = None,
         rec["lines"] = lines
     if context is not None:
         rec["context"] = context
+    if verdict is not None:
+        rec["verdict"] = verdict
+    if isinstance(counts, dict):
+        rec["counts"] = counts
     try:
         view = store.day_dir() / f"{store.storage_id(id_)}.view"
         rec["view_sha256"] = (hashlib.sha256(view.read_bytes()).hexdigest()

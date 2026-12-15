@@ -24,7 +24,7 @@ DEFAULT_DROP = [
     "original.sha256", "original.based_on", "original.chars",
     "groups.sha256", "groups.lines", "_errors_section",
     "processing.plugin", "processing.applied", "processing.ratio",
-    "processing.defaults_used",
+    "processing.defaults_used", "processing.caption",
     "_mc_processed", "_mc_hint_attached", "_passthrough", "_view_truncated",
     "processing.state@applied", "processing.state@skipped_not_smaller",
     "filter_expr", "attrs", "filter.expr",
@@ -192,9 +192,16 @@ def relativize_text(text):
 def _inline_text(path: str, limit: int) -> str | None:
     """Текст малого канала для inline-публикации либо None.
 
-    ``limit`` — бюджет в **токенах** (план 19): файл читается целиком, затем
-    считается точное число токенов (без tiktoken — bytes // 4).
+    ``limit`` — бюджет в **токенах** (план 19): файл заведомо больше бюджета
+    (размер > 16 байт/токен) не читается вовсе; иначе считается точное число
+    токенов через ``tokens.count``.
     """
+    try:
+        size = os.stat(path).st_size
+    except OSError:
+        return None
+    if size > max(0, int(limit)) * 16:
+        return None
     try:
         raw = Path(path).read_bytes()
     except OSError:

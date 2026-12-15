@@ -32,7 +32,7 @@
 
 - `bash` (Linux, macOS, WSL, Git Bash) — для `--cmd`
 - `python3` ≥ 3.10
-- Внешних зависимостей нет: плагины — Python-классы (`multi_cli/plugins/<domain>/<name>/plugin.py`), тексты подсказок — `multi_cli/hints.json`; YAML не используется.
+- Единственная внешняя зависимость — `tiktoken>=0.7` (ранги в пакете, сеть не нужна; без неё работает fallback-эвристика `bytes // 4`). Плагины — Python-классы (`multi_cli/plugins/<domain>/<name>/plugin.py`), тексты подсказок — `multi_cli/hints.json`; YAML не используется.
 - `rg` (ripgrep) — для `multi-search`; при его отсутствии используется fallback на GNU `grep`
 
 ## Установка

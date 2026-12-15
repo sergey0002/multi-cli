@@ -486,7 +486,7 @@ def test_on_empty_ignored_on_failure():
     ("never", False), ("always", True), ("only", True), ("on_error", False),
 ])
 def test_original_class_policies(policy, expect_original):
-    body = "x" * 1200 + "\n"          # > 200 токенов (default min_raw_tokens)
+    body = "alpha beta gamma delta " * 200 + "\n"  # > 200 точных токенов
     cls = _plugin("demo/orig", ("demo-orig",), original=policy)
     out = _process_cmd("demo-orig", body, plugins=[cls])
     assert ("original" in out) is expect_original
@@ -498,7 +498,8 @@ def test_original_class_policies(policy, expect_original):
 
 def test_original_on_error_and_min_raw_tokens():
     cls = _plugin("demo/err", ("demo-err",), original="on_error")
-    out = _process_cmd("demo-err", "x" * 1200 + "\n", exit_=1, plugins=[cls])
+    out = _process_cmd("demo-err", "alpha beta gamma delta " * 200 + "\n",
+                       exit_=1, plugins=[cls])
     assert "original" in out
     cls = _plugin("demo/min", ("demo-min",),
                   original={"policy": "always", "min_raw_tokens": 10_000})

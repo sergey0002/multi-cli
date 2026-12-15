@@ -45,6 +45,8 @@ DEFAULT_CONFIG = {
     "plugins": {},              # deep-override настроек по имени плагина
     "economics": {"tiers": {}},
     "errors": {"max_inline": 10},
+    # Контракт ответа (6.19–6.20): лимиты answer-view и порог where (6.37).
+    "answer": {"max_items": 20, "max_lines": 40, "where_max_bytes": 800},
     "dedup": {"enabled": True, "range_refs": True, "ttl_hours": 0.5},
     # --- raw: --raw всегда обходит rewrite и дедуп; plugins=true возвращает
     # пост-обработку (view, critical/success-строки, errors-sidecar) ---
@@ -72,7 +74,7 @@ DEFAULT_CONFIG = {
             "view.sha256", "view.based_on", "view.plugin", "view.format",
             "view.applied", "content_hash", "_explicit_view",
             "processing.plugin", "processing.applied", "processing.ratio",
-            "processing.defaults_used",
+            "processing.defaults_used", "processing.caption",
             "processing.state@applied", "processing.state@skipped_not_smaller",
             "filter_expr", "attrs", "filter.expr",
             "file", "offset", "limit", "symbols.offset", "symbols.limit",

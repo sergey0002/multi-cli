@@ -333,9 +333,11 @@ def _original_meta(row: dict, plugin_doc) -> dict:
     meta = (row.get(channel) or {}) if streams != "both" else {}
     text = plugin_doc.original or ""
     if meta and meta.get("path") and meta.get("sha256"):
+        lines = meta.get("lines", text.count("\n") + (
+            1 if text and not text.endswith("\n") else 0))
         return {"path": meta["path"], "bytes": meta.get("bytes", len(text.encode())),
-                "sha256": meta["sha256"], "based_on": meta.get("sha256"),
-                "chars": len(text)}
+                "lines": lines, "sha256": meta["sha256"],
+                "based_on": meta.get("sha256"), "chars": len(text)}
     ref = store.spill(str(row.get("id", "")), "original", text)
     ref["based_on"] = ref.get("sha256")
     ref["chars"] = len(text)
@@ -480,14 +482,17 @@ def _fail_open(row, cfg, proc, exc, source_path, based_on):
     applied.append("fail_open")
     row.pop("view", None)
     row.pop("_errors_section", None)
-    if "stdout" in row:
+    channel = ("stdout" if "stdout" in row
+               else "read" if "read" in row else None)
+    if channel:
         # A failure may occur before or after an existing sidecar was written.
         # Rebuild only from verified available channels, or report that the
         # sidecar is unreliable; never let this secondary failure mask raw.
         row.pop("errors", None)
         try:
-            out_text = _verified_spill_text(row.get("stdout") or {})
-            err_text = _verified_spill_text(row.get("stderr") or {})
+            out_text = _verified_spill_text(row.get(channel) or {})
+            err_text = (_verified_spill_text(row.get("stderr") or {})
+                        if channel == "stdout" else "")
             _errors_sidecar(row, out_text, err_text, 0,
                             show_info=cfg.get("info_messages") is True)
             row.pop("_errors_section", None)
@@ -717,6 +722,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
         if plugin_doc is not None:
             text = plugin_doc.text
             proc["plugin"] = plugin_doc.provenance.get("plugin", proc["plugin"])
+            if plugin_doc.provenance.get("caption"):
+                proc["caption"] = plugin_doc.provenance["caption"]
             applied.extend(plugin_doc.provenance.get("markers", []))
             if pcfg.get("budget_tokens"):
                 fitted = plugin_doc.fit(text)
@@ -740,6 +747,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
                     applied.append("on_empty:error")
                 elif policy == "original":
                     applied.append("on_empty:original")
+                    plugin_doc.with_original()
+                    proc["state"] = "original_only"
                 elif policy == "ok":
                     applied.append("on_empty:ok")
                 else:                       # warn — пустой view + hint
@@ -765,6 +774,10 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             proc["state"] = "skipped_no_answer"
             row["hint"] = (row.get("hint", "")
                            + " answer unavailable: options: --detail preview, --read <stdout.path>").strip()
+            # §2.5: sidecar индексирует критические строки и на пути отказа.
+            _errors_sidecar(row, orig, err_text, inline_cap,
+                            show_info=cfg.get("info_messages") is True)
+            row.pop("_errors_section", None)
             _finish(row, proc, applied, ratio=1.0, view=None)
             return row
     elif (preserve_list_rows or summarized_diff is not None) and cls is not None and getattr(cls, "answers", None):
@@ -995,6 +1008,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
             # Явный отказ (6.27): публикуется original, answer не строится.
             applied.append("refuse:" + str(getattr(plugin_doc, "refuse_reason", "")))
             proc["state"] = "skipped_no_answer"
+            row["hint"] = (row.get("hint", "")
+                           + " answer unavailable: options: --detail preview, --read <stdout.path>").strip()
             _finish(row, proc, applied, ratio=1.0, view=None)
             return row
         elif (plugin_doc.verdict is None
@@ -1034,6 +1049,8 @@ def _process_inner(row, cfg, orig, err_text, based_on, proc, applied,
     if (plugin_doc is not None and plugin_doc.original is not None
             and not text.strip()):
         proc["state"] = "original_only"
+        _finish(row, proc, applied, ratio=1.0, view=None)
+        return row
     view_meta = _write_view(row, text, proc["plugin"], fmt,
                             based_on, list(applied))
     row["view"] = view_meta

@@ -538,6 +538,12 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
                            "ratio": 1.0, "state": "skipped_duplicate"},
             "hint": f"same output as id={prev}; dup_of: {prev}",
         }
+        # §6.20: решение из row без чтения view — snapshot-ref хранит
+        # verdict/counts источника (контекст cmd+cfg гарантирует тот же ответ).
+        if dup.get("verdict") is not None:
+            row["processing"]["verdict"] = dup["verdict"]
+        if isinstance(dup.get("counts"), dict):
+            row["processing"]["counts"] = dup["counts"]
         store.spill(id_, "ref", json.dumps(ref))
         if pre["plugin"].startswith(("test/", "lint/", "build/", "pkg/")):
             empty_errors = store.spill(id_, "errors", "")
@@ -596,7 +602,9 @@ def _run_cmd_locked(id_: str, cmd: str, cfg: dict) -> dict:
             and status == "ok" and row["processing"]["state"] != "skipped_protected"):
         from .plugins import _engine as _eng
         skip = _eng._has_secret(out)
-        _dedup.record(id_, "stdout", sha, skip=skip, context=context)
+        _dedup.record(id_, "stdout", sha, skip=skip, context=context,
+                      verdict=row["processing"].get("verdict"),
+                      counts=row["processing"].get("counts"))
 
     if status in ("error", "timeout") and err_bytes:
         # The sidecar only indexes recognized lines; point to the complete

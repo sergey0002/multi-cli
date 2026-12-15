@@ -74,7 +74,7 @@ def format_args(section: str) -> str:
     args = sec.get("args")
     if not isinstance(args, dict):
         return ""
-    parts = [f"{k} — {v}" for k, v in args.items()]
+    parts = [f"{k} - {v}" for k, v in args.items()]
     return "; ".join(parts)
 
 

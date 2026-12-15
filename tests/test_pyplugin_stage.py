@@ -100,6 +100,18 @@ def test_build_doc_fields():
     assert doc.budget_tokens == 7
     assert doc.settings["stdout_path"] == "/tmp/o"
     assert doc.raw_text == "orig" and doc.stderr_text == "err"
+    assert doc.settings["answer_max_items"] == 20
+    assert doc.settings["answer_where_max_bytes"] == 800
+
+
+def test_build_doc_answer_thresholds_from_pcfg():
+    row = {"id": "r2", "cmd": "mytool run", "status": "ok", "exit": 0,
+           "stdout": {}, "stderr": {}}
+    doc = _pyplugin.build_doc(
+        row, "t", "t", "", {},
+        {"answer": {"max_items": 3, "where_max_bytes": 50}})
+    assert doc.settings["answer_max_items"] == 3
+    assert doc.settings["answer_where_max_bytes"] == 50
 
 
 def test_engine_stage_integration(tmp_path):

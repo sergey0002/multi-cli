@@ -154,14 +154,18 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
     ребёнок наследует `text/raw_text/attrs/budget/chain`, но не `original`.
 14. `preview` — `_generic.preview` (если не запрещён `preview:false`, нет фильтра/
     protected/JSON/lossless, и текст ещё не с маркером).
-15. **safe-list** (`_safe_list` / `_safe_list_keep_rows`): удаляются/нейтрализуются
-    маркеры агентов `SAFE_PATTERNS = ("<system-reminder>", "<tool_use", "<antml:")`.
+15. **safe-list** (`_safe_list` / `_safe_list_keep_rows`): маркеры агентов
+    `SAFE_PATTERNS = ("<system-reminder>", "<tool_use", "<antml:")` удаляются
+    построчно в обычном view (`_safe_list`) и заменяются на
+    `[unsafe marker removed]` в JSON passthrough/preserve-rows/read/pass-through
+    (`_safe_list_keep_rows`).
 16. **stderr-диагностика**: для `build/cargo-build`, `lint/clippy` (и generic с
     пустым stdout при небольшом stderr) при ошибке — stderr-диагностика
     добавляется в view (с вырезанием только progress-префиксов компилятора).
 17. **errors-sidecar** (`_errors_sidecar`): критические строки → `<id>.errors`;
     row `errors:{count,file}`; inline-секция `SUMMARY` + первые `errors.max_inline`
-    (10) + «ещё K → file» + hint на `multi-search --results`.
+    (10) + «ещё K → file» + hint на `multi-search --results`. Sidecar пишется и
+    на `skipped_plugin_input`, и при fail-open (включая read).
     Для `search/*` включён `preserve_matches`: sidecar хранит **все**
     критические строки оригинала (даже при успехе), а в view вместо секции
     SUMMARY добавляется hint на файл — совпадения не выдаются за ошибки.
@@ -181,7 +185,10 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
     JSON — `lines`). При усечении (`… [N lines omitted]` / `omitted:`)
     `_write_view` ставит служебный `_view_truncated` (в проекции скрыт).
     `original` публикуется отдельным полем `row["original"]` (6.28) по политике
-    класса `original = never|always|on_error|only`.
+    класса `original = never|always|on_error|only`; порог `min_raw_tokens`
+    считается через `tokens.count`. `original`-only и `on_empty: original`
+    дают `state=original_only` без `view`. `caption` класса попадает в
+    `processing.caption` полного row (скрыт compact-проекцией).
 24. **Подсказка** (`_attach_plugin_hint`): `hint`/`hint_ok` класса плагина
     публикуются на всех путях обработки. Если view усечён и в hint ещё нет
     ссылки на вывод, `_append_truncated_path` добавляет `полный вывод:

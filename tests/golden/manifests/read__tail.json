@@ -105,7 +105,7 @@
         "refuse:tail -f is a stream"
       ],
       "state": "skipped_no_answer",
-      "hint": "file start: head -n 100 FILE",
+      "hint": "answer unavailable: options: --detail preview, --read <stdout.path> file start: head -n 100 FILE",
       "answers": null,
       "expect_answer": null,
       "expect_verdict": null
