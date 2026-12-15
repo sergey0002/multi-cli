@@ -192,7 +192,10 @@ generic → плагин/фильтр → preview → safe-list → recovery/sid
 24. **Подсказка** (`_attach_plugin_hint`): `hint`/`hint_ok` класса плагина
     публикуются на всех путях обработки. Если view усечён и в hint ещё нет
     ссылки на вывод, `_append_truncated_path` добавляет `полный вывод:
-    <stdout.path>` — модель не остаётся без оригинала (6.31/6.37).
+    <stdout.path>` — модель не остаётся без оригинала (6.31/6.37). Для
+    сматченного плагина с shell-пайпом (`|`/`|&`) движок добавляет справочный
+    hint `pipeline: shell exit is last stage; separate --cmd keeps each exit
+    and verdict`.
 25. `_finish`: `processing.ratio`, `state`, запись метрики (`_metrics.append_metric`).
 
 ### 5.2 `_process_read` (`_engine.py:222`)

@@ -286,10 +286,13 @@ def test_pytest_plugins_failure_and_summary_branches():
     view, _, _ = _run_plugin("test/pytest", "_____ test_x _____\nbody\n",
                              exit_=1, cmd="pytest -q")
     assert "body" in view.read_text()
-    view, _, _ = _run_plugin("test/pytest",
-                             "..\n\nplatform: linux\nkeep me\n", cmd="pytest -q")
-    text = view.read_text()
-    assert "platform" not in text and "keep me" in text
+    view, stdout, out = _run_plugin(
+        "test/pytest", "..\n\nplatform: linux\nkeep me\n", cmd="pytest -q")
+    # Без финального terminal summary и без падений ответ отклоняется (6.24):
+    # view не публикуется, raw stdout остаётся доступен.
+    assert out["processing"]["state"] == "skipped_no_answer"
+    assert "answer unavailable" in out.get("hint", "")
+    assert "keep me" in stdout.read_text()
     view, _, out = _run_plugin("test/pytest-module", "= FAILURES =\nbad\n",
                                exit_=1, cmd="python -m pytest -q")
     assert out["processing"]["plugin"] == "test/pytest-module"

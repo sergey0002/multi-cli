@@ -380,8 +380,13 @@ def _attach_plugin_hint(row: dict) -> dict:
           and not int((row.get("errors") or {}).get("count") or 0))
     text = getattr(cls, "hint_ok", None) if ok else None
     text = text or getattr(cls, "hint", None) or ""
-    # 4.12: диагностика движка (усечённый view) идёт до подсказки плагина.
+    # 4.12: диагностика движка (усечённый view, pipeline) идёт до подсказки
+    # плагина. Pipeline скрывает exit и полный поток уже на shell-уровне.
     _append_truncated_path(row)
+    if "|" in tokens or "|&" in tokens:
+        row["hint"] = (row.get("hint", "") +
+                       " pipeline: shell exit is last stage; separate --cmd keeps"
+                       " each exit and verdict").strip()
     if isinstance(text, str) and text.strip():
         row["hint"] = (row.get("hint", "") + " " + text.strip()).strip()
     return row

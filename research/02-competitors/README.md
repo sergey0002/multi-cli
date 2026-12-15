@@ -1,5 +1,7 @@
 # 02. Конкуренты и аналоги: детальные карточки + сравнение с multi-cli
 
+> **Архивный снимок (декабрь 2026).** Утверждения «у multi-cli нет процессоров/хуков/метрик/дедупа» относятся к версии до плагинов; см. баннер в [../README.md](../README.md).
+
 > **Актуальность ссылок (проверено 2026-12-06, при установке кода — см. [05](../05-rivals-code-study.md)):** `Winterrx/token-saver` → **ppgranger/token-saver**; `winterrx/rtk` → **rtk-ai/rtk**; `computalis/headroom` → **headroomlabs-ai/headroom**; `Paritok/token-slim` → **nuoyazhizhou/tokenslim**; `computalis/computalis` и `DanielSaric/sqz` — **удалены**; PyPI `rtk`/`headroom` — **чужие пакеты** (не наши конкуренты).
 
 ## Как читать карточки

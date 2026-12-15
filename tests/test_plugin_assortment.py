@@ -22,8 +22,9 @@ def test_registry_covers_builtin_plugins_and_tiers(registry):
     builtin = {cls.name for cls in _pyplugin.PLUGINS.values()}
     entries = {item["id"]: item for item in registry["plugins"]}
     assert builtin <= set(entries), sorted(builtin - set(entries))
-    assert sum(1 for item in entries.values() if item["status"] == "tier-a") == 10
-    assert sum(1 for item in entries.values() if item["status"] == "tier-b") == 16
+    assert sum(1 for item in entries.values() if item["status"] == "tier-a") == 6
+    assert sum(1 for item in entries.values() if item["status"] == "tier-b") == 14
+    assert sum(1 for item in entries.values() if item["status"] == "builtin") == len(builtin)
     assert registry["schema"] == 1
     assert registry["sources"]
 
@@ -97,6 +98,14 @@ def test_family_volume_shares_from_report(monkeypatch, tmp_path):
                                               {"id": "read-c"}]}), encoding="utf-8")
     monkeypatch.setattr(pa, "BENCH", report)
     assert pa._family_volume() == {"git": 1.0, "read": 0.5}
+
+
+def test_registry_matches_generator():
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "gen_plugin_assortment.py"),
+         "--check"], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "assortment: ok" in proc.stdout
 
 
 def test_cli_json_and_markdown_and_top():

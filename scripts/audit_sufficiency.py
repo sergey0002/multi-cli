@@ -199,18 +199,6 @@ def _projected_blob(out: dict) -> str:
     return json.dumps(rowview.project_row(out, pcfg), ensure_ascii=False)
 
 
-def _projected_blob(out: dict) -> str:
-    """exec-passthrough + compact projection: что агент видит без spill."""
-    from multi_cli import exec as exec_mod
-    from multi_cli import rowview
-    pcfg = {"passthrough": {"enabled": True, "keep_spill": True,
-                            "max_bytes": PASSTHROUGH_MAX,
-                            "single_position_only": True,
-                            "ansi": True, "safe_list": True}}
-    exec_mod._apply_passthrough([out], pcfg, {})
-    return json.dumps(rowview.project_row(out, pcfg), ensure_ascii=False)
-
-
 def survey() -> list[dict]:
     """Одна строка на плагин: состояние, форма, размер и потерянные факты."""
     rows: list[dict] = []

@@ -60,5 +60,39 @@ def test_main_reports_problems_and_exits_nonzero(monkeypatch, capsys):
     monkeypatch.setattr(verify_docs, "version_problems", lambda: [])
     monkeypatch.setattr(verify_docs, "enum_problems", lambda: [])
     monkeypatch.setattr(verify_docs, "hints_key_problems", lambda: [])
+    monkeypatch.setattr(verify_docs, "references_problems", lambda: [])
+    monkeypatch.setattr(verify_docs, "references_catalog_problems", lambda: [])
+    monkeypatch.setattr(verify_docs, "skill_copy_problems", lambda: [])
     assert verify_docs.main() == 0
     assert "verify_docs: ok" in capsys.readouterr().out
+
+
+def test_references_config_and_facts_are_checked(tmp_path, monkeypatch):
+    refs = tmp_path / "references"
+    refs.mkdir()
+    (refs / "config.md").write_text("| `timeout` | 60 |\n", encoding="utf-8")
+    (refs / "output.md").write_text("original_only\n", encoding="utf-8")
+    (refs / "plugins.md").write_text("answers original_only\n", encoding="utf-8")
+    monkeypatch.setattr(verify_docs, "REFERENCES", refs)
+    problems = verify_docs.references_problems()
+    assert any("tail_lines_error" in p for p in problems)
+    assert any("multi-metrics" in p for p in problems)
+    assert any("answer.max_items" in p for p in problems)
+
+
+def test_skill_copy_sync_and_mismatch(tmp_path, monkeypatch):
+    refs = tmp_path / "references"
+    refs.mkdir()
+    (refs / "a.md").write_text("one\n", encoding="utf-8")
+    skill = tmp_path / "SKILL.md"
+    skill.write_text("skill\n", encoding="utf-8")
+    kilo = tmp_path / ".kilo" / "skills" / "multi-cli"
+    monkeypatch.setattr(verify_docs, "REFERENCES", refs)
+    monkeypatch.setattr(verify_docs, "SKILL_SRC", skill)
+    monkeypatch.setattr(verify_docs, "KILO_SKILL", kilo)
+    assert verify_docs.skill_copy_problems()  # копии ещё нет
+    verify_docs.sync_skill_copy()
+    assert verify_docs.skill_copy_problems() == []
+    (refs / "a.md").write_text("two\n", encoding="utf-8")
+    problems = verify_docs.skill_copy_problems()
+    assert len(problems) == 1 and "расходится" in problems[0]

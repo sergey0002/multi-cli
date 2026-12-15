@@ -1317,3 +1317,16 @@ def test_refuse_adds_answer_unavailable_hint():
     assert "refuse:streaming mode" in out["processing"]["applied"]
     assert "answer unavailable" in out.get("hint", "")
     assert "original" in out
+
+
+def test_pipeline_hint_added_for_matched_plugin():
+    make_plugin("demo/pipe", ("demo-pipe",), transform=lambda self, doc: doc)
+    row = make_row("pipe1", "out\n", cmd="demo-pipe --x | tail -5")
+    out = process(row, {})
+    assert "pipeline:" in out.get("hint", "")
+    assert "separate --cmd" in out.get("hint", "")
+    row2 = make_row("pipe2", "out\n", cmd="demo-pipe --x")
+    out2 = process(row2, {})
+    assert "pipeline:" not in out2.get("hint", "")
+    row3 = make_row("pipe3", "out\n", cmd="demo-pipe --x |& tail")
+    assert "pipeline:" in process(row3, {}).get("hint", "")

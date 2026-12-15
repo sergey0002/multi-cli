@@ -944,3 +944,49 @@ def test_push_opaque_stderr_fallback():
     _answers.build("push_result", doc, "git/push")
     assert doc.verdict == "failed"
     assert doc.answer_counts["rejected"] == 0
+
+
+def test_pytest_summary_lines_strict_parser():
+    text = ("= 4 passed in 0.05s =\n"
+            "1 failed in 0.1s\n"
+            "1 error in 0.1s (0:00:01)\n"
+            "= no tests ran =\n"
+            "=== FAILURES ===\n"
+            "= 2 passed, 1 warning in 0.2s =\n")
+    assert _answers._pytest_summary_lines(text) == [
+        "4 passed in 0.05s", "1 failed in 0.1s",
+        "1 error in 0.1s (0:00:01)", "no tests ran",
+        "2 passed, 1 warning in 0.2s"]
+
+
+def test_pytest_single_bare_terminal_report_counts():
+    doc = _doc("....\n4 passed in 0.05s\n")
+    assert _answers.build("verdict_failures", doc, "test/pytest") is True
+    assert doc.verdict == "ok"
+    assert doc.answer_counts == {
+        "passed": 4, "failed": 0, "skipped": 0, "errors": 0}
+
+
+def test_pytest_multiple_terminal_reports_refused():
+    doc = _doc("= 1 passed in 0.1s =\n= 0 passed in 0.1s =\n")
+    assert _answers.build("verdict_failures", doc, "test/pytest") is False
+    assert doc.verdict is None
+
+
+def test_pytest_missing_terminal_report_without_failures_refused():
+    doc = _doc("....\n")
+    assert _answers.build("verdict_failures", doc, "test/pytest") is False
+    assert doc.verdict is None
+
+
+def test_pytest_missing_terminal_report_with_failure_header_fails():
+    doc = _doc("____ test_x ____\nassert 0\n")
+    assert _answers.build("verdict_failures", doc, "test/pytest") is True
+    assert doc.verdict == "failed"
+    assert doc.answer_counts["failed"] == 1
+
+
+def test_pytest_missing_terminal_report_error_status_not_refused():
+    doc = _doc("collecting ...\n", status="error")
+    assert _answers.build("verdict_failures", doc, "test/pytest") is True
+    assert doc.verdict == "failed"

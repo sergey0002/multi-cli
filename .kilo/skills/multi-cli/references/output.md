@@ -22,7 +22,7 @@
 | `status` | `ok` (exit 0), `error` (exit ≠ 0 или провал `--expect`), `timeout` (убита по таймауту, exit 124), `skipped` (не запускалась: `--require`/`--stop-on-error`) |
 | `cmd` / `cmd_executed` | исходная команда и фактически исполненная (после rewrite плагина) |
 | `stdout` / `stderr` / `read` | `{path, bytes, lines, sha256}`. `tail` возможен у stderr при ошибке/таймауте и у stdout/stderr на успехе в зависимости от `tail_lines_ok` и порога. В compact возможны `text`, `dup_of` и отсутствие пустого канала |
-| `processing` | `plugin`, `applied[]`, `defaults_used`, `ratio` (view/raw), `state` |
+| `processing` | `plugin`, `applied[]`, `defaults_used`, `ratio` (view/raw), `state`, `verdict`/`counts` (ответ билдера; в т.ч. в dedup-строке), `caption` (метаданные плагина, только полный row) |
 | `view` | сжатый текст: `{path, bytes, lines, sha256, based_on, plugin, format, applied}` |
 | `errors` | `{count, file}` — sidecar критических строк (повторы как `строка ×N`) |
 | `skipped_by`, `skipped_reason` | при `status=skipped`: блокирующие id (или `--stop-on-error`) и причина (`requirement` / `stop_on_error`) |
@@ -31,7 +31,9 @@
 | `filter_expr`, `attrs`, `content_hash`, `source_error`, `filter_error`, `sidecar_error` | диагностика фильтра, атрибутов и целостности |
 | `hint` | подсказка по конкретной строке (например, следующее окно чтения) |
 
-Состояния `processing.state`: `applied`, `passthrough_inline`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `skipped_no_answer`, `empty_error`, `binary_metadata`, `raw_bypass`, `failed_fail_open`.
+Состояния `processing.state`: `applied`, `passthrough_inline`, `skipped_not_smaller`, `skipped_protected`, `skipped_duplicate`, `skipped_mtime`, `skipped_nul_stdout`, `skipped_requirement`, `skipped_no_answer`, `empty_error`, `binary_metadata`, `raw_bypass`, `failed_fail_open`, `original_only`.
+
+Ответ плагина (`view.format: "answer"`) — плоский текст с ключами `verdict`, `counts`, `items`/`item`, `omitted` (при усечении), `where` (`none` если источник не больше `answer.where_max_bytes` и items не усечены; иначе `full` и при failed `errors`; строка `where` не усекается). Лимиты — `answer.max_items`/`answer.max_lines`; при публикации digest вместо ответа `verdict`/`counts` всё равно есть в `processing`.
 
 `_meta` батча: `{total, failed, timeout, ms, hint, plugins, truncated}`; при пропусках — `skipped`; при `--raw` — `raw_bypass`, `raw_tokens`; при `--gain` — `gain:{raw_tokens, view_tokens, saved, pct, [usd]}`; при токен-бюджете — `truncated/total/omitted`. `_meta.plugins` — агрегат `{plugin: {count, tokens_est, tokens_count, tokens_saved}}`.
 
@@ -68,11 +70,11 @@
 
 ## Дедуп
 
-Идентичный stdout дня при совпадении команды и настроек и пустом stderr → `{dup_of, sha256, bytes, path: null}`, `state="skipped_duplicate"`, подсказка «same output as id=…». Повторный срез `--read` → `{dup_of, lines:[from,to], path: null}`. Индекс — `<day>/_dedup.jsonl`, TTL `dedup.ttl_hours` (0.5 ч; 0 — бессрочно). Не индексируются и не переиспользуются: секреты, `--raw`, активные фильтры/атрибуты/даты. Целостность снапшотов проверяется при раскрытии; внешнее изменение/удаление объектов и повторное использование id дубля не защищены.
+Идентичный stdout дня при совпадении команды и настроек и пустом stderr → `{dup_of, sha256, bytes, path: null}`, `state="skipped_duplicate"` (+ `verdict`/`counts` источника в `processing`, если ответ был построен), подсказка «same output as id=…». Повторный срез `--read` → `{dup_of, lines:[from,to], path: null}`. Индекс — `<day>/_dedup.jsonl`, TTL `dedup.ttl_hours` (0.5 ч; 0 — бессрочно). Не индексируются и не переиспользуются: секреты, `--raw`, активные фильтры/атрибуты/даты. Целостность снапшотов проверяется при раскрытии; внешнее изменение/удаление объектов и повторное использование id дубля не защищены.
 
 ## Метрики и токен-бюджет
 
-- Токены (план 19): `multi_cli/tokens.py` считает точно через `cl100k_base` (extra `multi-cli[tokens]`; без него — `bytes // 4`); в записях `tokens_count` (точно), `tokens_est` (`bytes // 4`, для истории), `tokens_source`. `_meta.plugins` — агрегат по плагинам (`count`, `tokens_est`, `tokens_count`, `tokens_saved`); `--gain` — `{raw_tokens, view_tokens, saved, pct, source}` и `usd` при `economics.tiers.default > 0`. Записи метрик не содержат текста вывода.
+- Токены (план 19): `multi_cli/tokens.py` считает через `cl100k_base` (основная зависимость `tiktoken>=0.7`; extra `multi-cli[tokens]` — совместимость; без `tiktoken` — `bytes // 4`); в записях `tokens_count` (точно), `tokens_est` (`bytes // 4`, для истории), `tokens_source`. `_meta.plugins` — агрегат по плагинам (`count`, `tokens_est`, `tokens_count`, `tokens_saved`); `--gain` — `{raw_tokens, view_tokens, saved, pct, source}` и `usd` при `economics.tiers.default > 0`. Записи метрик не содержат текста вывода.
 - `max_output_tokens` = 0 (выключено) или ≥ 8: вывод режется по **точному** числу токенов через `emit_budget_jsonl` (байтовый `max_output` остаётся внешним физическим cap'ом) — целые head/tail строки, при нехватке места компактные `{id, status, exit}` и превью с маркером `… [omitted ~N tokens]`; полный вывод остаётся в spill. `--expand`, `--symbols` и сообщения об ошибках аргументов бюджетом не ограничены.
 
 ## Целостность и ошибки обработки

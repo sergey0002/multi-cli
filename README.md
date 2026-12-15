@@ -38,8 +38,9 @@
 ## Установка
 
 ```bash
-pip install .                    # ставит пакет и скрипты multi-exec / multi-search / multi-bench
+pip install .                    # ставит пакет и скрипты multi-exec / multi-search / multi-bench / multi-metrics
 pip install '.[tokens]'          # совместимость: точный подсчёт токенов (tiktoken уже в основных зависимостях)
+pip install '.[dev]'             # + pytest/pytest-cov для запуска тестов (python3 -m pytest)
 ```
 
 Без `tiktoken` (или при `MULTI_CLI_TOKENIZER=heuristic`) всё работает на эвристике `bytes // 4` (конституция 2.8, редакция 2.6: `tiktoken` — основная зависимость, ранги в пакете, сеть не нужна).

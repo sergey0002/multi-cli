@@ -149,6 +149,33 @@ def _verdict(doc: OutputDoc, failed: int, errors: int) -> str:
 
 # --- verdict_failures (W1/W2) -------------------------------------------
 
+_PYTEST_SUMMARY_TOKEN = re.compile(
+    r"\b\d+\s+(?:passed|failed|skipped|xfailed|xpassed|deselected|errors?|warnings?)\b"
+    r"|\bno tests ran\b")
+_PYTEST_SUMMARY_END = re.compile(
+    r"\bin\s+\d+(?:\.\d+)?s(?:\s*\([^)]*\))?\s*$")
+
+
+def _pytest_summary_lines(text: str) -> list[str]:
+    """Финальные summary-строки pytest (без служебных заголовков секций)."""
+    out: list[str] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        decorated = re.fullmatch(r"=+\s*(.*?)\s*=+", line)
+        if decorated:
+            body = decorated.group(1).strip()
+        elif _PYTEST_SUMMARY_END.search(line):
+            body = line
+        else:
+            continue
+        if not _PYTEST_SUMMARY_TOKEN.search(body):
+            continue
+        out.append(body)
+    return out
+
+
 def _pytest_items(text: str) -> list[str]:
     """Один item на упавший тест: имя + первая причина (без служебных заголовков)."""
     blocks = re.split(r"(?m)^_{3,} (?![Cc]overage(?:\s*:|\b))(.*?) _{3,}$", text)
@@ -395,21 +422,32 @@ def _failures(doc: OutputDoc, kind: str) -> bool:
     passed = failed = skipped = errors = warnings = 0
     items: list[str] = []
     if kind in ("pytest", "pytest-module"):
-        passed = _count_last(r"(\d+) passed", text)
-        failed = _count_last(r"(\d+) failed", text)
-        skipped = sum(_count_last(p, text) for p in (
-            r"(\d+) skipped", r"(\d+) xfailed", r"(\d+) xpassed", r"(\d+) deselected"))
-        errors = _count_last(r"(\d+) errors?", text)
+        reports = _pytest_summary_lines(text)
+        header_rx = r"^_{3,} (?![Cc]overage(?:\s*:|\b)).+ _{3,}$"
+        if len(reports) > 1:
+            # Несколько terminal-отчётов (склейка/перезапуски): не суммируем
+            # и не берём последний молча — явный отказ отвечать (6.24).
+            return False
+        if reports:
+            summary = reports[0]
+            passed = _count(r"(\d+) passed", summary)
+            failed = _count(r"(\d+) failed", summary)
+            skipped = sum(_count(p, summary) for p in (
+                r"(\d+) skipped", r"(\d+) xfailed", r"(\d+) xpassed",
+                r"(\d+) deselected"))
+            errors = _count(r"(\d+) errors?", summary)
+        else:
+            # Финального summary нет (например, pipeline его срезал): падения
+            # видны по заголовкам FAILURES/тестов; успех без отчёта не
+            # подтверждается (иначе hint_ok соврал бы «tests: passed»).
+            failed = len(re.findall(header_rx, text, re.M))
+            errors = len(re.findall(r"^ERROR ", text, re.M))
+            if not (failed or errors or doc.exit_code != 0
+                    or doc.status in ("error", "timeout")):
+                return False
         cov_gate_failed = "Required test coverage" in text and "not reached" in text
         if cov_gate_failed and not failed and not errors:
             errors = 1
-        header_rx = r"^_{3,} (?![Cc]overage(?:\s*:|\b)).+ _{3,}$"
-        if not (passed or failed or skipped or errors):
-            # Без итоговой строки (pipeline скрыл exit) падения видны по
-            # заголовкам FAILURES/тестов — вердикт обязан быть failed.
-            # Заголовок coverage-секции падением не является.
-            failed = len(re.findall(header_rx, text, re.M))
-            errors = len(re.findall(r"^ERROR ", text, re.M))
         items = _pytest_items(text)
         if cov_gate_failed:
             items = [*items, "coverage: FAIL Required test coverage not reached"]

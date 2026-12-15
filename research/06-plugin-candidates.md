@@ -142,7 +142,9 @@ YAML-манифесты и rule-based стадии движка; без моде
 | E5 | **Ограничение ширины матчей** в поиске | research/01 §B.2: `--max-columns`-подобный cap для минифицированных файлов; сейчас длинные строки режутся только `truncate_line` |
 | E6 | **cap-классы, scoring, traceback state machine, потолок «view ≤ raw»** | doc/plan/17 T1, T2, T5, T6, T7 — без них новые плагины будут давать отрицательную экономию (как `lint/tsc` −355% в benchmark/16-ratchet-inventory.md) |
 
-## 10. Правила приёмки каждого нового плагина
+## 10. [УСТАРЕЛО] Правила приёмки каждого нового плагина (эпоха YAML-манифестов)
+
+> **Раздел недействующий (исторический).** YAML-манифесты, `generate_builtin_snapshot.py` и `builtin_data.json` демонтированы конституцией ред. 2.5. Действующие правила приёмки — `doc/constitution.md` §6.1/§6.8/§6.17–6.26 (Python-класс в `plugin.py`, внешний golden `tests/golden/manifests/<domain>__<name>.json` с `expect_answer`/`expect_verdict`, ratchet, `answers`).
 
 1. Только YAML-манифест в `multi_cli/plugins/<domain>/manifests/*.yml`; логика —
    декларативно (`line_ops`, `state_machine`, `chain`, `on_empty`, `attributes`,

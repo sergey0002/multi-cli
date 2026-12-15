@@ -34,7 +34,7 @@
 
 ## Кодовый разбор (декабрь 2026, исходники `edouard-claude/snip`, Go)
 
-Клон `.rivals-src/snip` (Go, `internal/{filter,engine,discover,learn,tee,tracking,trust,verify,hookaudit,economics}`; YAML-фильтры в `filters/*.yaml`, ~90 штук).
+Клон `references/rivals/snip` (Go, `internal/{filter,engine,discover,learn,tee,tracking,trust,verify,hookaudit,economics}`; YAML-фильтры в `filters/*.yaml`, 133 штуки — см. `SOURCES.md`).
 
 **Схема YAML-фильтра** (`filter/types.go`):
 ```yaml

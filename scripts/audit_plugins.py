@@ -273,33 +273,6 @@ def audit(entries=None) -> list[dict]:
                              "message": f"golden расходится с реестром: "
                                         f"only-golden={sorted(golden_names - plugin_names - {'git/_parent'})} "
                                         f"only-plugins={sorted(plugin_names - golden_names)}"})
-    if entries is None:
-        # 6.8: ratchet и golden-каталог обязаны совпадать с реестром в обе стороны.
-        try:
-            ratchet = json.loads((ROOT / "tests" / "ratchet_known_plugins.json").read_text(encoding="utf-8"))
-            ratchet_names = set(ratchet) - {"git/_parent"} if isinstance(ratchet, list) else set()
-        except (OSError, json.JSONDecodeError):
-            ratchet_names = set()
-        plugin_names = {c.name for c in _plugins()}
-        if ratchet_names and ratchet_names != plugin_names:
-            problems.append({"plugin": "-", "rule": "6.8 ratchet", "severity": "error",
-                             "message": f"ratchet расходится с реестром: "
-                                        f"only-ratchet={sorted(ratchet_names - plugin_names)} "
-                                        f"only-plugins={sorted(plugin_names - ratchet_names)}"})
-        golden_names = set()
-        golden_dir = ROOT / "tests" / "golden" / "manifests"
-        if golden_dir.is_dir():
-            for gp in golden_dir.glob("*.json"):
-                try:
-                    golden_names.add(json.loads(gp.read_text(encoding="utf-8")).get("manifest"))
-                except (OSError, json.JSONDecodeError):
-                    continue
-        golden_names.discard(None)
-        if golden_names - {"git/_parent"} != plugin_names:
-            problems.append({"plugin": "-", "rule": "6.8 golden-catalog", "severity": "error",
-                             "message": f"golden расходится с реестром: "
-                                        f"only-golden={sorted(golden_names - plugin_names - {'git/_parent'})} "
-                                        f"only-plugins={sorted(plugin_names - golden_names)}"})
     return problems
 
 

@@ -1,5 +1,7 @@
 # tokenslim — zero-dependency композиция всех техник сжатия (Python)
 
+> **Два разных проекта с одним именем:** Python-библиотека `kamalmosadegh/tokenslim` (этот раздел) и Rust-движок `nuoyazhizhou/tokenslim` (нижний раздел «Кодовый разбор»; см. `SOURCES.md`).
+
 **Слой:** 2 (context). **Репо:** [kamalmosadegh/tokenslim](https://github.com/kamalmosadegh/tokenslim).
 
 ## Технологии

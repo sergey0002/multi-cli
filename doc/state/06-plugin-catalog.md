@@ -24,7 +24,11 @@ content delivery). Ответ строит движок (`multi_cli/plugins/_ans
 ошибок в `items`), а при pipeline без exit-кода — брать вердикт из строк
 `FAIL`/`FAILED`; `verdict` всегда попадает в `processing.verdict`, даже если
 компактнее оказался digest. Ссылка `where` не публикуется, когда ответ уже
-содержит весь источник (6.37).
+содержит весь источник (6.37). Для `test/pytest`/`test/pytest-module` счётчики
+берутся только из одного финального terminal summary; при нескольких summary
+или отсутствии отчёта без failure-заголовков ответ отклоняется
+(`skipped_no_answer`, 6.24). Команда с пайпом получает справочный
+`pipeline:` hint движка.
 
 Колонки: **prefix** — `argv_prefix`; **поведение** — ключевые атрибуты класса
 (`always_view`, `preview`, `defaults`, `env`, `on_empty`, `truncate`,

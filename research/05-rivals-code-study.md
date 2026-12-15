@@ -1,8 +1,8 @@
 # 05. Разбор кода конкурентов: что берём в multi-cli
 
-Изучены **установленные пакеты и исходники** 8 конкурентов (декабрь 2026). Цель — вытащить лучшие решения и вплести в план (`doc/plan/`). Окружение: `.venv-rivals/` (PyPI + git), исходники: `.rivals-src/{rtk,agentgrep,headroom,tokenslim}/`.
+Изучены **установленные пакеты и исходники** 8 конкурентов (декабрь 2026). Цель — вытащить лучшие решения и вплести в план (`doc/plan/`). Окружение: `.venv-rivals/` (PyPI + git), исходники: `references/rivals/{rtk,agentgrep,headroom,tokenslim}/` (клоны вне репозитория, в `.gitignore`; карта — `research/02-competitors/SOURCES.md`).
 
-> **Дополнение:** проведён и второй, расширенный проход — **20 репозиториев** в `.rivals-src/`; результаты вплетены в **каждую карточку** `research/02-competitors/` (раздел «Кодовый разбор»: token-saver, rtk, headroom, paritok, tokenslim, sqz, snip, trimhook, context-mode, lean-ctx, tamp, aider, SWE-agent, repomix, llmlingua, serena, codex, gemini-cli, opencode, claude-code) + **новые карточки** [agentgrep.md](02-competitors/agentgrep.md) и [code-context-engine.md](02-competitors/code-context-engine.md).
+> **Дополнение:** проведён и второй, расширенный проход — **20 репозиториев** в `references/rivals/`; результаты вплетены в **каждую карточку** `research/02-competitors/` (раздел «Кодовый разбор»: token-saver, rtk, headroom, paritok, tokenslim, sqz, snip, trimhook, context-mode, lean-ctx, tamp, aider, SWE-agent, repomix, llmlingua, serena, codex, gemini-cli, opencode, claude-code) + **новые карточки** [agentgrep.md](02-competitors/agentgrep.md) и [code-context-engine.md](02-competitors/code-context-engine.md).
 
 ## 0. Установка: что реально встало (важно для ссылок research/02)
 
@@ -14,7 +14,7 @@
 | **agentgrep** | `github.com/winterrx/agentgrep` (Rust, нет pyproject) | ✅ клон `.rivals-src/agentgrep` | не ставится как pip — только исходники |
 | **paritok 1.3.16** | PyPI | ✅ установлен | тот же проект (paritok.com) |
 | **tokenslim 0.5.1** | PyPI (Rust pyo3-wheel) + исходники `nuoyazhizhou/tokenslim` | ✅ установлен + клон | `Paritok/token-slim` удалён → **nuoyazhizhou/tokenslim** |
-| **sqz (обёртка)** | PyPI `sqz` = `ojuschugh1/sqz` | ✅ установлен | **другой проект** (pip-обёртка, качает Rust-бинарь из релизов); `DanielSaric/sqz` из research **удалён с GitHub** — код недоступен |
+| **sqz** | PyPI `sqz` = `ojuschugh1/sqz` + клон `references/rivals/sqz` | ✅ установлен + клон | не pip-обёртка: доставляет Rust-движок `sqz_engine/src` (104 `.rs`), MCP-сервер, пресеты (см. §7); `DanielSaric/sqz` из research **удалён с GitHub** |
 | **computalis/computalis** | — | ❌ репо удалено | уцелел как headroomlabs-ai/headroom |
 
 > Побочный продукт: research/02-ссылки частично устарели (релоцы выше).

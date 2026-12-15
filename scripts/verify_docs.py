@@ -9,7 +9,13 @@
    ``multi_cli/hints.yml``, ``*/manifests/*.yml`` отсутствуют;
 3. актуальные документы (README и ``doc/state``) не ссылаются на удалённые
    модули (``_lineops``, ``_state``, ``_manifest``, ``builtin_snapshot``);
-   исторические планы и журнал редакций вправе описывать демонтаж.
+   исторические планы и журнал редакций вправе описывать демонтаж;
+4. ``references/`` синхронизированы с кодом: все ключи ``DEFAULT_CONFIG``
+   описаны в ``references/config.md``, каталог плагинов в
+   ``references/plugins.md`` совпадает с реестром, ключевые факты на месте;
+5. копия навыка ``.kilo/skills/multi-cli/`` (SKILL.md + ``references/*.md``)
+   побайтно совпадает с корневыми ``SKILL.md``/``references/``.
+   ``--sync`` обновляет копию перед проверкой.
 
 Выход: ``0`` — ошибок нет; ``1`` — напечатан список расхождений.
 """
@@ -25,6 +31,9 @@ sys.path.insert(0, str(ROOT))
 from multi_cli import config  # noqa: E402
 
 DOC = ROOT / "doc" / "state" / "02-cli-config.md"
+REFERENCES = ROOT / "references"
+SKILL_SRC = ROOT / "SKILL.md"
+KILO_SKILL = ROOT / ".kilo" / "skills" / "multi-cli"
 REMOVED = ("_lineops", "_state.py", "_manifest", "builtin_snapshot",
            "generate_builtin_snapshot", "verify_manifests")
 
@@ -143,10 +152,107 @@ def hints_key_problems() -> list[str]:
             for key in sorted(flat) if f"`{key}`" not in doc]
 
 
-def main() -> int:
+def _skill_pairs() -> list[tuple[Path, Path]]:
+    pairs = [(SKILL_SRC, KILO_SKILL / "SKILL.md")]
+    if REFERENCES.is_dir():
+        for path in sorted(REFERENCES.glob("*.md")):
+            pairs.append((path, KILO_SKILL / "references" / path.name))
+    return pairs
+
+
+def sync_skill_copy() -> None:
+    """Скопировать SKILL.md и references/*.md в .kilo-копию навыка."""
+    for src, dst in _skill_pairs():
+        if src.is_file():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(src.read_bytes())
+
+
+def references_problems() -> list[str]:
+    problems: list[str] = []
+    cfg = REFERENCES / "config.md"
+    if not cfg.is_file():
+        return ["references/config.md отсутствует"]
+    text = cfg.read_text(encoding="utf-8")
+    for key in sorted(config.DEFAULT_CONFIG):
+        if not re.search(rf"`{re.escape(key)}(?:\.|`)", text):
+            problems.append(f"references/config.md: ключ {key!r} не описан")
+    facts = (
+        ("config.md", ("tiktoken", "multi-metrics")),
+        ("output.md", ("original_only", "answer.max_items")),
+        ("plugins.md", ("answers", "original_only")),
+    )
+    for name, needles in facts:
+        path = REFERENCES / name
+        body = path.read_text(encoding="utf-8") if path.is_file() else ""
+        for needle in needles:
+            if needle not in body:
+                problems.append(f"references/{name}: нет факта {needle!r}")
+    return problems
+
+
+def references_catalog_problems() -> list[str]:
+    from multi_cli.plugins import _pyplugin
+    _pyplugin._ensure_loaded()
+    actual = {cls.name for cls in _pyplugin.PLUGINS.values()}
+    path = REFERENCES / "plugins.md"
+    if not path.is_file():
+        return ["references/plugins.md отсутствует"]
+    text = path.read_text(encoding="utf-8")
+    problems: list[str] = []
+    listed: set[str] = set()
+    for domain, count, cells in re.findall(
+            r"^\|\s*`([a-z0-9_-]+)`\s*\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$",
+            text, re.M):
+        names = [n for n in re.findall(r"`([^`]+)`", cells) if n]
+        if len(names) != int(count):
+            problems.append(
+                f"references/plugins.md: домен {domain!r}: заявлено {count}, "
+                f"перечислено {len(names)}")
+        listed.update(name if name in actual else f"{domain}/{name}"
+                      for name in names)
+    for name in sorted(actual - listed):
+        problems.append(f"references/plugins.md: нет плагина {name!r}")
+    for name in sorted(listed - actual):
+        problems.append(f"references/plugins.md: лишний плагин {name!r}")
+    m = re.search(r"Каталог плагинов \((\d+) класса?\)", text)
+    if m and int(m.group(1)) != len(actual):
+        problems.append(
+            f"references/plugins.md: в заголовке {m.group(1)} классов, "
+            f"в реестре {len(actual)}")
+    return problems
+
+
+def _display(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def skill_copy_problems() -> list[str]:
+    problems: list[str] = []
+    for src, dst in _skill_pairs():
+        if not dst.is_file():
+            problems.append(
+                f".kilo-копия: нет {_display(dst)} "
+                f"(запусти scripts/verify_docs.py --sync)")
+        elif src.read_bytes() != dst.read_bytes():
+            problems.append(
+                f".kilo-копия расходится: {_display(dst)} "
+                f"(запусти scripts/verify_docs.py --sync)")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if "--sync" in args:
+        sync_skill_copy()
+        print("verify_docs: skill copy synced")
     problems = (config_key_problems() + yaml_problems() + stale_reference_problems()
                 + subkey_problems() + version_problems() + enum_problems()
-                + hints_key_problems())
+                + hints_key_problems() + references_problems()
+                + references_catalog_problems() + skill_copy_problems())
     for line in problems:
         print(line)
     if not problems:

@@ -47,35 +47,34 @@
       "stderr": "",
       "exit": 0,
       "view": "",
-      "has_view": true,
+      "has_view": false,
       "applied": [
         "plugin:test/pytest",
-        "on_empty:warn",
-        "answer_kept_digest"
+        "on_empty:warn"
       ],
-      "state": "applied",
-      "hint": "status: ok; answer: view; tests: passed",
+      "state": "skipped_no_answer",
+      "hint": "answer unavailable: options: --detail preview, --read <stdout.path> single test: pytest -k <name>; full output: stdout.path; short traceback: pytest --tb=short",
       "answers": "verdict_failures",
       "expect_answer": null,
-      "expect_verdict": "ok"
+      "expect_verdict": null
     },
     {
       "name": "large",
       "input": "....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n....F..\n=== FAILURES ===\n____ test_x ____\nassert 1 == 2\n= 1 failed in 0.1s =\n",
       "stderr": "",
       "exit": 0,
-      "view": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=0\nitems: 1\nitem: test_x: assert 1 == 2\nwhere: full=<spill>/<date>/<id>.stdout errors=<spill>/<date>/<id>.errors",
-      "has_view": true,
+      "view": "",
+      "has_view": false,
       "applied": [
         "plugin:test/pytest",
         "preview",
         "errors_section_skipped"
       ],
-      "state": "applied",
-      "hint": "single test: pytest -k <name>; full output: stdout.path; short traceback: pytest --tb=short",
+      "state": "skipped_no_answer",
+      "hint": "answer unavailable: options: --detail preview, --read <stdout.path> single test: pytest -k <name>; full output: stdout.path; short traceback: pytest --tb=short",
       "answers": "verdict_failures",
-      "expect_answer": "verdict: failed\ncounts: passed=0 failed=1 skipped=0 errors=0\nitems: 1\nitem: test_x: assert 1 == 2\nwhere: full=<spill>/<date>/<id>.stdout errors=<spill>/<date>/<id>.errors",
-      "expect_verdict": "failed"
+      "expect_answer": null,
+      "expect_verdict": null
     },
     {
       "name": "failure",

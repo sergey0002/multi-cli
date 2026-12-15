@@ -86,6 +86,20 @@ def test_fail_open_without_channels_keeps_state():
     assert "fail_open" in out["processing"]["applied"]
 
 
+def test_pytest_pipeline_refusal_and_hint():
+    from multi_cli import store
+    from multi_cli.plugins import process
+    ident = "pp1"
+    row = {"id": ident, "cmd": "pytest -q | tail -2", "status": "ok",
+           "exit": 0, "stdout": store.spill(ident, "stdout", "....\n"),
+           "stderr": store.spill(ident, "stderr", ""), "attrs": {}}
+    out = process(row, {})
+    assert out["processing"]["state"] == "skipped_no_answer"
+    assert "view" not in out
+    assert "answer unavailable" in out.get("hint", "")
+    assert "pipeline:" in out.get("hint", "")
+
+
 def test_hints_args_are_ascii_english():
     from multi_cli import hints
     text = hints.format_args("exec")
