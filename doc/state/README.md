@@ -35,6 +35,7 @@ Python и внешние `rg`/`grep`/`bash`.
 | Форматы данных и контракты | [11-data-formats.md](11-data-formats.md) | row/view/_meta, контракт плагина, конфиг |
 | Политика пакетных вызовов агента | [12-agent-usage.md](12-agent-usage.md) | `hints.json`, `start.mdc` |
 | Справочник команд/атрибутов (приёмочные случаи) | [13-reference-cases.md](13-reference-cases.md) | `scripts/smoke_reference.py` |
+| MCP-фасад (stdio JSON-RPC): `exec_batch`, `expand` | [14-mcp.md](14-mcp.md) | `mcp_server.py` |
 
 ## Смежные каталоги
 
@@ -52,7 +53,7 @@ Python и внешние `rg`/`grep`/`bash`.
 обновлении документации):
 
 ```bash
-PYTHONPATH=$PWD python3 scripts/verify_docs.py         # verify_docs: ok (34 ключа)
+PYTHONPATH=$PWD python3 scripts/verify_docs.py         # verify_docs: ok (35 ключей)
 ```
 
 ```bash

@@ -47,6 +47,8 @@ DEFAULT_CONFIG = {
     "errors": {"max_inline": 10},
     # Контракт ответа (6.19–6.20): лимиты answer-view и порог where (6.37).
     "answer": {"max_items": 20, "max_lines": 40, "where_max_bytes": 800},
+    # MCP-фасад (stdio): бюджеты ответа exec_batch/expand.
+    "mcp": {"max_tokens": 4000, "max_bytes": 16000},
     "dedup": {"enabled": True, "range_refs": True, "ttl_hours": 0.5},
     # --- raw: --raw всегда обходит rewrite и дедуп; plugins=true возвращает
     # пост-обработку (view, critical/success-строки, errors-sidecar) ---

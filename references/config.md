@@ -38,6 +38,7 @@
 | `economics` | `{"tiers": {}}` | ставки для `--gain` |
 | `errors` | `{"max_inline": 10}` | сколько ошибок inline в sidecar-секции |
 | `answer` | `{"max_items": 20, "max_lines": 40, "where_max_bytes": 800}` | лимиты `answer`-view (6.19) и порог публикации путей в `where` (6.37) |
+| `mcp` | `{"max_tokens": 4000, "max_bytes": 16000}` | MCP-фасад `multi-cli-mcp` (stdio): бюджет `exec_batch`/`expand` и окно `expand` |
 | `dedup` | `{"enabled": true, "range_refs": true, "ttl_hours": 0.5}` | дедуп |
 | `metrics` | `{"enabled": true, "keep_days": 30}` | запись метрик в `<root>/_metrics/` и их удержание |
 | `treegroup` | `{"max_levels": 4, "max_nodes": 20, "max_lines": 3, "max_pattern_len": 512}` | параметры иерархической группировки вывода |
@@ -80,7 +81,7 @@
 ## Требования и установка
 
 - `bash` (Linux, macOS, WSL, Git Bash) — для `--cmd`; `python3` ≥ 3.10; единственная внешняя зависимость — `tiktoken>=0.7` (ранги в пакете, сеть не нужна; без неё работает fallback-эвристика `bytes // 4`). Плагины — Python-классы, подсказки — `hints.json`, YAML не используется. `rg` — для `multi-search`, при отсутствии fallback на GNU `grep`. Внешний `timeout` не требуется.
-- Установка: `pip install .` (ставит пакет и скрипты `multi-cli` / `multi-exec` / `multi-search` / `multi-bench` / `multi-metrics`; `pip install '.[dev]'` дополнительно ставит `pytest`/`pytest-cov` для тестов; `pipx install .` или `uv tool install .` — изолированная установка CLI) либо запуск обёрток прямо из папки проекта (`./multi-exec.sh`, `./multi-search.sh` — сами подставляют `PYTHONPATH`), либо копирование `multi-exec.sh multi-search.sh multi_cli multi-cli.json` в `~/.local/bin/`.
+- Установка: `pip install .` (ставит пакет и скрипты `multi-cli` / `multi-cli-mcp` / `multi-exec` / `multi-search` / `multi-bench` / `multi-metrics`; `pip install '.[dev]'` дополнительно ставит `pytest`/`pytest-cov` для тестов; `pipx install .` или `uv tool install .` — изолированная установка CLI) либо запуск обёрток прямо из папки проекта (`./multi-exec.sh`, `./multi-search.sh` — сами подставляют `PYTHONPATH`), либо копирование `multi-exec.sh multi-search.sh multi_cli multi-cli.json` в `~/.local/bin/`.
 - Проверка доступности: `command -v multi-exec`, `multi-exec --help`, `multi-search --help`. Если утилит нет — используй штатные инструменты, не устанавливай их без необходимости и разрешения.
 
 ## Известные ограничения

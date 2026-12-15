@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.5.0 — MCP-фасад multi-cli-mcp (stdio JSON-RPC), конституция 2.8 (2026-12-15)
+- **`multi-cli-mcp`** (`multi_cli/mcp_server.py`, консольный скрипт): stdio JSON-RPC 2.0 (`initialize`, `ping`, `tools/list`, `tools/call`, notifications без ответа, стандартные коды ошибок); инструменты `exec_batch` (commands/reads/detail/timeout/cursor → `multi-exec` semantics, summary-first `{rows, meta, cursor, next_cursor, total_rows, truncated}`, бюджет `mcp.max_tokens`, хотя бы одна строка, rc2/битый JSONL → `isError`) и `expand` (spill-канал по id, `offset`, `mcp.max_bytes`/`mcp.max_tokens`, явные `truncated`/`next_offset`).
+- **Конфиг:** `mcp.{max_tokens,max_bytes}` (дефолты 4000/16000) с описанием в `doc/state/02-cli-config.md` и `references/config.md` (DEFAULT_CONFIG — 35 ключей).
+- **Конституция ред. 2.8:** §4.21 (MCP-фасад: протокол, `exec_batch`, `expand`, семантика; без новых форм вывода плагинов), запись в §9.
+- **Документация:** `doc/state/14-mcp.md` (+ карта в README), README bullet, CHANGELOG; `.kilo`-копия references синхронизирована.
+- Тесты: `tests/test_mcp_server.py` (протокол, пагинация, expand, ошибки, реальный exec через stdio; 100% покрытие модуля).
+
 ## 3.4.0 — P0 рынок: multi-cli init, публичный бенчмарк, установка (2026-12-15)
 - **`multi-cli init`** (`multi_cli/agent_init.py`, консольный скрипт `multi-cli`): установка PreToolUse/PostToolUse-хуков в Claude Code `settings.json` (`--project`, `--settings PATH`, `--remove`, `--dry-run`); команда самодостаточна (`MULTI_CLI_HOOKS=1`, `PYTHONPATH`), чужие настройки сохраняются, повтор идемпотентен, запись атомарна с сохранением прав (новый файл `0600`).
 - **Публичный бенчмарк** `benchmark/18-public-benchmark.{md,json}` + `scripts/bench_public.py --check/--update`: детерминированная байтовая экономия по golden-корпусу (64 плагина) против raw и head-100/tail-50 baseline (итого 80.8% saved); методика и ограничения в отчёте.

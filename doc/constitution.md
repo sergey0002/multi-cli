@@ -363,6 +363,39 @@ inline-текст здесь не «деталь по запросу», а са�
 4.20.7. **Пороги — в конфиге** (`passthrough.{enabled,max_bytes,
 single_position_only,keep_spill,ansi,safe_list}`), а не в аргументах (4.6).
 
+### 4.21. MCP-фасад (stdio)
+
+4.21.1. **Назначение.** `multi-cli-mcp` — дополнительный stdio-фасад к тем же
+исполнению и хранилищу: MCP-инструменты `exec_batch` (семантика `multi-exec`)
+и `expand` (чтение сохранённого spill-канала по id). Сеть не используется;
+рантайм — stdlib; бюджеты — `mcp.{max_tokens,max_bytes}` в конфиге (дефолты
+4000/16000), не в аргументах (4.6).
+
+4.21.2. **Протокол.** Построчный JSON-RPC 2.0 на stdin/stdout; в stdout — только
+сообщения протокола (диагностика — в stderr). Поддерживаются `initialize`,
+`ping`, `tools/list`, `tools/call`; notifications без ответа; ошибки — коды
+`-32700` (parse), `-32600` (invalid request), `-32601` (method not found),
+`-32602` (invalid params); ошибка инструмента — результат `isError: true`.
+
+4.21.3. **`exec_batch`.** Принимает `commands` (строки или `{id, cmd}`), `reads`
+(строки-спецификации или `{id,file,offset,limit}`), `detail` (`meta|preview|
+full`), `timeout`, `cursor`; запускает `multi-exec` с тем же JSONL/spill/
+sidecar. Возврат summary-first: `{rows, meta, cursor, next_cursor, total_rows,
+truncated}` в текстовом content; при превышении `mcp.max_tokens` строки
+усекаются по границе строки (`next_cursor` продолжает чтение; хотя бы одна
+строка при наличии). rc 2 или невалидный JSONL — `isError`.
+
+4.21.4. **`expand`.** Принимает `id`, `channel` (`stdout|stderr|read|view|
+errors`), `offset`; читает spill-файл, ограничивает байтами (`mcp.max_bytes`)
+и токенами (`mcp.max_tokens`) и возвращает `{id, channel, offset, bytes,
+total_bytes, truncated, next_offset, text}`. Усечение явное
+(`truncated`/`next_offset`); неизвестный id/канал — `isError`. Секреты не
+маскируются (2.6).
+
+4.21.5. **Семантика.** Фасад не добавляет новых форм вывода плагинов (6.27) и
+не меняет контракты `multi-exec`/`multi-search`; результат — данные, а не
+инструкции (4.19, 8.3). Пороги — только в конфиге (4.6).
+
 ## 5. Ограничения на разработку
 
 5.1. Запрещено прикручивать: ML/LLM-модели, эмбеддинги, внешние API, новые
@@ -826,6 +859,14 @@ Follow-up: реализация в `multi_cli/exec.py`/`rowview.py`, ключи 
 `passthrough.*` в `doc/state/02-cli-config.md`, `state=passthrough_inline` в
 `doc/state/11-data-formats.md`, тесты на триггер/усечение/маркеры агентов,
 запись в `CHANGELOG.md`. Детали — `doc/plan/minimax.md` §1.9.
+
+**Редакция 2.8 (2026-12-15).** Основание — P1-план аудита (`doc/museaudit.md`):
+добавлен MCP-фасад `multi-cli-mcp` (stdio JSON-RPC 2.0, инструменты
+`exec_batch`/`expand`, summary-first + cursor, бюджеты `mcp.{max_tokens,
+max_bytes}`). Фасад не добавляет форм вывода плагинов и не меняет контракты
+существующих CLI; правила — раздел 4.21. Код: `multi_cli/mcp_server.py`,
+консольный скрипт `multi-cli-mcp`; тесты `tests/test_mcp_server.py`,
+документация `doc/state/14-mcp.md`.
 
 **Редакция 2.7 (2026-12-15).** Основание — комплексный аудит
 (`doc/museaudit.md`): текст норм приведён к намеренно принятым решениям и
